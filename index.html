@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LFN Dashboard</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============ LOADING ============ -->
+<div id="view-loading" class="view active">
+  <img class="loading-logo" src="assets/logo.png" alt="Memuat" />
+</div>
+
+<!-- ============ LOGIN ============ -->
+<div id="view-login" class="view">
+  <div class="brand-panel">
+    <svg viewBox="0 0 480 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <style>
+          .link{stroke:#FC4700;stroke-width:1;opacity:0.22;}
+        </style>
+      </defs>
+      <line class="link" x1="60" y1="180" x2="150" y2="230"/>
+      <line class="link" x1="150" y1="230" x2="230" y2="200"/>
+      <line class="link" x1="230" y1="200" x2="320" y2="260"/>
+      <line class="link" x1="320" y1="260" x2="400" y2="230"/>
+      <line class="link" x1="150" y1="230" x2="180" y2="330"/>
+      <line class="link" x1="230" y1="200" x2="290" y2="330"/>
+      <line class="link" x1="320" y1="260" x2="340" y2="380"/>
+      <circle class="island" cx="60" cy="180" r="5" fill="#FC4700" style="animation-delay:0s"/>
+      <circle class="island" cx="150" cy="230" r="8" fill="#FC4700" style="animation-delay:.3s"/>
+      <circle class="island" cx="230" cy="200" r="6" fill="#FF8A5C" style="animation-delay:.6s"/>
+      <circle class="island" cx="320" cy="260" r="9" fill="#FC4700" style="animation-delay:.9s"/>
+      <circle class="island" cx="400" cy="230" r="5" fill="#FF8A5C" style="animation-delay:1.2s"/>
+      <circle class="island" cx="180" cy="330" r="4" fill="#FF8A5C" style="animation-delay:1.5s"/>
+      <circle class="island" cx="290" cy="330" r="6" fill="#FC4700" style="animation-delay:1.8s"/>
+      <circle class="island" cx="340" cy="380" r="4" fill="#FF8A5C" style="animation-delay:2.1s"/>
+    </svg>
+    <div class="brand-mark"><img src="assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /><span>LINTAS FORTUNA NUSANTARA</span></div>
+    <div class="brand-copy">
+      <span class="eyebrow">Internal Dashboard</span>
+      <h1>Data laporan perusahaan.</h1>
+      <p>Masuk dengan akun Account kantor untuk melihat data performa terkini.</p>
+    </div>
+    <div class="brand-foot">dashboard.lfn-id.com</div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-card">
+      <h2>Masuk ke dashboard</h2>
+      <p class="sub">Akses email kantor. Gunakan akun perusahaan.</p>
+
+      <button id="google-btn" class="google-btn">
+        <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 15.9 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6 29.6 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.2-5.1l-6.5-5.5C29.6 35.4 26.9 36 24 36c-5.2 0-9.6-3.3-11.2-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.2-4.1 5.6l6.5 5.5C40.9 36.4 44 30.8 44 24c0-1.3-.1-2.6-.4-3.5z"/></svg>
+        <span id="google-btn-label">Masuk dengan Google</span>
+      </button>
+
+      <div id="login-alert" class="alert"></div>
+
+      <div class="hint"><span class="dot"></span>Terkendala untuk akses? Hubungi admin IT untuk akses.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div id="view-dashboard" class="view">
+  <div class="topbar">
+    <div class="topbar-left"><img src="assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /><span>LFN Dashboard</span></div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <div class="avatar" id="avatar-initial">-</div>
+        <span class="user-email" id="user-email-label">-</span>
+      </div>
+      <button id="signout-btn" class="signout-btn">Keluar</button>
+    </div>
+  </div>
+  <div class="embed-wrap">
+    <!-- Ganti src di bawah dengan link "Publish to Web" dari Power BI -->
+    <iframe id="pbi-frame" title="Laporan Power BI"
+      src="https://app.powerbi.com/view?r=GANTI_DENGAN_LINK_PUBLISH_TO_WEB_ANDA"
+      allowfullscreen></iframe>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
