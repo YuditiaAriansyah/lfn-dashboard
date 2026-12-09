@@ -40,9 +40,9 @@ const REPORTS = [
     group: "Finance",
     title: "Dashboard FAAT",
     pages: "FPP · AP · Asset · Bank & Leasing",
-    mode: "secure",
-    src: `https://app.powerbi.com/reportEmbed?reportId=d5905e59-cf18-4fc1-bef0-144e6cae4fc3&autoAuth=true&ctid=${TENANT_ID}`,
-    openUrl: `https://app.powerbi.com/links/GK5jqQapTj?ctid=${TENANT_ID}&pbi_source=linkShare`
+    mode: "public",
+    src: "https://app.powerbi.com/view?r=eyJrIjoiMzRlYmY1NTYtMDcwZS00MzRiLTgzZmItMzZjZDk2ZGUxNWMyIiwidCI6IjdjMzQ3YWFiLTI5NDMtNDI4NC04NDJmLWU5ZTBmMzI5YzNmMyJ9",
+    openUrl: "https://app.powerbi.com/view?r=eyJrIjoiMzRlYmY1NTYtMDcwZS00MzRiLTgzZmItMzZjZDk2ZGUxNWMyIiwidCI6IjdjMzQ3YWFiLTI5NDMtNDI4NC04NDJmLWU5ZTBmMzI5YzNmMyJ9"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
