@@ -71,8 +71,14 @@
 <!-- ============ DASHBOARD ============ -->
 <div id="view-dashboard" class="view">
   <div class="topbar">
-    <div class="topbar-left"><img src="assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /><span>LFN Dashboard</span></div>
+    <div class="topbar-left">
+      <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Tampilkan daftar laporan" aria-controls="report-nav" aria-expanded="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <img src="assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /><span>LFN Dashboard</span>
+    </div>
     <div class="topbar-right">
+      <button id="admin-btn" class="admin-btn" hidden>Kelola User</button>
       <div class="user-chip">
         <div class="avatar" id="avatar-initial">-</div>
         <span class="user-email" id="user-email-label">-</span>
@@ -80,11 +86,73 @@
       <button id="signout-btn" class="signout-btn">Keluar</button>
     </div>
   </div>
-  <div class="embed-wrap">
-    <!-- Ganti src di bawah dengan link "Publish to Web" dari Power BI -->
-    <iframe id="pbi-frame" title="Laporan Power BI"
-      src="https://app.powerbi.com/view?r=GANTI_DENGAN_LINK_PUBLISH_TO_WEB_ANDA"
-      allowfullscreen></iframe>
+  <div class="dash-body">
+    <!-- Daftar laporan: diisi dari REPORTS di app.js -->
+    <nav id="report-nav" class="report-nav" aria-label="Daftar laporan">
+      <div class="nav-label">Laporan</div>
+      <ul id="report-list" class="report-list"></ul>
+      <div class="nav-foot">Data bersumber dari Power BI</div>
+    </nav>
+    <div id="nav-scrim" class="nav-scrim" hidden></div>
+
+    <main class="report-main">
+      <header class="report-head">
+        <div class="report-head-text">
+          <span id="report-group" class="report-eyebrow">-</span>
+          <h1 id="report-title" class="report-title">-</h1>
+        </div>
+        <div class="report-actions">
+          <span id="report-badge" class="report-badge"></span>
+          <button id="act-reload" class="icon-btn light" type="button" title="Muat ulang laporan" aria-label="Muat ulang laporan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+          </button>
+          <a id="act-open" class="icon-btn light" href="#" target="_blank" rel="noopener" title="Buka di Power BI" aria-label="Buka di Power BI">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+          </a>
+          <button id="act-full" class="icon-btn light" type="button" title="Layar penuh" aria-label="Layar penuh">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="secure-hint" class="secure-hint" hidden>
+        <span class="dot"></span>
+        <p>Laporan ini memakai login Microsoft kantor. Jika muncul tombol <b>Sign in</b>, klik lalu masuk dengan akun @lfn-id.com Anda.</p>
+        <button id="secure-hint-close" type="button" aria-label="Tutup info">&times;</button>
+      </div>
+
+      <div id="embed-wrap" class="embed-wrap">
+        <div id="embed-loading" class="embed-loading"><img src="assets/logo.png" alt="" />Memuat laporan…</div>
+        <!-- iframe tiap laporan dibuat sekali lalu disimpan, jadi pindah laporan tidak memuat ulang -->
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ============ ADMIN: KELOLA USER ============ -->
+<div id="view-admin" class="view">
+  <div class="topbar">
+    <div class="topbar-left"><img src="assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /><span>Kelola User</span></div>
+    <div class="topbar-right">
+      <button id="admin-back-btn" class="admin-btn">&larr; Kembali</button>
+      <button id="admin-signout-btn" class="signout-btn">Keluar</button>
+    </div>
+  </div>
+  <div class="admin-wrap">
+    <div class="admin-card">
+      <h2>Daftar user yang diizinkan</h2>
+      <p class="sub">Selain admin (Anda), hanya email di bawah ini yang bisa masuk ke dashboard. Akun lain dengan domain @lfn-id.com akan ditolak otomatis.</p>
+
+      <form id="admin-add-form" class="admin-add-form">
+        <input id="admin-add-input" type="email" placeholder="nama@lfn-id.com" required />
+        <button type="submit" id="admin-add-btn">Tambah</button>
+      </form>
+      <div id="admin-alert" class="alert"></div>
+
+      <ul id="admin-user-list" class="admin-user-list">
+        <li class="admin-user-empty" id="admin-user-empty">Memuat...</li>
+      </ul>
+    </div>
   </div>
 </div>
 

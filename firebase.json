@@ -1,0 +1,23 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/.*/**",
+      ".git/**",
+      ".claude/**",
+      ".agents/**",
+      ".firebase/**",
+      "**/node_modules/**",
+      "README.md",
+      "skills-lock.json",
+      "firestore.rules",
+      "firestore.indexes.json"
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}
