@@ -1,0 +1,72 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: allowedUsers
+// Document ID: the user's email address (lowercase), e.g. "budi@lfn-id.com"
+// Fields:
+//   - email: string (required, immutable) - must equal the document ID
+//   - addedBy: string (required, immutable) - admin email who added this entry
+//   - addedAt: timestamp (required, immutable) - server time of creation
+//
+// Only the single hardcoded admin (ADMIN_EMAIL) may create, delete or list
+// this collection. Any signed-in user may read (get) only their OWN entry,
+// to check whether they are allowed into the dashboard.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------
+    // Helper functions
+    // ---------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function userEmail() {
+      return request.auth.token.email;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && userEmail() == "yuditia.ariansyah@lfn-id.com";
+    }
+
+    function isValidAllowedUser(data, docId) {
+      return data.keys().hasOnly(['email', 'addedBy', 'addedAt']) &&
+             data.keys().hasAll(['email', 'addedBy', 'addedAt']) &&
+             data.email is string &&
+             data.email == docId &&
+             data.email.matches("^[a-zA-Z0-9._%+-]+@lfn-id\\.com$") &&
+             data.addedBy is string &&
+             data.addedBy == userEmail() &&
+             data.addedAt is timestamp &&
+             data.addedAt == request.time;
+    }
+
+    match /allowedUsers/{email} {
+      // Any signed-in user may check only their own entry.
+      // The admin may fetch any single entry too (covered by the first clause
+      // when email == admin's own address is not required here since get is
+      // per-document, so we explicitly allow admin on top).
+      allow get: if isAuthenticated() && (userEmail() == email || isAdmin());
+
+      // Only the admin may list the whole collection (for the management UI).
+      allow list: if isAdmin();
+
+      // Only the admin may add or remove allowed users.
+      // No update is permitted — entries are create/delete only.
+      allow create: if isAdmin() && isValidAllowedUser(request.resource.data, email);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Default deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
