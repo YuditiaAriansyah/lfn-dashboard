@@ -49,9 +49,10 @@
   .seg button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;}
 
   /* ---------- Grid ---------- */
-  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+  .kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px;margin-bottom:14px;}
   .row{display:grid;gap:14px;margin-bottom:14px;}
-  .row.a{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);}
+  .row.a{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}
+  .scroll{overflow-x:auto;}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0;}
   .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;}
   .card-h h2{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;letter-spacing:.01em;}
@@ -73,14 +74,14 @@
 
   /* ---------- Table ---------- */
   table{width:100%;border-collapse:collapse;font-size:13px;}
-  th{font-weight:500;color:var(--ink-3);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:right;padding:0 10px 10px;white-space:nowrap;}
+  th{font-weight:500;color:var(--ink-3);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:right;padding:0 8px 10px;white-space:nowrap;}
   th:first-child,td:first-child{text-align:left;padding-left:0;}
-  td{padding:11px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;}
+  td{padding:11px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;}
   tbody tr:hover td{background:rgba(255,255,255,.025);}
   tfoot td{font-weight:600;border-top:1px solid var(--axis);}
   .site{font-weight:600;}
   .site small{display:block;font-weight:400;color:var(--ink-3);font-size:11px;margin-top:2px;}
-  .bullet{position:relative;height:8px;min-width:120px;background:var(--grid);border-radius:99px;}
+  .bullet{position:relative;height:8px;min-width:70px;background:var(--grid);border-radius:99px;}
   .bullet i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--actual);}
   .bullet b{position:absolute;top:-4px;width:2px;height:16px;background:var(--ink);border-radius:1px;}
 
@@ -105,7 +106,10 @@
 
   .row.b{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
   /* ---------- Gauge ---------- */
-  .kpi.gauge{display:flex;flex-direction:column;}
+  .kpi.gauge{display:flex;flex-direction:column;padding:14px 14px 12px;}
+  .kpi .label span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .kpi .st{font-size:11px;}
+  .kpi .gauge-svg{margin-top:auto;}
   .gauge-svg{display:block;width:100%;max-width:210px;margin:4px auto 0;}
   .kpi .val.sm{font-size:20px;margin-top:6px;text-align:center;}
   .gauge-svg text{font-family:'Sora',sans-serif;}
@@ -136,7 +140,7 @@
   .footnote{margin-top:16px;font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;}
 
   @media (max-width:1280px){
-    .kpis{grid-template-columns:repeat(3,minmax(0,1fr));}
+    .kpis{grid-template-columns:repeat(4,minmax(0,1fr));}
     .row.a,.row.b{grid-template-columns:1fr;}
   }
   @media (max-width:640px){
@@ -146,6 +150,8 @@
     .head-right{justify-content:flex-start;}
     .scroll{overflow-x:auto;}
     .donut-wrap,.donut-wrap.small{grid-template-columns:1fr;}
+    .kpi .label{flex-direction:column;gap:4px;}
+    .kpi .label span:first-child{white-space:normal;}
     .donut svg{max-width:220px;margin:0 auto;}
   }
 </style>
@@ -191,8 +197,9 @@
             <th>Plan</th>
             <th style="text-align:left">Pencapaian</th>
             <th>MTD</th>
-            <th>Plan MTD</th>
             <th>% MTD</th>
+            <th>YTD</th>
+            <th>% YTD</th>
             <th>Ritase</th>
           </tr>
         </thead>
@@ -237,6 +244,22 @@
     <div class="legend">
       <span><i class="key" style="background:var(--actual)"></i>Aktual kumulatif</span>
       <span><i class="key" style="background:var(--plan)"></i>Plan kumulatif</span>
+    </div>
+  </div>
+</section>
+
+<!-- Bulanan YTD -->
+<section class="row" style="grid-template-columns:1fr">
+  <div class="card">
+    <div class="card-h">
+      <h2>Hauling bulanan 2026 (YTD)</h2>
+      <span class="sub">ribu ton · semua site · Des s.d. tanggal 10</span>
+    </div>
+    <div class="chart" id="monthly"></div>
+    <div class="legend">
+      <span><i class="key" style="background:var(--actual);height:10px;width:10px;border-radius:2px"></i>Aktual</span>
+      <span><i class="key" style="background:var(--actual);opacity:.45;height:10px;width:10px;border-radius:2px"></i>Bulan berjalan</span>
+      <span><i class="key" style="background:var(--ink)"></i>Plan bulan</span>
     </div>
   </div>
 </section>
@@ -305,15 +328,30 @@ const FLEET_STATUS = [ // jumlah unit saat ini (dummy)
   { name:"Breakdown", n:15,  color:"var(--critical)" },
 ];
 const SITES = [
-  { name:"Tanjung",  pit:"Pit Utara · 18 km", actual:24850, plan:26000, mtd:228400, planMtd:234000, rit:828, planRit:860,  units:42, bd:3, pa:92.9, ma:88.4, ua:84.1 },
-  { name:"SEI-2",    pit:"Pit 3 · 22 km",     actual:21320, plan:20000, mtd:186900, planMtd:180000, rit:676, planRit:640,  units:36, bd:2, pa:94.4, ma:91.2, ua:86.7 },
-  { name:"Sebamban", pit:"Pit Barat · 15 km", actual:18740, plan:19500, mtd:171200, planMtd:175500, rit:702, planRit:720,  units:31, bd:4, pa:87.1, ma:82.6, ua:81.9 },
-  { name:"TCM",      pit:"Pit 1 · 26 km",     actual:15210, plan:18000, mtd:139800, planMtd:162000, rit:468, planRit:560,  units:28, bd:5, pa:82.1, ma:78.3, ua:74.6 },
-  { name:"Mandala",  pit:"Pit Selatan · 9 km", actual:4980, plan:5000,  mtd:44100,  planMtd:45000,  rit:276, planRit:300,  units:12, bd:1, pa:91.7, ma:86.0, ua:77.8 },
+  { name:"Tanjung",  pit:"Pit Utara · 18 km", actual:24850, plan:26000, mtd:247600, planMtd:260000, rit:828, planRit:860, share:0.3,  units:42, bd:3, pa:92.9, ma:88.4, ua:84.1 },
+  { name:"SEI-2",    pit:"Pit 3 · 22 km",     actual:21320, plan:20000, mtd:202600, planMtd:200000, rit:676, planRit:640, share:0.23,  units:36, bd:2, pa:94.4, ma:91.2, ua:86.7 },
+  { name:"Sebamban", pit:"Pit Barat · 15 km", actual:18740, plan:19500, mtd:185600, planMtd:195000, rit:702, planRit:720, share:0.22,  units:31, bd:4, pa:87.1, ma:82.6, ua:81.9 },
+  { name:"TCM",      pit:"Pit 1 · 26 km",     actual:15210, plan:18000, mtd:151600, planMtd:180000, rit:468, planRit:560, share:0.195,  units:28, bd:5, pa:82.1, ma:78.3, ua:74.6 },
+  { name:"Mandala",  pit:"Pit Selatan · 9 km", actual:4980, plan:5000,  mtd:47900,  planMtd:50000,  rit:276, planRit:300, share:0.055,  units:12, bd:1, pa:91.7, ma:86.0, ua:77.8 },
 ];
 const DAYS = [1,2,3,4,5,6,7,8,9,10];
 const DAILY = [80.2, 83.9, 78.4, 86.1, 88.7, 71.3, 84.5, 89.2, 87.9, 85.1]; // ribu ton
 const DAILY_PLAN = 88.5;
+// bulanan 2026, ribu ton (dummy). Des = s.d. tanggal 10 (jumlah DAILY)
+const MONTHS = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"];
+const MONTH_DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
+const MONTHLY = [2480,2390,2610,2550,2720,2580,2690,2760,2640,2510,2600];
+const MONTHLY_PLAN = MONTH_DAYS.slice(0,11).map(d => +(d*DAILY_PLAN).toFixed(1));
+const DEC_DAY = DAILY.length;
+MONTHLY.push(+DAILY.reduce((a,b)=>a+b,0).toFixed(1));
+MONTHLY_PLAN.push(+(DEC_DAY*DAILY_PLAN).toFixed(1));
+// YTD per site = Jan–Nov (bagian site) + MTD Desember
+const PRIOR = MONTHLY.slice(0,11).reduce((a,b)=>a+b,0)*1000, PRIOR_PLAN = MONTHLY_PLAN.slice(0,11).reduce((a,b)=>a+b,0)*1000;
+const PLAN_DAY_TOTAL = SITES.reduce((a,x)=>a+x.plan,0);
+SITES.forEach(x => {
+  x.ytd = Math.round(PRIOR*x.share/100)*100 + x.mtd;
+  x.planYtd = Math.round(PRIOR_PLAN*x.plan/PLAN_DAY_TOTAL/100)*100 + x.planMtd;
+});
 const DOWN = [
   { unit:"DT-418", site:"TCM",      desc:"Hidrolik hoist bocor",        dur:"6 j 20 m" },
   { unit:"DT-352", site:"TCM",      desc:"Ganti ban belakang (RR)",     dur:"3 j 45 m" },
@@ -324,6 +362,7 @@ const DOWN = [
 
 /* ================= helpers ================= */
 const fmt = n => n.toLocaleString("id-ID");
+const jt = n => (n/1e6).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct = (a,b) => (a/b*100);
 const ICON = {
   good:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -362,6 +401,7 @@ function renderKpis(){
   const tiles = [
     prod("Hauling hari ini", actual, plan, "ton", `Plan ${fmt(plan)} ton`),
     prod("Hauling MTD", mtd, planMtd, "ton", `Plan MTD ${fmt(planMtd)} ton`),
+    { ...prod("Hauling YTD", tot("ytd"), tot("planYtd"), "juta ton", `Plan YTD ${jt(tot("planYtd"))} juta ton`), val: jt(tot("ytd")) },
     prod("Ritase hari ini", rit, planRit, "rit", `Plan ${fmt(planRit)} rit · ${(actual/rit).toFixed(1)} ton/rit`),
     avail("PA fleet", w("pa"), TARGET.PA, `${bd} dari ${units} unit breakdown`),
     avail("MA fleet", w("ma"), TARGET.MA, "Keandalan mesin saat beroperasi"),
@@ -476,6 +516,38 @@ function renderCumul(){
   box.querySelector(".hitc").addEventListener("mouseleave", ()=>{ tip.style.opacity=0; cross.setAttribute("opacity",0); });
 }
 
+/* ================= Bulanan YTD (kolom + penanda plan, satu sumbu) ================= */
+function renderMonthly(){
+  const box = document.getElementById("monthly");
+  const W=1200, H=240, m={t:18,r:12,b:26,l:44};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b, yMax=3000, ticks=[0,1000,2000,3000];
+  const y = v => m.t + ih - v/yMax*ih, step = iw/12, bw = Math.min(44, step-22);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hauling bulanan 2026: YTD ${MONTHLY.reduce((a,b)=>a+b,0).toFixed(0)} ribu ton">`;
+  ticks.forEach(t => { s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?'var(--axis)':'var(--grid)'}"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${fmt(t)}</text>`; });
+  MONTHS.forEach((mo,i) => {
+    const cx = m.l + step*i + step/2, v = MONTHLY[i], top = y(v), last = i === 11;
+    s += `<path d="M${cx-bw/2},${y(0)} V${top+4} Q${cx-bw/2},${top} ${cx-bw/2+4},${top} H${cx+bw/2-4} Q${cx+bw/2},${top} ${cx+bw/2},${top+4} V${y(0)} Z" fill="var(--actual)" opacity="${last?.45:.9}"/>`;
+    s += `<line x1="${cx-bw/2-5}" x2="${cx+bw/2+5}" y1="${y(MONTHLY_PLAN[i])}" y2="${y(MONTHLY_PLAN[i])}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`;
+    s += `<text x="${cx}" y="${H-8}" text-anchor="middle">${mo}</text>`;
+    s += `<text x="${cx}" y="${Math.min(top, y(MONTHLY_PLAN[i]))-8}" text-anchor="middle" style="fill:var(--ink-2)">${(v/MONTHLY_PLAN[i]*100).toFixed(0)}%</text>`;
+    s += `<rect class="hitm" data-i="${i}" x="${m.l+step*i}" y="${m.t}" width="${step}" height="${ih}" fill="transparent"/>`;
+  });
+  s += `</svg>`;
+  box.innerHTML = s;
+  const tip = document.getElementById("tip");
+  box.querySelectorAll(".hitm").forEach(r => {
+    r.addEventListener("mousemove", e => {
+      const i = +r.dataset.i, v = MONTHLY[i], p = MONTHLY_PLAN[i], d = v - p;
+      tip.innerHTML = `<div class="t">${MONTHS[i]} 2026${i===11?` (s.d. tgl ${DEC_DAY})`:""}</div>
+        <div class="r"><span>Aktual</span><b class="num">${fmt(v)} rb ton</b></div>
+        <div class="r"><span>Plan</span><span class="num">${fmt(p)} rb ton</span></div>
+        <div class="r"><span>Pencapaian</span><span class="num" style="color:${d>=0?'var(--good-text)':v/p>=.9?'var(--warning)':'#f06b6c'}">${(v/p*100).toFixed(1)}%</span></div>`;
+      tip.style.opacity = 1; tip.style.left = (e.pageX+14)+"px"; tip.style.top = (e.pageY-10)+"px";
+    });
+    r.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+
 /* ================= Hauling table ================= */
 function renderHaul(){
   const max = Math.max(...SITES.map(s => Math.max(s.actual, s.plan))) * 1.05;
@@ -489,19 +561,22 @@ function renderHaul(){
       <td style="text-align:left"><div style="display:flex;align-items:center;gap:10px">
         <div class="bullet" title="Aktual ${fmt(s.actual)} / Plan ${fmt(s.plan)} ton"><i style="width:${s.actual/max*100}%"></i><b style="left:calc(${s.plan/max*100}% - 1px)"></b></div>
         ${pill(st, (r*100).toFixed(1)+"%")}</div></td>
-      <td class="num">${fmt(s.mtd)}</td>
-      <td class="num" style="color:var(--ink-2)">${fmt(s.planMtd)}</td>
+      <td class="num" title="Plan MTD ${fmt(s.planMtd)} ton">${fmt(s.mtd)}</td>
       <td>${pill(statusOf(rm), (rm*100).toFixed(1)+"%")}</td>
+      <td class="num" title="Plan YTD ${fmt(s.planYtd)} ton">${fmt(s.ytd)}</td>
+      <td>${pill(statusOf(s.ytd/s.planYtd), (s.ytd/s.planYtd*100).toFixed(1)+"%")}</td>
       <td class="num">${fmt(s.rit)}</td>
     </tr>`;
   }).join("");
   const t = k => SITES.reduce((a,x)=>a+x[k],0);
-  const r = t("actual")/t("plan"), rm = t("mtd")/t("planMtd");
+  const r = t("actual")/t("plan"), rm = t("mtd")/t("planMtd"), ry = t("ytd")/t("planYtd");
   document.querySelector("#haul-table tfoot").innerHTML = `<tr>
     <td>Total</td><td class="num">${fmt(t("actual"))}</td><td class="num" style="color:var(--ink-2)">${fmt(t("plan"))}</td>
     <td style="text-align:left">${pill(statusOf(r),(r*100).toFixed(1)+"%")}</td>
-    <td class="num">${fmt(t("mtd"))}</td><td class="num" style="color:var(--ink-2)">${fmt(t("planMtd"))}</td>
-    <td>${pill(statusOf(rm),(rm*100).toFixed(1)+"%")}</td><td class="num">${fmt(t("rit"))}</td></tr>`;
+    <td class="num">${fmt(t("mtd"))}</td>
+    <td>${pill(statusOf(rm),(rm*100).toFixed(1)+"%")}</td>
+    <td class="num">${fmt(t("ytd"))}</td>
+    <td>${pill(statusOf(ry),(ry*100).toFixed(1)+"%")}</td><td class="num">${fmt(t("rit"))}</td></tr>`;
 }
 
 /* ================= Availability table ================= */
@@ -585,7 +660,7 @@ document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click"
 }));
 
 function tick(){ document.getElementById("clock").textContent = new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}); }
-renderKpis(); renderHaul(); renderShare(); renderAvail(); renderFleet(); renderDown(); renderTrend(); renderCumul(); tick(); setInterval(tick, 30000);
+renderKpis(); renderHaul(); renderShare(); renderAvail(); renderFleet(); renderDown(); renderTrend(); renderCumul(); renderMonthly(); tick(); setInterval(tick, 30000);
 </script>
 </body>
 </html>
