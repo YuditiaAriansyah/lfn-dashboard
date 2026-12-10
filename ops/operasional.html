@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Operasional · Hauling & Ketersediaan Alat — LFN</title>
+<link rel="icon" type="image/png" href="../assets/logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --page:#071527;
+    --surface:#0F2440;
+    --surface-2:#132B4C;
+    --line:rgba(255,255,255,.08);
+    --grid:#1E3658;
+    --axis:#3A5273;
+    --ink:#EEF2F7;
+    --ink-2:#9AA9C0;
+    --ink-3:#6B7E99;
+    --brand:#FC4700;
+    --actual:#f47230;      /* seri aktual (validasi: lolos di surface #0F2440) */
+    --plan:#9AA9C0;        /* garis plan = referensi netral */
+    --good:#0aac23;
+    --warning:#fbb315;
+    --critical:#dc3c3d;
+    --good-text:#53c556;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--page);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  body{min-height:100vh;padding:20px 24px 28px;}
+  .num{font-variant-numeric:tabular-nums;}
+
+  /* ---------- Header ---------- */
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;}
+  .head-left{display:flex;align-items:center;gap:14px;}
+  .head-left img{width:30px;height:30px;}
+  .head-title .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);}
+  .head-title h1{font-family:'Sora',sans-serif;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:2px;}
+  .head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;}
+  .chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;color:var(--ink-2);}
+  .chip b{color:var(--ink);font-weight:600;}
+  .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warning);background:rgba(251,179,21,.08);font-weight:600;}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18);}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);}
+  .seg button{height:32px;padding:0 14px;background:transparent;border:0;color:var(--ink-2);font:500 13px 'Inter',sans-serif;cursor:pointer;}
+  .seg button.on{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--brand);}
+  .seg button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;}
+
+  /* ---------- Grid ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+  .row{display:grid;gap:14px;margin-bottom:14px;}
+  .row.a{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0;}
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;}
+  .card-h h2{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;letter-spacing:.01em;}
+  .card-h .sub{font-size:12px;color:var(--ink-3);}
+
+  /* ---------- KPI tile ---------- */
+  .kpi .label{font-size:12px;color:var(--ink-2);display:flex;justify-content:space-between;gap:8px;}
+  .kpi .val{font-family:'Sora',sans-serif;font-size:28px;font-weight:600;margin-top:8px;letter-spacing:-.02em;line-height:1.1;}
+  .kpi .val small{font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--ink-2);margin-left:4px;letter-spacing:0;}
+  .kpi .foot{font-size:12px;color:var(--ink-3);margin-top:8px;display:flex;align-items:center;gap:6px;}
+  .meter{height:6px;border-radius:99px;background:var(--grid);margin-top:10px;position:relative;overflow:visible;}
+  .meter i{display:block;height:100%;border-radius:99px;}
+  .meter .tgt{position:absolute;top:-4px;width:2px;height:14px;background:var(--ink);border-radius:1px;}
+
+  /* ---------- Status pill ---------- */
+  .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;}
+  .st svg{width:13px;height:13px;flex-shrink:0;}
+  .st.good{color:var(--good-text);} .st.warn{color:var(--warning);} .st.crit{color:#f06b6c;}
+
+  /* ---------- Table ---------- */
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{font-weight:500;color:var(--ink-3);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:right;padding:0 10px 10px;white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;padding-left:0;}
+  td{padding:11px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;}
+  tbody tr:hover td{background:rgba(255,255,255,.025);}
+  tfoot td{font-weight:600;border-top:1px solid var(--axis);}
+  .site{font-weight:600;}
+  .site small{display:block;font-weight:400;color:var(--ink-3);font-size:11px;margin-top:2px;}
+  .bullet{position:relative;height:8px;min-width:120px;background:var(--grid);border-radius:99px;}
+  .bullet i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--actual);}
+  .bullet b{position:absolute;top:-4px;width:2px;height:16px;background:var(--ink);border-radius:1px;}
+
+  /* ---------- Availability matrix ---------- */
+  .avail td{vertical-align:middle;}
+  .cell{display:flex;align-items:center;justify-content:flex-end;gap:10px;}
+  .cell .bar{width:70px;height:6px;background:var(--grid);border-radius:99px;position:relative;}
+  .cell .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;}
+  .cell .bar b{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink-2);}
+  .cell .v{min-width:46px;font-weight:600;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-3);margin-top:12px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .key{width:12px;height:3px;border-radius:2px;display:inline-block;}
+
+  /* ---------- Charts ---------- */
+  .chart{position:relative;width:100%;}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible;}
+  .chart text{fill:var(--ink-3);font:11px 'Inter',sans-serif;}
+  .tip{position:absolute;pointer-events:none;background:#06101F;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .1s;z-index:3;}
+  .tip .t{color:var(--ink-2);margin-bottom:4px;}
+  .tip .r{display:flex;justify-content:space-between;gap:16px;}
+
+  .row.b{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  /* ---------- Gauge ---------- */
+  .kpi.gauge{display:flex;flex-direction:column;}
+  .gauge-svg{display:block;width:100%;max-width:220px;margin:6px auto 0;}
+  .gauge-svg text{font-family:'Sora',sans-serif;}
+  /* ---------- Donut ---------- */
+  .donut-wrap{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:18px;align-items:center;}
+  .donut-wrap.small{grid-template-columns:minmax(120px,150px) 1fr;}
+  .donut svg{display:block;width:100%;height:auto;}
+  .donut-legend{list-style:none;display:flex;flex-direction:column;gap:9px;font-size:13px;}
+  .donut-legend li{display:grid;grid-template-columns:12px 1fr auto auto;gap:10px;align-items:center;}
+  .donut-legend .sw{width:12px;height:12px;border-radius:3px;}
+  .donut-legend .nm{color:var(--ink);}
+  .donut-legend .pc{font-weight:600;text-align:right;min-width:44px;}
+  .donut-legend .ab{color:var(--ink-3);font-size:12px;text-align:right;min-width:64px;}
+  .donut path{transition:opacity .15s;}
+  .donut path:hover{opacity:.8;}
+  .site-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;vertical-align:1px;}
+
+  /* ---------- Units down ---------- */
+  .down{list-style:none;display:flex;flex-direction:column;}
+  .down li{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:13px;}
+  .down li:first-child{border-top:0;padding-top:0;}
+  .down .unit{font-family:'IBM Plex Mono',monospace;font-weight:500;}
+  .down .desc{color:var(--ink-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .down .dur{color:var(--ink-3);font-size:12px;text-align:right;}
+
+  .defs{font-size:12px;color:var(--ink-3);line-height:1.6;display:flex;gap:22px;flex-wrap:wrap;margin-top:4px;}
+  .defs b{color:var(--ink-2);font-weight:600;}
+  .footnote{margin-top:16px;font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+
+  @media (max-width:1280px){
+    .kpis{grid-template-columns:repeat(3,minmax(0,1fr));}
+    .row.a,.row.b{grid-template-columns:1fr;}
+  }
+  @media (max-width:640px){
+    body{padding:14px 12px 20px;}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .head{flex-direction:column;align-items:flex-start;}
+    .head-right{justify-content:flex-start;}
+    .scroll{overflow-x:auto;}
+    .donut-wrap,.donut-wrap.small{grid-template-columns:1fr;}
+    .donut svg{max-width:220px;margin:0 auto;}
+  }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="head-left">
+    <img src="../assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" />
+    <div class="head-title">
+      <div class="eyebrow">Operasional · Coal Hauling</div>
+      <h1>Hauling Produksi &amp; Ketersediaan Alat</h1>
+    </div>
+  </div>
+  <div class="head-right">
+    <span class="chip demo">Data contoh — bukan data aktual</span>
+    <div class="seg" role="group" aria-label="Shift">
+      <button type="button" data-shift="all" class="on">Harian</button>
+      <button type="button" data-shift="day">Shift 1</button>
+      <button type="button" data-shift="night">Shift 2</button>
+    </div>
+    <span class="chip"><span class="live-dot"></span>Update <b id="clock">-</b></span>
+    <span class="chip">Tanggal <b>10 Des 2026</b></span>
+  </div>
+</header>
+
+<!-- KPI -->
+<section class="kpis" id="kpis" aria-label="Ringkasan"></section>
+
+<!-- Hauling per site + trend -->
+<section class="row a">
+  <div class="card">
+    <div class="card-h">
+      <h2>Hauling per site</h2>
+      <span class="sub">ton · aktual vs plan · garis putih = plan</span>
+    </div>
+    <div class="scroll">
+      <table id="haul-table" aria-label="Hauling per site">
+        <thead>
+          <tr>
+            <th>Site</th>
+            <th>Aktual hari ini</th>
+            <th>Plan</th>
+            <th style="text-align:left">Pencapaian</th>
+            <th>MTD</th>
+            <th>Plan MTD</th>
+            <th>% MTD</th>
+            <th>Ritase</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">
+      <h2>Kontribusi hauling per site</h2>
+      <span class="sub">MTD · % dari total</span>
+    </div>
+    <div class="donut-wrap">
+      <div class="chart donut" id="share"></div>
+      <ul class="donut-legend" id="share-legend"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- Tren -->
+<section class="row b">
+  <div class="card">
+    <div class="card-h">
+      <h2>Hauling harian Desember</h2>
+      <span class="sub">ribu ton · semua site</span>
+    </div>
+    <div class="chart" id="trend"></div>
+    <div class="legend">
+      <span><i class="key" style="background:var(--actual);height:10px;width:10px;border-radius:2px"></i>Aktual</span>
+      <span><i class="key" style="background:var(--plan)"></i>Plan harian</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">
+      <h2>Hauling kumulatif MTD vs plan</h2>
+      <span class="sub">ribu ton · semua site</span>
+    </div>
+    <div class="chart" id="cumul"></div>
+    <div class="legend">
+      <span><i class="key" style="background:var(--actual)"></i>Aktual kumulatif</span>
+      <span><i class="key" style="background:var(--plan)"></i>Plan kumulatif</span>
+    </div>
+  </div>
+</section>
+
+<!-- Availability -->
+<section class="row a">
+  <div class="card">
+    <div class="card-h">
+      <h2>Ketersediaan alat per site</h2>
+      <span class="sub">hari ini · penanda = target (PA 90% · MA 85% · UA 80%)</span>
+    </div>
+    <div class="scroll">
+      <table class="avail" id="avail-table" aria-label="PA MA UA per site">
+        <thead>
+          <tr>
+            <th>Site</th>
+            <th>Unit</th>
+            <th>Breakdown</th>
+            <th>PA</th>
+            <th>MA</th>
+            <th>UA</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="defs">
+      <span><b>PA</b> Physical Availability = (jam kalender − jam breakdown) ÷ jam kalender</span>
+      <span><b>MA</b> Mechanical Availability = jam kerja ÷ (jam kerja + jam breakdown)</span>
+      <span><b>UA</b> Use of Availability = jam kerja ÷ (jam kalender − jam breakdown)</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">
+      <h2>Status unit fleet</h2>
+      <span class="sub">saat ini · semua site</span>
+    </div>
+    <div class="donut-wrap small">
+      <div class="chart donut" id="fleet"></div>
+      <ul class="donut-legend" id="fleet-legend"></ul>
+    </div>
+    <div class="card-h" style="margin-top:18px">
+      <h2>Unit breakdown aktif</h2>
+      <span class="sub" id="down-count">-</span>
+    </div>
+    <ul class="down" id="down-list"></ul>
+  </div>
+</section>
+
+<div class="footnote">
+  <span>Sumber: contoh / dummy untuk desain. Angka akan diganti data FMS &amp; laporan produksi.</span>
+  <span>LFN Dashboard · Operasional</span>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+/* ================= DATA CONTOH (dummy) ================= */
+const TARGET = { PA: 90, MA: 85, UA: 80 };
+const SITE_COLOR = { "Tanjung":"#338ced", "SEI-2":"#e76624", "Sebamban":"#00a888", "TCM":"#d28e05", "Mandala":"#e24d8b" };
+const FLEET_STATUS = [ // jumlah unit saat ini (dummy)
+  { name:"Operasi",   n:118, color:"var(--good)" },
+  { name:"Standby",   n:16,  color:"#5B7194" },
+  { name:"Breakdown", n:15,  color:"var(--critical)" },
+];
+const SITES = [
+  { name:"Tanjung",  pit:"Pit Utara · 18 km", actual:24850, plan:26000, mtd:228400, planMtd:234000, rit:828,  units:42, bd:3, pa:92.9, ma:88.4, ua:84.1 },
+  { name:"SEI-2",    pit:"Pit 3 · 22 km",     actual:21320, plan:20000, mtd:186900, planMtd:180000, rit:676,  units:36, bd:2, pa:94.4, ma:91.2, ua:86.7 },
+  { name:"Sebamban", pit:"Pit Barat · 15 km", actual:18740, plan:19500, mtd:171200, planMtd:175500, rit:702,  units:31, bd:4, pa:87.1, ma:82.6, ua:81.9 },
+  { name:"TCM",      pit:"Pit 1 · 26 km",     actual:15210, plan:18000, mtd:139800, planMtd:162000, rit:468,  units:28, bd:5, pa:82.1, ma:78.3, ua:74.6 },
+  { name:"Mandala",  pit:"Pit Selatan · 9 km", actual:4980, plan:5000,  mtd:44100,  planMtd:45000,  rit:276,  units:12, bd:1, pa:91.7, ma:86.0, ua:77.8 },
+];
+const DAYS = [1,2,3,4,5,6,7,8,9,10];
+const DAILY = [80.2, 83.9, 78.4, 86.1, 88.7, 71.3, 84.5, 89.2, 87.9, 85.1]; // ribu ton
+const DAILY_PLAN = 88.5;
+const DOWN = [
+  { unit:"DT-418", site:"TCM",      desc:"Hidrolik hoist bocor",        dur:"6 j 20 m" },
+  { unit:"DT-352", site:"TCM",      desc:"Ganti ban belakang (RR)",     dur:"3 j 45 m" },
+  { unit:"EX-207", site:"Sebamban", desc:"Undercarriage — track link",  dur:"11 j 05 m" },
+  { unit:"DT-391", site:"Tanjung",  desc:"Engine overheat, cek radiator", dur:"2 j 10 m" },
+  { unit:"DT-330", site:"Sebamban", desc:"Service 500 HM (terjadwal)",  dur:"4 j 00 m" },
+];
+
+/* ================= helpers ================= */
+const fmt = n => n.toLocaleString("id-ID");
+const pct = (a,b) => (a/b*100);
+const ICON = {
+  good:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.6 12H1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.3M8 11.8v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+};
+// status: >=100% target = good, >=95% = warn, lainnya = crit
+function statusOf(ratio){ return ratio >= 1 ? "good" : ratio >= .95 ? "warn" : "crit"; }
+const STATUS_COLOR = { good:"var(--good)", warn:"var(--warning)", crit:"var(--critical)" };
+const STATUS_LABEL = { good:"Sesuai target", warn:"Mendekati", crit:"Di bawah target" };
+const pill = (s, label) => `<span class="st ${s}">${ICON[s]}${label || STATUS_LABEL[s]}</span>`;
+
+/* ================= KPI ================= */
+function renderKpis(){
+  const tot = k => SITES.reduce((s,x)=>s+x[k],0);
+  const units = tot("units"), bd = tot("bd");
+  const w = k => SITES.reduce((s,x)=>s+x[k]*x.units,0)/units;   // rata-rata tertimbang unit
+  const actual = tot("actual"), plan = tot("plan"), mtd = tot("mtd"), planMtd = tot("planMtd");
+  const tiles = [
+    { label:"Hauling hari ini", val:fmt(actual), unit:"ton", ratio:actual/plan, foot:`Plan ${fmt(plan)} ton` },
+    { label:"Hauling MTD", val:fmt(mtd), unit:"ton", ratio:mtd/planMtd, foot:`Plan MTD ${fmt(planMtd)} ton` },
+    { label:"Ritase hari ini", val:fmt(tot("rit")), unit:"rit", ratio:null, foot:`Rata-rata ${(actual/tot("rit")).toFixed(1)} ton/rit` },
+    { label:"PA fleet", val:w("pa").toFixed(1), unit:"%", ratio:w("pa")/TARGET.PA, target:TARGET.PA, foot:`Target ${TARGET.PA}% · ${bd} unit breakdown` },
+    { label:"MA fleet", val:w("ma").toFixed(1), unit:"%", ratio:w("ma")/TARGET.MA, target:TARGET.MA, foot:`Target ${TARGET.MA}%` },
+    { label:"UA fleet", val:w("ua").toFixed(1), unit:"%", ratio:w("ua")/TARGET.UA, target:TARGET.UA, foot:`Target ${TARGET.UA}%` },
+  ];
+  document.getElementById("kpis").innerHTML = tiles.map(t => {
+    const s = t.ratio == null ? null : statusOf(t.ratio);
+    if (t.target) return `<div class="card kpi gauge">
+      <div class="label"><span>${t.label}</span>${pill(s, s==="good"?"On target":"Di bawah")}</div>
+      ${gaugeSvg(parseFloat(t.val), t.target, STATUS_COLOR[s], t.label)}
+      <div class="foot" style="justify-content:center;text-align:center">${t.foot}</div>
+    </div>`;
+    const fill = t.target ? parseFloat(t.val) : (t.ratio ? Math.min(t.ratio,1.2)/1.2*100 : 0);
+    const tgt = t.target ? t.target : 100/1.2;
+    const meter = t.ratio == null ? "" : `<div class="meter" aria-hidden="true"><i style="width:${Math.min(fill,100)}%;background:${STATUS_COLOR[s]}"></i><span class="tgt" style="left:calc(${tgt}% - 1px)"></span></div>`;
+    const right = t.ratio == null ? "" : (t.target ? pill(s, s==="good"?"On target":"Di bawah") : pill(s, (t.ratio*100).toFixed(1)+"%"));
+    return `<div class="card kpi">
+      <div class="label"><span>${t.label}</span>${right}</div>
+      <div class="val num">${t.val}<small>${t.unit}</small></div>
+      ${meter}
+      <div class="foot">${t.foot}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ================= Gauge (busur 180°, skala 0–100%) ================= */
+function gaugeSvg(v, target, color, label){
+  const W=200, H=118, cx=100, cy=104, r=82, sw=14;
+  const pt = p => { const a = Math.PI*(1-p/100); return [cx + r*Math.cos(a), cy - r*Math.sin(a)]; };
+  const arc = (p0,p1) => { const [x0,y0]=pt(p0), [x1,y1]=pt(p1); return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}`; };
+  const [tx0,ty0] = (()=>{const a=Math.PI*(1-target/100);return [cx+(r-sw/2-5)*Math.cos(a), cy-(r-sw/2-5)*Math.sin(a)]})();
+  const [tx1,ty1] = (()=>{const a=Math.PI*(1-target/100);return [cx+(r+sw/2+5)*Math.cos(a), cy-(r+sw/2+5)*Math.sin(a)]})();
+  const [lx,ly] = (()=>{const a=Math.PI*(1-target/100);return [cx+(r-sw/2-15)*Math.cos(a), cy-(r-sw/2-15)*Math.sin(a)]})();
+  return `<svg class="gauge-svg" viewBox="-10 -8 ${W+20} ${H+10}" role="img" aria-label="${label} ${v.toFixed(1)}%, target ${target}%">
+    <path d="${arc(0,100)}" fill="none" stroke="var(--grid)" stroke-width="${sw}" stroke-linecap="round"/>
+    <path d="${arc(0,v)}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>
+    <line x1="${tx0}" y1="${ty0}" x2="${tx1}" y2="${ty1}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="${lx}" y="${ly+3}" text-anchor="middle" style="fill:var(--ink-2);font:500 10px Inter,sans-serif">${target}%</text>
+    <text x="${cx}" y="${cy-14}" text-anchor="middle" style="fill:var(--ink);font-size:30px;font-weight:600">${v.toFixed(1)}<tspan style="font-size:14px;fill:var(--ink-2)">%</tspan></text>
+    <text x="${cx-r}" y="${cy+14}" text-anchor="middle" style="fill:var(--ink-3);font:10px Inter,sans-serif">0</text>
+    <text x="${cx+r}" y="${cy+14}" text-anchor="middle" style="fill:var(--ink-3);font:10px Inter,sans-serif">100</text>
+  </svg>`;
+}
+
+/* ================= Donut (komposisi, ≤5 bagian) ================= */
+function donut(elId, legendId, parts, centerTop, centerSub, unit){
+  const total = parts.reduce((a,p)=>a+p.v,0);
+  const R=90, r=60, c=100, gap=0.012; // gap 2px antar segmen
+  let a0 = -Math.PI/2, paths="";
+  const tip = document.getElementById("tip");
+  parts.forEach((p,i) => {
+    const frac = p.v/total, a1 = a0 + frac*2*Math.PI;
+    const s0 = a0 + gap, s1 = a1 - gap, large = (s1-s0) > Math.PI ? 1 : 0;
+    const P = (rad,ang) => `${(c+rad*Math.cos(ang)).toFixed(2)},${(c+rad*Math.sin(ang)).toFixed(2)}`;
+    paths += `<path data-i="${i}" d="M${P(R,s0)} A${R},${R} 0 ${large} 1 ${P(R,s1)} L${P(r,s1)} A${r},${r} 0 ${large} 0 ${P(r,s0)} Z" fill="${p.color}"/>`;
+    a0 = a1;
+  });
+  const el = document.getElementById(elId);
+  el.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${centerSub}: ${parts.map(p=>p.name+' '+(p.v/total*100).toFixed(1)+'%').join(', ')}">${paths}
+    <text x="100" y="98" text-anchor="middle" style="fill:var(--ink);font:600 22px Sora,sans-serif">${centerTop}</text>
+    <text x="100" y="118" text-anchor="middle" style="fill:var(--ink-3);font:11px Inter,sans-serif">${centerSub}</text></svg>`;
+  el.querySelectorAll("path").forEach(pa => {
+    pa.addEventListener("mousemove", e => {
+      const p = parts[+pa.dataset.i];
+      tip.innerHTML = `<div class="t">${p.name}</div><div class="r"><span>${fmt(p.v)} ${unit}</span><b class="num">${(p.v/total*100).toFixed(1)}%</b></div>`;
+      tip.style.opacity = 1; tip.style.left = (e.pageX+14)+"px"; tip.style.top = (e.pageY-10)+"px";
+    });
+    pa.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+  document.getElementById(legendId).innerHTML = parts.map(p =>
+    `<li><span class="sw" style="background:${p.color}"></span><span class="nm">${p.name}</span><span class="pc num">${(p.v/total*100).toFixed(1)}%</span><span class="ab num">${fmt(p.v)} ${unit}</span></li>`).join("");
+}
+function renderShare(){
+  const parts = SITES.map(s => ({ name:s.name, v:s.mtd, color:SITE_COLOR[s.name] }));
+  const tot = parts.reduce((a,p)=>a+p.v,0);
+  donut("share","share-legend", parts, (tot/1000).toFixed(0)+" rb", "ton MTD", "t");
+}
+function renderFleet(){
+  const parts = FLEET_STATUS.map(f => ({ name:f.name, v:f.n, color:f.color }));
+  const tot = parts.reduce((a,p)=>a+p.v,0);
+  donut("fleet","fleet-legend", parts, String(tot), "unit", "unit");
+}
+
+/* ================= Kumulatif MTD (garis, satu sumbu) ================= */
+function renderCumul(){
+  const box = document.getElementById("cumul");
+  const W=560, H=250, m={t:16,r:44,b:26,l:40};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const act=[], pl=[]; DAILY.reduce((a,v,i)=>{act.push(a+v);pl.push(DAILY_PLAN*(i+1));return a+v;},0);
+  const yMax = 1000, ticks=[0,250,500,750,1000];
+  const x = i => m.l + (iw/(DAYS.length-1))*i, y = v => m.t + ih - v/yMax*ih;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kumulatif hauling 1-10 Des: aktual ${act.at(-1).toFixed(0)} rb ton vs plan ${pl.at(-1).toFixed(0)} rb ton">`;
+  s += `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f47230" stop-opacity=".28"/><stop offset="1" stop-color="#f47230" stop-opacity="0"/></linearGradient></defs>`;
+  ticks.forEach(t=>{ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?'var(--axis)':'var(--grid)'}"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`; });
+  DAYS.forEach((d,i)=>{ s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${d}</text>`; });
+  const line = arr => arr.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  s += `<path d="${line(act)} L${x(DAYS.length-1)},${y(0)} L${x(0)},${y(0)} Z" fill="url(#ga)"/>`;
+  s += `<path d="${line(pl)}" fill="none" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s += `<path d="${line(act)}" fill="none" stroke="var(--actual)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const L=DAYS.length-1, gapV = act[L]-pl[L];
+  s += `<circle cx="${x(L)}" cy="${y(act[L])}" r="5" fill="var(--actual)" stroke="var(--surface)" stroke-width="2"/>`;
+  s += `<text x="${x(L)+8}" y="${y(act[L])+12}" style="fill:var(--ink);font-weight:600">${act[L].toFixed(0)}</text>`;
+  s += `<text x="${x(L)+8}" y="${y(pl[L])-4}" style="fill:var(--ink-2)">${pl[L].toFixed(0)}</text>`;
+  s += `<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${y(0)}" stroke="var(--ink-3)" stroke-width="1" opacity="0"/>`;
+  s += `<rect class="hitc" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  s += `</svg>`;
+  box.innerHTML = s;
+  const svg = box.querySelector("svg"), cross = box.querySelector(".cross"), tip = document.getElementById("tip");
+  box.querySelector(".hitc").addEventListener("mousemove", e => {
+    const pt = svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
+    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const i = Math.max(0, Math.min(L, Math.round((loc.x-m.l)/(iw/L))));
+    cross.setAttribute("x1",x(i)); cross.setAttribute("x2",x(i)); cross.setAttribute("opacity",1);
+    const d = act[i]-pl[i];
+    tip.innerHTML = `<div class="t">s.d. ${DAYS[i]} Des 2026</div>
+      <div class="r"><span>Aktual</span><b class="num">${act[i].toFixed(1)} rb ton</b></div>
+      <div class="r"><span>Plan</span><span class="num">${pl[i].toFixed(1)} rb ton</span></div>
+      <div class="r"><span>Selisih</span><span class="num" style="color:${d>=0?'var(--good-text)':'#f06b6c'}">${d>=0?'+':''}${d.toFixed(1)}</span></div>`;
+    tip.style.opacity=1; tip.style.left=(e.pageX+14)+"px"; tip.style.top=(e.pageY-10)+"px";
+  });
+  box.querySelector(".hitc").addEventListener("mouseleave", ()=>{ tip.style.opacity=0; cross.setAttribute("opacity",0); });
+}
+
+/* ================= Hauling table ================= */
+function renderHaul(){
+  const max = Math.max(...SITES.map(s => Math.max(s.actual, s.plan))) * 1.05;
+  const tb = document.querySelector("#haul-table tbody");
+  tb.innerHTML = SITES.map(s => {
+    const r = s.actual/s.plan, rm = s.mtd/s.planMtd, st = statusOf(r);
+    return `<tr>
+      <td class="site"><span class="site-dot" style="background:${SITE_COLOR[s.name]}"></span>${s.name}<small style="margin-left:16px">${s.pit}</small></td>
+      <td class="num">${fmt(s.actual)}</td>
+      <td class="num" style="color:var(--ink-2)">${fmt(s.plan)}</td>
+      <td style="text-align:left"><div style="display:flex;align-items:center;gap:10px">
+        <div class="bullet" title="Aktual ${fmt(s.actual)} / Plan ${fmt(s.plan)} ton"><i style="width:${s.actual/max*100}%"></i><b style="left:calc(${s.plan/max*100}% - 1px)"></b></div>
+        ${pill(st, (r*100).toFixed(1)+"%")}</div></td>
+      <td class="num">${fmt(s.mtd)}</td>
+      <td class="num" style="color:var(--ink-2)">${fmt(s.planMtd)}</td>
+      <td>${pill(statusOf(rm), (rm*100).toFixed(1)+"%")}</td>
+      <td class="num">${fmt(s.rit)}</td>
+    </tr>`;
+  }).join("");
+  const t = k => SITES.reduce((a,x)=>a+x[k],0);
+  const r = t("actual")/t("plan"), rm = t("mtd")/t("planMtd");
+  document.querySelector("#haul-table tfoot").innerHTML = `<tr>
+    <td>Total</td><td class="num">${fmt(t("actual"))}</td><td class="num" style="color:var(--ink-2)">${fmt(t("plan"))}</td>
+    <td style="text-align:left">${pill(statusOf(r),(r*100).toFixed(1)+"%")}</td>
+    <td class="num">${fmt(t("mtd"))}</td><td class="num" style="color:var(--ink-2)">${fmt(t("planMtd"))}</td>
+    <td>${pill(statusOf(rm),(rm*100).toFixed(1)+"%")}</td><td class="num">${fmt(t("rit"))}</td></tr>`;
+}
+
+/* ================= Availability table ================= */
+function availCell(v, target){
+  const s = statusOf(v/target);
+  return `<div class="cell"><div class="bar" aria-hidden="true"><i style="width:${v}%;background:${STATUS_COLOR[s]}"></i><b style="left:calc(${target}% - 1px)"></b></div><span class="v num">${v.toFixed(1)}%</span></div>`;
+}
+function renderAvail(){
+  document.querySelector("#avail-table tbody").innerHTML = SITES.map(s => {
+    const worst = ["pa","ma","ua"].map(k => s[k]/TARGET[k.toUpperCase()]);
+    const st = statusOf(Math.min(...worst));
+    return `<tr>
+      <td class="site"><span class="site-dot" style="background:${SITE_COLOR[s.name]}"></span>${s.name}</td>
+      <td class="num">${s.units}</td>
+      <td class="num">${s.bd}</td>
+      <td>${availCell(s.pa, TARGET.PA)}</td>
+      <td>${availCell(s.ma, TARGET.MA)}</td>
+      <td>${availCell(s.ua, TARGET.UA)}</td>
+      <td>${pill(st)}</td>
+    </tr>`;
+  }).join("");
+}
+
+/* ================= Units down ================= */
+function renderDown(){
+  document.getElementById("down-count").textContent = `${DOWN.length} unit`;
+  document.getElementById("down-list").innerHTML = DOWN.map(d =>
+    `<li><span class="unit">${d.unit}</span><span class="desc" title="${d.desc}">${d.site} · ${d.desc}</span><span class="dur num">${d.dur}</span></li>`).join("");
+}
+
+/* ================= Trend chart (kolom + garis plan, satu sumbu) ================= */
+function renderTrend(){
+  const box = document.getElementById("trend");
+  const W = 560, H = 250, m = { t:16, r:12, b:26, l:34 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const yMax = 100, ticks = [0,25,50,75,100];
+  const y = v => m.t + ih - v/yMax*ih;
+  const step = iw / DAYS.length, bw = Math.min(28, step - 10);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hauling harian 1-10 Desember, aktual vs plan ${DAILY_PLAN} ribu ton">`;
+  ticks.forEach(t => {
+    s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?'var(--axis)':'var(--grid)'}" stroke-width="1"/>`;
+    s += `<text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+  });
+  DAYS.forEach((d,i) => {
+    const cx = m.l + step*i + step/2, v = DAILY[i], top = y(v), h = y(0) - top;
+    // kolom: ujung atas membulat 4px, menempel di baseline
+    s += `<path d="M${cx-bw/2},${y(0)} V${top+4} Q${cx-bw/2},${top} ${cx-bw/2+4},${top} H${cx+bw/2-4} Q${cx+bw/2},${top} ${cx+bw/2},${top+4} V${y(0)} Z" fill="var(--actual)" opacity="${i===DAYS.length-1?1:.85}"/>`;
+    s += `<text x="${cx}" y="${H-8}" text-anchor="middle">${d}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${m.l+step*i}" y="${m.t}" width="${step}" height="${ih}" fill="transparent"/>`;
+  });
+  s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(DAILY_PLAN)}" y2="${y(DAILY_PLAN)}" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s += `<text x="${m.l+4}" y="${y(DAILY_PLAN)-6}" text-anchor="start" style="fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:4px">Plan ${DAILY_PLAN}</text>`;
+  const last = DAYS.length-1, lx = m.l + step*last + step/2;
+  s += `<text x="${lx}" y="${y(DAILY[last])-6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${DAILY[last]}</text>`;
+  s += `</svg>`;
+  box.innerHTML = s;
+
+  const tip = document.getElementById("tip");
+  box.querySelectorAll(".hit").forEach(r => {
+    r.addEventListener("mousemove", e => {
+      const i = +r.dataset.i, v = DAILY[i], d = v - DAILY_PLAN;
+      tip.innerHTML = `<div class="t">${DAYS[i]} Des 2026</div>
+        <div class="r"><span>Aktual</span><b class="num">${v.toFixed(1)} rb ton</b></div>
+        <div class="r"><span>Plan</span><span class="num">${DAILY_PLAN} rb ton</span></div>
+        <div class="r"><span>Selisih</span><span class="num" style="color:${d>=0?'var(--good-text)':'#f06b6c'}">${d>=0?'+':''}${d.toFixed(1)}</span></div>`;
+      tip.style.opacity = 1;
+      tip.style.left = (e.pageX + 14) + "px";
+      tip.style.top = (e.pageY - 10) + "px";
+    });
+    r.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+
+/* ================= Shift toggle (contoh: skala angka) ================= */
+const BASE = SITES.map(s => ({ actual:s.actual, plan:s.plan, rit:s.rit }));
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
+  const f = b.dataset.shift === "day" ? .54 : b.dataset.shift === "night" ? .46 : 1;
+  SITES.forEach((s,i) => { s.actual = Math.round(BASE[i].actual*f); s.plan = Math.round(BASE[i].plan*f); s.rit = Math.round(BASE[i].rit*f); });
+  renderKpis(); renderHaul();
+}));
+
+function tick(){ document.getElementById("clock").textContent = new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}); }
+renderKpis(); renderHaul(); renderShare(); renderAvail(); renderFleet(); renderDown(); renderTrend(); renderCumul(); tick(); setInterval(tick, 30000);
+</script>
+</body>
+</html>

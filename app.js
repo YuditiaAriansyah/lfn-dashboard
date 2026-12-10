@@ -43,6 +43,16 @@ const REPORTS = [
     mode: "public",
     src: "https://app.powerbi.com/view?r=eyJrIjoiMzRlYmY1NTYtMDcwZS00MzRiLTgzZmItMzZjZDk2ZGUxNWMyIiwidCI6IjdjMzQ3YWFiLTI5NDMtNDI4NC04NDJmLWU5ZTBmMzI5YzNmMyJ9",
     openUrl: "https://app.powerbi.com/view?r=eyJrIjoiMzRlYmY1NTYtMDcwZS00MzRiLTgzZmItMzZjZDk2ZGUxNWMyIiwidCI6IjdjMzQ3YWFiLTI5NDMtNDI4NC04NDJmLWU5ZTBmMzI5YzNmMyJ9"
+  },
+  {
+    // halaman HTML sendiri (bukan Power BI); angka masih data contoh
+    id: "operasional",
+    group: "Operasional",
+    title: "Hauling & Ketersediaan Alat",
+    pages: "Data contoh",
+    mode: "demo",
+    src: "ops/operasional.html?v=20261210a",
+    openUrl: "ops/operasional.html?v=20261210a"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
@@ -335,8 +345,9 @@ function openReport(id){
   reportGroup.textContent = report.pages ? (report.group + " · " + report.pages) : (report.group || "Laporan");
   reportTitle.textContent = report.title;
   document.title = report.title + " · LFN Dashboard";
-  reportBadge.textContent = report.mode === "secure" ? "Login Microsoft" : "Publik";
-  reportBadge.className = "report-badge " + (report.mode === "secure" ? "secure" : "public");
+  const BADGE = { secure:"Login Microsoft", public:"Publik", demo:"Data contoh" };
+  reportBadge.textContent = BADGE[report.mode] || "Publik";
+  reportBadge.className = "report-badge " + (BADGE[report.mode] ? report.mode : "public");
   actOpen.href = report.openUrl || report.src;
 
   const frame = getFrame(report);
