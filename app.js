@@ -51,8 +51,8 @@ const REPORTS = [
     title: "Hauling & Ketersediaan Alat",
     pages: "Data contoh",
     mode: "demo",
-    src: "ops/operasional.html?v=20261210a",
-    openUrl: "ops/operasional.html?v=20261210a"
+    src: "ops/operasional.html?v=20261210b",
+    openUrl: "ops/operasional.html?v=20261210b"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
