@@ -60,8 +60,8 @@ const REPORTS = [
     title: "Input & Data",
     pages: "Template · Upload · Grid",
     mode: "internal",
-    src: "ops/data.html?v=20261211g",
-    openUrl: "ops/data.html?v=20261211g"
+    src: "ops/data.html?v=20261211h",
+    openUrl: "ops/data.html?v=20261211h"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
