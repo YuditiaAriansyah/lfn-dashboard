@@ -17,6 +17,8 @@ export const DEFAULT_ROLES = {
   "finance":    { name: "Finance",              menus: ["accrual", "faat"],                editOps: false },
   "operasional":{ name: "Operasional",          menus: ["operasional", "ops-data"],        editOps: false },
   "ops-editor": { name: "Operasional (editor)", menus: ["operasional", "ops-data"],        editOps: true  },
+  "scm":        { name: "SCM",                  menus: ["scm", "scm-data"],                editOps: false },
+  "scm-editor": { name: "SCM (editor)",         menus: ["scm", "scm-data"],                editOps: true  },
 };
 
 // Role milik user dari dokumen allowedUsers (format baru maupun lama).
@@ -61,3 +63,5 @@ export async function loadAccess(db, rawEmail){
 
 export const canSee = (acc, menuId) => !!acc && acc.allowed && (acc.isAdmin || acc.menus.includes(menuId));
 export const canEditOps = (acc) => !!acc && (acc.isAdmin || (acc.editOps && acc.menus.includes("ops-data")));
+// Izin "ubah & upload data" (editOps) berlaku untuk SCM bila role juga punya menu Upload data SCM.
+export const canEditScm = (acc) => !!acc && (acc.isAdmin || (acc.editOps && acc.menus.includes("scm-data")));

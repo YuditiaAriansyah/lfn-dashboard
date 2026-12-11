@@ -5,7 +5,7 @@ import {
 import {
   getFirestore, doc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, orderBy, query, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { ADMIN_EMAILS, isAdminEmail, DEFAULT_ROLE, DEFAULT_ROLES, rolesOf, mergeRoles, loadAccess, canSee } from "./access.js?v=20261211d";
+import { ADMIN_EMAILS, isAdminEmail, DEFAULT_ROLE, DEFAULT_ROLES, rolesOf, mergeRoles, loadAccess, canSee } from "./access.js?v=20261211j";
 
 // 1) GANTI object ini dengan Firebase config project Anda sendiri
 //    (Firebase Console -> Project settings -> General -> Your apps -> SDK setup)
@@ -62,6 +62,24 @@ const REPORTS = [
     mode: "internal",
     src: "ops/data.html?v=20261211i",
     openUrl: "ops/data.html?v=20261211i"
+  },
+  {
+    id: "scm",
+    group: "SCM",
+    title: "Stok, Consignment & Pengeluaran",
+    pages: "Stok gudang · Consignment · Pengeluaran",
+    mode: "internal",
+    src: "scm/dashboard.html?v=20261211j",
+    openUrl: "scm/dashboard.html?v=20261211j"
+  },
+  {
+    id: "scm-data",
+    group: "SCM",
+    title: "Upload data SCM",
+    pages: "Template Excel SCM",
+    mode: "internal",
+    src: "scm/data.html?v=20261211j",
+    openUrl: "scm/data.html?v=20261211j"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
@@ -388,8 +406,8 @@ function renderMatrix(){
     ids.forEach(id => h += `<td><input type="checkbox" class="m-chk" data-role="${esc(id)}" data-menu="${esc(r.id)}" ${ROLE_DRAFT[id].menus.includes(r.id) ? "checked" : ""} aria-label="${esc(ROLE_DRAFT[id].name)} — ${esc(r.title)}" /></td>`);
     h += "</tr>";
   });
-  h += `<tr class="m-group"><td colspan="${ids.length + 1}">Izin tambahan</td></tr><tr><td class="m-menu"><b>Ubah &amp; upload data operasional</b><small>Perlu akses menu Input &amp; Data</small></td>`;
-  ids.forEach(id => h += `<td><input type="checkbox" class="m-edit" data-role="${esc(id)}" ${ROLE_DRAFT[id].editOps ? "checked" : ""} aria-label="${esc(ROLE_DRAFT[id].name)} boleh ubah data operasional" /></td>`);
+  h += `<tr class="m-group"><td colspan="${ids.length + 1}">Izin tambahan</td></tr><tr><td class="m-menu"><b>Ubah &amp; upload data</b><small>Operasional (perlu menu Input &amp; Data) dan SCM (perlu menu Upload data SCM)</small></td>`;
+  ids.forEach(id => h += `<td><input type="checkbox" class="m-edit" data-role="${esc(id)}" ${ROLE_DRAFT[id].editOps ? "checked" : ""} aria-label="${esc(ROLE_DRAFT[id].name)} boleh ubah data operasional dan SCM" /></td>`);
   h += "</tr></tbody>";
   roleMatrix.innerHTML = h;
   roleMatrix.querySelectorAll(".m-chk").forEach(c => c.addEventListener("change", () => {

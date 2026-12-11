@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SCM · Stok, Consignment & Pengeluaran — LFN</title>
+<link rel="icon" type="image/png" href="../assets/logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --page:#071527; --surface:#0F2440; --surface-2:#132B4C; --line:rgba(255,255,255,.08); --grid:#1E3658; --axis:#3A5273;
+    --ink:#EEF2F7; --ink-2:#9AA9C0; --ink-3:#6B7E99; --brand:#FC4700;
+    --good:#0aac23; --good-text:#53c556; --warning:#fbb315; --critical:#dc3c3d; --crit-text:#f06b6c;
+    /* tipe barang (tervalidasi CVD di surface #0F2440) */
+    --t-part:#338ced; --t-oil:#00a888; --t-tyre:#9887ef;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--page);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  body{min-height:100vh;padding:20px 24px 28px;}
+  button,input,select{font:inherit;}
+  .num{font-variant-numeric:tabular-nums;}
+  [hidden]{display:none !important;}
+
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+  .head-left{display:flex;align-items:center;gap:14px;}
+  .head-left img{width:30px;height:30px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);}
+  h1{font-family:'Sora',sans-serif;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:2px;}
+  .head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;color:var(--ink-2);}
+  .chip b{color:var(--ink);font-weight:600;}
+  .chip input,.chip select{background:transparent;border:0;color:var(--ink);font-weight:600;color-scheme:dark;cursor:pointer;}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18);}
+  .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warning);background:rgba(251,179,21,.08);font-weight:600;}
+
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+  .row{display:grid;gap:14px;margin-bottom:14px;}
+  .row.a{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);}
+  .row.b{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .row.c{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0;}
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;}
+  .card-h h2{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;letter-spacing:.01em;}
+  .card-h .sub{font-size:12px;color:var(--ink-3);}
+  .sec-title{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:22px 0 10px;display:flex;align-items:center;gap:10px;}
+  .sec-title::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  /* KPI */
+  .kpi{position:relative;overflow:hidden;}
+  .kpi .label{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:8px;}
+  .kpi .ic{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);flex:none;}
+  .kpi .ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .kpi .val{font-family:'Sora',sans-serif;font-size:26px;font-weight:600;margin-top:10px;letter-spacing:-.02em;line-height:1.1;}
+  .kpi .val small{font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--ink-2);margin-left:4px;letter-spacing:0;}
+  .kpi .foot{font-size:12px;color:var(--ink-3);margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .kpi .spark{margin-top:10px;height:30px;}
+  .kpi .spark svg{display:block;width:100%;height:30px;}
+  .mix{display:flex;height:6px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px;background:var(--grid);}
+  .mix i{display:block;height:100%;}
+
+  .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;}
+  .st svg{width:13px;height:13px;flex-shrink:0;}
+  .st.good{color:var(--good-text);} .st.warn{color:var(--warning);} .st.crit{color:var(--crit-text);} .st.none{color:var(--ink-3);}
+
+  /* stok item: bullet MIN-MAX */
+  .items{display:flex;flex-direction:column;gap:2px;}
+  .item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 92px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line);}
+  .item:first-child{border-top:0;}
+  .item .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .item .nm small{display:block;font-size:11px;color:var(--ink-3);font-weight:400;margin-top:2px;}
+  .bb{position:relative;height:30px;}
+  .bb svg{display:block;width:100%;height:30px;overflow:visible;}
+  .bb text{font:10.5px 'Inter',sans-serif;fill:var(--ink-3);}
+  .item .st{justify-self:end;}
+
+  /* bar list */
+  .bars{display:flex;flex-direction:column;gap:9px;}
+  .bar-row{display:grid;grid-template-columns:minmax(80px,140px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px;}
+  .bar-row .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);}
+  .bar-row .lb small{color:var(--ink-3);margin-left:4px;}
+  .bar-row .tr{height:14px;background:rgba(255,255,255,.03);border-radius:0 4px 4px 0;position:relative;display:flex;gap:2px;}
+  .bar-row .tr i{display:block;height:100%;}
+  .bar-row .tr i:last-child{border-radius:0 4px 4px 0;}
+  .bar-row .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;min-width:72px;}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-top:12px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .key{width:10px;height:10px;border-radius:2px;display:inline-block;}
+
+  .chart{position:relative;width:100%;}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible;}
+  .chart text{font:11px 'Inter',sans-serif;fill:var(--ink-3);}
+  .donut-wrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center;}
+  .donut svg{display:block;width:150px;height:150px;}
+  .dl{list-style:none;display:flex;flex-direction:column;gap:9px;font-size:13px;}
+  .dl li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;}
+  .dl li small{display:block;color:var(--ink-3);font-size:11px;}
+  .dl b{font-variant-numeric:tabular-nums;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{font-weight:500;color:var(--ink-3);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:right;padding:0 8px 10px;white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;padding-left:0;}
+  td{padding:10px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;}
+  td.l{text-align:left;}
+  td .sub{display:block;font-size:11px;color:var(--ink-3);margin-top:2px;}
+  .scroll{overflow-x:auto;}
+  .inbar{display:inline-block;height:6px;border-radius:99px;vertical-align:middle;margin-right:8px;}
+
+  /* ban */
+  .tyres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .tyre{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;}
+  .tyre .sz{font-family:'Sora',sans-serif;font-size:13px;font-weight:600;}
+  .tyre .q{font-family:'Sora',sans-serif;font-size:24px;font-weight:600;margin-top:6px;}
+  .tyre .q small{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:4px;font-family:'Inter',sans-serif;}
+  .tyre .meta{font-size:11.5px;color:var(--ink-3);margin-top:4px;line-height:1.5;}
+  .tyre .mix{margin-top:8px;}
+
+  .nodata{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;padding:16px;text-align:center;color:var(--ink-3);}
+  .nodata svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.8;}
+  .nodata b{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;color:var(--ink-2);}
+  .nodata span{font-size:12px;line-height:1.5;max-width:320px;}
+  .nodata.sm{min-height:100px;}
+
+  .tip{position:absolute;pointer-events:none;background:#06101F;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .1s;z-index:5;}
+  .tip .t{color:var(--ink-2);margin-bottom:4px;}
+  .tip .r{display:flex;justify-content:space-between;gap:16px;}
+  .hs{cursor:default;}
+  .hs:hover rect.m{filter:brightness(1.15);}
+
+  .empty{max-width:640px;margin:60px auto;text-align:center;padding:36px 28px;}
+  .empty h2{font-family:'Sora',sans-serif;font-size:18px;margin-bottom:8px;}
+  .empty p{color:var(--ink-2);font-size:14px;line-height:1.6;}
+  .foot-src{font-size:11.5px;color:var(--ink-3);margin-top:18px;}
+
+  @media (max-width:1280px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr));} }
+  @media (max-width:1000px){ .row.a,.row.b,.row.c{grid-template-columns:1fr;} }
+  @media (max-width:640px){
+    body{padding:14px 12px;} .kpis{grid-template-columns:1fr 1fr;} .kpi .val{font-size:21px;}
+    .item{grid-template-columns:minmax(0,1fr);gap:6px;} .item .st{justify-self:start;grid-row:2;} .item .bb{grid-row:3;}
+    .kpis .kpi:last-child{grid-column:1/-1;}
+    .donut-wrap{grid-template-columns:1fr;justify-items:center;} .dl{width:100%;}
+    .bar-row{grid-template-columns:minmax(70px,100px) minmax(0,1fr) auto;}
+  }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="head-left">
+    <img src="../assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" />
+    <div>
+      <div class="eyebrow">Supply chain · Gudang &amp; consignment</div>
+      <h1>Stok, Consignment &amp; Pengeluaran</h1>
+    </div>
+  </div>
+  <div class="head-right">
+    <span class="chip" id="src-chip"><span class="live-dot"></span><span id="src-text">Memuat…</span></span>
+    <label class="chip">Site <select id="site-pick" aria-label="Pilih site"><option value="">Semua site</option></select></label>
+    <label class="chip">Tanggal <input type="date" id="date-pick" aria-label="Tanggal data" /></label>
+  </div>
+</header>
+
+<div class="card empty" id="empty" hidden><h2 id="empty-title"></h2><p id="empty-text"></p></div>
+
+<main id="content" hidden>
+  <section class="kpis" id="kpis" aria-label="Ringkasan"></section>
+
+  <div class="sec-title">Stok gudang</div>
+  <section class="row a">
+    <div class="card">
+      <div class="card-h"><h2>Item penting: stok vs MIN–MAX</h2><span class="sub" id="items-sub">-</span></div>
+      <div class="items" id="items"></div>
+      <div class="legend" id="items-legend"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Oli, pelumas &amp; coolant</h2><span class="sub" id="oil-sub">-</span></div>
+      <div class="bars" id="oil"></div>
+    </div>
+  </section>
+  <section class="card" style="margin-bottom:14px">
+    <div class="card-h"><h2>Stok ban per ukuran</h2><span class="sub" id="tyre-sub">-</span></div>
+    <div class="tyres" id="tyres"></div>
+    <div class="legend"><span><i class="key" style="background:var(--t-tyre)"></i>Siap pakai (actual)</span><span><i class="key" style="background:#5b5295"></i>Sudah dirakit</span></div>
+  </section>
+
+  <div class="sec-title">Consignment</div>
+  <section class="row b">
+    <div class="card">
+      <div class="card-h"><h2>Nilai consignment per tipe</h2><span class="sub" id="cons-mix-sub">-</span></div>
+      <div class="donut-wrap" id="cons-mix-wrap"><div class="donut" id="cons-donut"></div><ul class="dl" id="cons-dl"></ul></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Nilai per vendor</h2><span class="sub">bulan berjalan · Rp</span></div>
+      <div class="bars" id="cons-vendor"></div>
+    </div>
+  </section>
+  <section class="card" style="margin-bottom:14px">
+    <div class="card-h"><h2 id="cons-daily-title">Consignment harian</h2><span class="sub">juta Rp · ditumpuk per tipe</span></div>
+    <div class="chart" id="cons-daily"></div>
+    <div class="legend" id="cons-daily-legend"></div>
+  </section>
+  <section class="row c">
+    <div class="card">
+      <div class="card-h"><h2>Item consignment terbesar</h2><span class="sub">Top 10 · nilai bulan berjalan</span></div>
+      <div class="scroll"><table id="cons-items"></table></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Biaya per unit</h2><span class="sub">Top 10 unit · Rp</span></div>
+      <div class="bars" id="cons-unit"></div>
+    </div>
+  </section>
+
+  <div class="sec-title">Pengeluaran gudang</div>
+  <section class="card" style="margin-bottom:14px">
+    <div class="card-h"><h2 id="out-daily-title">Pengeluaran harian</h2><span class="sub">juta Rp</span></div>
+    <div class="chart" id="out-daily"></div>
+  </section>
+  <section class="row b">
+    <div class="card">
+      <div class="card-h"><h2>Per kategori</h2><span class="sub">bulan berjalan · Rp</span></div>
+      <div class="bars" id="out-kat"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Per proyek / site</h2><span class="sub">bulan berjalan · Rp</span></div>
+      <div class="bars" id="out-proj"></div>
+    </div>
+  </section>
+  <section class="card" style="margin-bottom:14px">
+    <div class="card-h"><h2>Item keluar terbesar</h2><span class="sub">Top 10 · nilai bulan berjalan</span></div>
+    <div class="scroll"><table id="out-items"></table></div>
+  </section>
+
+  <p class="foot-src" id="foot-src">Sumber: Template Laporan Stock Harian, Consignment, dan Pengeluaran Item Stock (Excel) yang diunggah lewat menu SCM › Upload.</p>
+</main>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
+  authDomain: "lfn-dashboard.firebaseapp.com",
+  projectId: "lfn-dashboard",
+  storageBucket: "lfn-dashboard.firebasestorage.app",
+  messagingSenderId: "292342633999",
+  appId: "1:292342633999:web:a2aee7ea9f4fe809d8f57a"
+});
+const auth = getAuth(app), db = getFirestore(app);
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"];
+const BULAN_PANJANG = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const fmt = n => (n == null || isNaN(n)) ? "—" : Math.round(n).toLocaleString("id-ID");
+const fmt1 = n => (n == null || isNaN(n)) ? "—" : n.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// Rupiah ringkas: Rp 1,23 M · Rp 835,6 jt · Rp 12.500
+const rp = n => { if (n == null || isNaN(n)) return "—"; const a = Math.abs(n);
+  if (a >= 1e9) return "Rp " + (n / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " M";
+  if (a >= 1e6) return "Rp " + (n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " jt";
+  return "Rp " + Math.round(n).toLocaleString("id-ID"); };
+const rpFull = n => n == null || isNaN(n) ? "—" : "Rp " + Math.round(n).toLocaleString("id-ID");
+const sum = (arr, f) => arr.reduce((a, x) => a + (+f(x) || 0), 0);
+const tgl = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${BULAN[m-1]} ${y}`; };
+const niceMax = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+const groupSum = (rows, key, val) => { const m = new Map(); rows.forEach(r => { const k = key(r) ?? "Tanpa keterangan"; m.set(k, (m.get(k) || 0) + (+val(r) || 0)); }); return [...m].sort((a, b) => b[1] - a[1]); };
+
+const TIPE_ORDER = ["Sparepart", "Oil & coolant", "Tyre"];
+const TIPE_COLOR = { "Sparepart": "var(--t-part)", "Oil & coolant": "var(--t-oil)", "Tyre": "var(--t-tyre)" };
+const TIPE_LABEL = { "Sparepart": "Sparepart", "Oil & coolant": "Oli & coolant", "Tyre": "Ban" };
+const ICON = {
+  good:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.6 12H1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.3M8 11.8v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  none:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+};
+const STATUS_COLOR = { good:"var(--good)", warn:"var(--warning)", crit:"var(--critical)", none:"var(--grid)" };
+const pill = (s, label) => `<span class="st ${s}">${ICON[s]}${esc(label)}</span>`;
+const NO_DATA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-3M12 16V8M17 16v-5" stroke-dasharray="2 2.2"/></svg>`;
+const noData = (hint, cls = "") => `<div class="nodata ${cls}" role="status">${NO_DATA_ICON}<b>No data</b>${hint ? `<span>${hint}</span>` : ""}</div>`;
+const KIC = {
+  cons:'<svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>',
+  out:'<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/></svg>',
+  alert:'<svg viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.1"/></svg>',
+  tyre:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/></svg>',
+  oil:'<svg viewBox="0 0 24 24"><path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.5 6-11z"/></svg>',
+};
+
+function bindTip(box, sel, html){
+  const tip = $("tip");
+  box.querySelectorAll(sel).forEach(el => {
+    el.addEventListener("mousemove", e => { tip.innerHTML = html(el); tip.style.opacity = 1;
+      const x = Math.min(e.pageX + 14, document.documentElement.scrollWidth - tip.offsetWidth - 8); tip.style.left = x + "px"; tip.style.top = (e.pageY - 10) + "px"; });
+    el.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+
+/* ================= data ================= */
+let META = {}; const STOCK = {}, CONS = {}, OUT = {};       // id -> doc
+const loadedYears = new Set();
+const state = { date: null, site: "" };
+
+function showEmpty(title, text){ $("content").hidden = true; $("empty").hidden = false; $("empty-title").textContent = title; $("empty-text").textContent = text || ""; }
+async function loadYear(y){
+  if (loadedYears.has(y) || MOCK) return;
+  const rng = (col, a, b) => getDocs(query(collection(db, col), where(documentId(), ">=", a), where(documentId(), "<=", b)));
+  const [s, c, o] = await Promise.all([rng("scmStock", `${y}-01-01`, `${y}-12-31~`), rng("scmCons", `${y}-01`, `${y}-12~`), rng("scmOut", `${y}-01-01`, `${y}-12-31`)]);
+  s.forEach(d => STOCK[d.id] = d.data()); c.forEach(d => CONS[d.id] = d.data()); o.forEach(d => OUT[d.id] = d.data());
+  loadedYears.add(y);
+}
+function sitesAll(){
+  return [...new Set([...(META.sites || []), ...Object.values(STOCK).map(d => d.site), ...Object.values(CONS).map(d => d.site)].filter(Boolean))].sort();
+}
+
+/* ---- pilih data sesuai filter ---- */
+function stockSnap(){
+  // snapshot terakhir sampai tanggal terpilih, per site
+  const bySite = {};
+  Object.values(STOCK).filter(d => d.date <= state.date && (!state.site || d.site === state.site))
+    .forEach(d => { if (!bySite[d.site] || bySite[d.site].date < d.date) bySite[d.site] = d; });
+  return Object.values(bySite);
+}
+function prevStockSnap(site, before){
+  return Object.values(STOCK).filter(d => d.site === site && d.date < before).sort((a, b) => a.date.localeCompare(b.date)).at(-1) || null;
+}
+const ym = () => state.date.slice(0, 7);
+function consRows(month = ym()){
+  return Object.values(CONS).filter(d => d.month === month && (!state.site || d.site === state.site))
+    .flatMap(d => (d.rows || []).map(r => ({ ...r, site: d.site }))).filter(r => r.d <= state.date || month !== ym());
+}
+function outRows(month = ym()){
+  return Object.values(OUT).filter(d => d.date.startsWith(month) && d.date <= state.date)
+    .flatMap(d => (d.rows || []).map(r => ({ ...r, d: d.date }))).filter(r => !state.site || r.proj === state.site);
+}
+function prevMonth(){ const [y, m] = ym().split("-").map(Number); return m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,"0")}`; }
+
+/* ---- status item: SOH vs MIN ---- */
+function itemStatus(r){
+  if (r.soh == null) return ["none", "No data"];
+  if (r.soh <= 0) return ["crit", "Habis"];
+  if (r.min != null && r.soh < r.min) return ["crit", "Di bawah MIN"];
+  if (r.ro != null && r.soh <= r.ro * 1.2) return ["warn", "Dekat reorder"];
+  return ["good", "Aman"];
+}
+
+/* ================= render ================= */
+function render(){
+  const snaps = stockSnap(), cons = consRows(), out = outRows();
+  renderKpis(snaps, cons, out);
+  renderItems(snaps); renderOil(snaps); renderTyres(snaps);
+  renderConsMix(cons); renderConsVendor(cons); renderConsDaily(cons); renderConsItems(cons); renderConsUnit(cons);
+  renderOutDaily(out); renderOutKat(out); renderOutProj(out); renderOutItems(out);
+  $("src-text").innerHTML = `Data <b>${tglPanjang(state.date)}</b>${META.lastDate ? ` · terakhir s.d. ${tglPanjang(META.lastDate)}` : ""}`;
+}
+const tglPanjang = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${BULAN[m-1]} ${y}`; };
+
+function sparkSvg(vals, color){
+  if (vals.length < 2) return "";
+  const max = Math.max(...vals) || 1, W = 200, H = 30;
+  const pts = vals.map((v, i) => [i / (vals.length - 1) * W, H - 3 - v / max * (H - 6)]);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0,${H} ${pts.map(p => "L" + p.join(",")).join(" ")} L${W},${H}Z" fill="${color}" opacity=".14"/><path d="${pts.map((p, i) => (i ? "L" : "M") + p.join(",")).join(" ")}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function dailySeries(rows){ const DD = +state.date.slice(8, 10); const a = Array(DD).fill(0); rows.forEach(r => { const d = +r.d.slice(8, 10); if (d >= 1 && d <= DD) a[d-1] += +r.tot || 0; }); return a; }
+
+function renderKpis(snaps, cons, out){
+  const consTot = sum(cons, r => r.tot), outTot = sum(out, r => r.tot);
+  const prevCons = consRows(prevMonth()).filter(r => +r.d.slice(8, 10) <= +state.date.slice(8, 10));
+  const prevTot = sum(prevCons, r => r.tot);
+  const delta = prevTot > 0 ? (consTot - prevTot) / prevTot * 100 : null;
+  const mix = TIPE_ORDER.map(t => [t, sum(cons.filter(r => r.tipe === t), r => r.tot)]);
+  const items = snaps.flatMap(s => (s.reorder || []).map(r => ({ ...r, site: s.site })));
+  const st = items.map(itemStatus), nCrit = st.filter(s => s[0] === "crit").length, nWarn = st.filter(s => s[0] === "warn").length;
+  const tyres = snaps.flatMap(s => s.tyre || []), tyreSoh = sum(tyres, r => r.soh), tyreEmpty = tyres.filter(r => !r.soh).length;
+  const oils = snaps.flatMap(s => s.oil || []), oilEmpty = oils.filter(r => !r.act).length;
+  const tile = (ic, color, label, val, foot, extra = "") => `<div class="card kpi"><div class="label"><span class="ic" style="color:${color}">${KIC[ic]}</span>${label}</div><div class="val num">${val}</div>${extra}<div class="foot">${foot}</div></div>`;
+  $("kpis").innerHTML = [
+    tile("cons", "var(--t-part)", "Consignment bulan ini", cons.length ? rp(consTot) : "—",
+      cons.length ? `${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% vs bln lalu` : ""}` : "Belum ada data consignment",
+      cons.length ? `<div class="mix" aria-hidden="true">${mix.filter(m => m[1] > 0).map(([t, v]) => `<i style="width:${v / consTot * 100}%;background:${TIPE_COLOR[t]}"></i>`).join("")}</div>` : ""),
+    tile("out", "var(--brand)", "Pengeluaran gudang bulan ini", out.length ? rp(outTot) : "—",
+      out.length ? `${fmt(out.length)} item keluar · ${new Set(out.map(r => r.d)).size} hari` : "Belum ada data pengeluaran",
+      out.length ? `<div class="spark">${sparkSvg(dailySeries(out), "var(--brand)")}</div>` : ""),
+    tile("alert", nCrit ? "var(--crit-text)" : nWarn ? "var(--warning)" : "var(--good-text)", "Item perlu reorder", items.length ? `${nCrit}<small>dari ${items.length} item</small>` : "—",
+      items.length ? (nCrit ? pill("crit", `${nCrit} di bawah MIN / habis`) : nWarn ? pill("warn", `${nWarn} dekat reorder`) : pill("good", "Semua aman")) : "Belum ada laporan stok"),
+    tile("tyre", "var(--t-tyre)", "Stok ban siap pakai", tyres.length ? `${fmt(tyreSoh)}<small>set</small>` : "—",
+      tyres.length ? `${tyres.length} tipe · ${tyreEmpty ? pill("warn", tyreEmpty + " tipe kosong") : pill("good", "tidak ada yang kosong")}` : "Belum ada laporan stok"),
+    tile("oil", "var(--t-oil)", "Oli & coolant", oils.length ? `${fmt(sum(oils, r => r.act))}<small>kemasan</small>` : "—",
+      oils.length ? `${oils.length} item · ${oilEmpty ? pill("warn", oilEmpty + " kosong") : pill("good", "semua tersedia")}` : "Belum ada laporan stok"),
+  ].join("");
+}
+
+/* ---- stok item penting: bullet SOH terhadap rentang MIN-MAX ---- */
+function renderItems(snaps){
+  const box = $("items");
+  const items = snaps.flatMap(s => (s.reorder || []).map(r => ({ ...r, site: s.site, date: s.date })));
+  $("items-sub").textContent = snaps.length ? `per ${snaps.map(s => `${s.site} ${tglPanjang(s.date)}`).join(" · ")}` : "-";
+  $("items-legend").innerHTML = items.length ? `<span><i class="key" style="background:rgba(255,255,255,.12)"></i>Rentang MIN–MAX</span><span><i class="key" style="width:2px;height:12px;background:var(--ink-2)"></i>Titik reorder</span><span>Batang = SOH, warna = status</span>` : "";
+  if (!items.length) { box.innerHTML = noData("Unggah Laporan Stock Harian lewat menu SCM › Upload."); return; }
+  const rank = { crit: 0, warn: 1, good: 2, none: 3 };
+  items.sort((a, b) => rank[itemStatus(a)[0]] - rank[itemStatus(b)[0]] || (a.soh / (a.min || 1)) - (b.soh / (b.min || 1)));
+  box.innerHTML = items.map((r, i) => {
+    const [s, lab] = itemStatus(r), W = 300, max = Math.max(r.max || 0, r.soh || 0, 1) * 1.08, x = v => v / max * W;
+    const bb = `<svg viewBox="0 0 ${W} 30" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="0" y="9" width="${W}" height="12" rx="3" fill="rgba(255,255,255,.04)"/>
+      ${r.min != null && r.max != null ? `<rect x="${x(r.min)}" y="9" width="${Math.max(0, x(r.max) - x(r.min))}" height="12" fill="rgba(255,255,255,.12)"/>` : ""}
+      <rect x="0" y="12" width="${Math.max(2, x(r.soh || 0))}" height="6" rx="2" fill="${STATUS_COLOR[s]}"/>
+      ${r.ro != null ? `<rect x="${x(r.ro) - 1}" y="5" width="2" height="20" fill="var(--ink-2)"/>` : ""}
+    </svg>`;
+    return `<div class="item hs" data-i="${i}">
+      <div class="nm" title="${esc(r.ds)}">${esc(r.ds)}<small>${esc(r.k)}${r.pn ? " · " + esc(r.pn) : ""}${state.site ? "" : " · " + esc(r.site)}</small></div>
+      <div class="bb">${bb}</div>
+      ${pill(s, `${fmt(r.soh)} ${r.uom ? r.uom.toLowerCase() : ""} · ${lab}`)}
+    </div>`;
+  }).join("");
+  bindTip(box, ".item", el => { const r = items[+el.dataset.i];
+    return `<div class="t">${esc(r.ds)} · ${esc(r.site)}</div>
+      <div class="r"><span>SOH</span><b class="num">${fmt(r.soh)} ${esc(r.uom || "")}</b></div>
+      <div class="r"><span>MIN / MAX</span><span class="num">${fmt(r.min)} / ${fmt(r.max)}</span></div>
+      <div class="r"><span>Reorder</span><span class="num">${fmt(r.ro)}</span></div>
+      <div class="r"><span>Refill ke MAX</span><span class="num">${fmt(r.rf)}</span></div>
+      <div class="r"><span>OTS</span><span class="num">${fmt(r.ots)}</span></div>
+      ${r.st ? `<div class="r"><span>Status di laporan</span><span>${esc(r.st)}</span></div>` : ""}`; });
+}
+
+function renderOil(snaps){
+  const box = $("oil"); const rows = snaps.flatMap(s => (s.oil || []).map(r => ({ ...r, site: s.site })));
+  const g = new Map(); rows.forEach(r => { const k = r.ds || r.k; const o = g.get(k) || { ds: k, act: 0, pn: r.pn }; o.act += r.act || 0; g.set(k, o); });
+  const list = [...g.values()].sort((a, b) => b.act - a.act);
+  $("oil-sub").textContent = rows.length ? `${list.length} item · kemasan (drum / pail)` : "-";
+  if (!list.length) { box.innerHTML = noData("Belum ada laporan stok.", "sm"); return; }
+  const max = Math.max(...list.map(r => r.act), 1);
+  box.innerHTML = list.map((r, i) => `<div class="bar-row hs" data-i="${i}"><span class="lb" title="${esc(r.ds)}">${esc(r.ds)}</span>
+    <span class="tr">${r.act ? `<i style="width:${r.act / max * 100}%;background:var(--t-oil)"></i>` : ""}</span>
+    <span class="v">${r.act ? fmt(r.act) : pill("warn", "Kosong")}</span></div>`).join("");
+  bindTip(box, ".bar-row", el => { const r = list[+el.dataset.i]; return `<div class="t">${esc(r.ds)}</div><div class="r"><span>Part number</span><span>${esc(r.pn || "-")}</span></div><div class="r"><span>Stok actual</span><b class="num">${fmt(r.act)}</b></div>`; });
+}
+
+function tyreSize(ds){ const m = String(ds || "").match(/(\d{1,2}\.\d{2})\s*-?\s*R?\s*(\d{2})/i); return m ? `${m[1]}-R${m[2]}` : "Lainnya"; }
+function renderTyres(snaps){
+  const box = $("tyres"); const rows = snaps.flatMap(s => s.tyre || []);
+  if (!rows.length) { box.innerHTML = noData("Belum ada laporan stok."); $("tyre-sub").textContent = "-"; return; }
+  const g = new Map(); rows.forEach(r => { const k = tyreSize(r.ds); const o = g.get(k) || { sz: k, act: 0, rk: 0, soh: 0, types: 0, empty: 0, brands: [] }; o.act += r.act || 0; o.rk += r.rk || 0; o.soh += r.soh || 0; o.types++; if (!r.soh) o.empty++; else o.brands.push([r.pn, r.soh]); g.set(k, o); });
+  const list = [...g.values()].sort((a, b) => b.soh - a.soh);
+  $("tyre-sub").textContent = `${fmt(sum(list, r => r.soh))} set · ${rows.length} merek/tipe · ${list.length} ukuran`;
+  box.innerHTML = list.map((t, i) => {
+    const top = t.brands.sort((a, b) => b[1] - a[1]).slice(0, 2).map(b => `${esc(b[0])} ${b[1]}`).join(" · ");
+    return `<div class="tyre hs" data-i="${i}"><div class="sz">${esc(t.sz)}</div><div class="q num">${fmt(t.soh)}<small>set</small></div>
+      <div class="mix" aria-hidden="true">${t.soh ? `<i style="width:${t.act / t.soh * 100}%;background:var(--t-tyre)"></i><i style="width:${t.rk / t.soh * 100}%;background:#5b5295"></i>` : ""}</div>
+      <div class="meta">${t.types} tipe${t.empty ? ` · <span style="color:var(--warning)">${t.empty} kosong</span>` : ""}${top ? `<br>${top}` : ""}</div></div>`;
+  }).join("");
+  bindTip(box, ".tyre", el => { const t = list[+el.dataset.i]; return `<div class="t">Ban ${esc(t.sz)}</div><div class="r"><span>Siap pakai</span><b class="num">${fmt(t.act)}</b></div><div class="r"><span>Dirakit</span><span class="num">${fmt(t.rk)}</span></div><div class="r"><span>Total SOH</span><span class="num">${fmt(t.soh)}</span></div><div class="r"><span>Tipe kosong</span><span class="num">${t.empty} dari ${t.types}</span></div>`; });
+}
+
+/* ---- consignment ---- */
+function renderConsMix(cons){
+  const tot = sum(cons, r => r.tot);
+  $("cons-mix-sub").textContent = cons.length ? `${BULAN_PANJANG[+ym().slice(5) - 1]} s.d. tgl ${+state.date.slice(8)} · ${rp(tot)}` : "-";
+  $("cons-mix-wrap").style.gridTemplateColumns = cons.length ? "" : "1fr";
+  if (!cons.length) { $("cons-donut").innerHTML = noData("Unggah file Consignment lewat menu SCM › Upload."); $("cons-dl").innerHTML = ""; return; }
+  const parts = TIPE_ORDER.map(t => ({ t, v: sum(cons.filter(r => r.tipe === t), r => r.tot), n: cons.filter(r => r.tipe === t).length })).filter(p => p.v > 0);
+  const R = 62, r0 = 42, C = 75; let a = -Math.PI / 2; const gap = parts.length > 1 ? .025 : 0;
+  const arc = (a0, a1) => { const p = (ang, rad) => [C + rad * Math.cos(ang), C + rad * Math.sin(ang)]; const L = a1 - a0 > Math.PI ? 1 : 0;
+    const [x0, y0] = p(a0, R), [x1, y1] = p(a1, R), [x2, y2] = p(a1, r0), [x3, y3] = p(a0, r0);
+    return `M${x0},${y0} A${R},${R} 0 ${L} 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 ${L} 0 ${x3},${y3}Z`; };
+  let svg = `<svg viewBox="0 0 150 150" role="img" aria-label="Komposisi nilai consignment per tipe">`;
+  parts.forEach((p, i) => { const sw = p.v / tot * Math.PI * 2; const a1 = a + sw;
+    svg += parts.length === 1 ? `<circle cx="${C}" cy="${C}" r="${(R + r0) / 2}" fill="none" stroke="${TIPE_COLOR[p.t]}" stroke-width="${R - r0}" class="hs seg" data-i="${i}"/>`
+      : `<path d="${arc(a + gap / 2, a1 - gap / 2)}" fill="${TIPE_COLOR[p.t]}" class="hs seg" data-i="${i}"/>`; a = a1; });
+  svg += `<text x="${C}" y="${C - 2}" text-anchor="middle" style="font:600 14px Sora,sans-serif;fill:var(--ink)">${rp(tot).replace("Rp ", "")}</text><text x="${C}" y="${C + 14}" text-anchor="middle" style="font:11px Inter,sans-serif;fill:var(--ink-3)">Rp total</text></svg>`;
+  $("cons-donut").innerHTML = svg;
+  $("cons-dl").innerHTML = parts.map(p => `<li><i class="key" style="background:${TIPE_COLOR[p.t]}"></i><span>${TIPE_LABEL[p.t]}<small>${p.n} baris · ${new Set(cons.filter(r => r.tipe === p.t).map(r => r.vendor)).size} vendor</small></span><b>${fmt1(p.v / tot * 100)}%<small style="text-align:right">${rp(p.v)}</small></b></li>`).join("");
+  bindTip($("cons-donut"), ".seg", el => { const p = parts[+el.dataset.i]; return `<div class="t">${TIPE_LABEL[p.t]}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(p.v)}</b></div><div class="r"><span>Porsi</span><span class="num">${fmt1(p.v / tot * 100)}%</span></div>`; });
+}
+function barList(box, list, opt = {}){
+  if (!list.length) { box.innerHTML = noData(opt.empty || "Belum ada data.", "sm"); return; }
+  const max = Math.max(...list.map(x => x.v), 1);
+  box.innerHTML = list.map((x, i) => `<div class="bar-row hs" data-i="${i}"><span class="lb" title="${esc(x.label)}">${esc(x.label)}${x.small ? `<small>${esc(x.small)}</small>` : ""}</span>
+    <span class="tr">${x.segs ? x.segs.filter(s => s.v > 0).map(s => `<i style="width:${s.v / max * 100}%;background:${s.c}"></i>`).join("") : `<i style="width:${x.v / max * 100}%;background:${x.c || "var(--t-part)"}"></i>`}</span>
+    <span class="v">${opt.fmt ? opt.fmt(x.v) : rp(x.v)}</span></div>`).join("");
+  if (opt.tip) bindTip(box, ".bar-row", el => opt.tip(list[+el.dataset.i]));
+}
+function renderConsVendor(cons){
+  const m = new Map(); cons.forEach(r => { const k = `${r.tipe}|${r.vendor}`; const o = m.get(k) || { label: r.vendor, tipe: r.tipe, v: 0, n: 0 }; o.v += +r.tot || 0; o.n++; m.set(k, o); });
+  const list = [...m.values()].sort((a, b) => b.v - a.v).map(o => ({ ...o, small: TIPE_LABEL[o.tipe], c: TIPE_COLOR[o.tipe] }));
+  barList($("cons-vendor"), list, { empty: "Belum ada data consignment.", tip: o => `<div class="t">${esc(o.label)} · ${TIPE_LABEL[o.tipe]}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(o.v)}</b></div><div class="r"><span>Baris</span><span class="num">${o.n}</span></div>` });
+}
+function stackedColumns(box, days, series, opt){
+  // days: [1..DD]; series: [{name,color,vals[]}] -> kolom bertumpuk, juta Rp
+  const DD = days.length, tot = days.map((_, i) => series.reduce((a, s) => a + s.vals[i], 0));
+  if (!tot.some(v => v > 0)) { box.innerHTML = noData(opt.empty); return; }
+  const W = 860, H = 220, m = { t: 18, r: 8, b: 24, l: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = niceMax(Math.max(...tot) / 1e6 * 1.08), y = v => m.t + ih - v / max * ih, bw = Math.min(26, iw / DD * .64), xc = i => m.l + (i + .5) * iw / DD;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label)}">`;
+  for (let k = 0; k <= 4; k++) { const v = max * k / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${k ? "var(--grid)" : "var(--axis)"}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt1(v).replace(",0", "")}</text>`; }
+  const maxI = tot.indexOf(Math.max(...tot));
+  days.forEach((d, i) => {
+    let base = 0; s += `<g class="hs" data-i="${i}"><rect x="${xc(i) - iw / DD / 2}" y="${m.t}" width="${iw / DD}" height="${ih}" fill="transparent"/>`;
+    series.forEach((se, j) => { const v = se.vals[i] / 1e6; if (v <= 0) return; const y0 = y(base), y1 = y(base + v); const top = series.slice(j + 1).every(x => x.vals[i] <= 0);
+      s += `<rect class="m" x="${xc(i) - bw / 2}" y="${y1 + (base > 0 ? 1 : 0)}" width="${bw}" height="${Math.max(1, y0 - y1 - (base > 0 ? 1 : 0))}" rx="${top ? 3 : 0}" fill="${se.color}"/>`; base += v; });
+    if (DD <= 16 || i % 2 === 0 || i === DD - 1) s += `<text x="${xc(i)}" y="${H - 6}" text-anchor="middle">${d}</text>`;
+    if (i === maxI && tot[i] > 0) s += `<text x="${xc(i)}" y="${y(tot[i] / 1e6) - 6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${fmt1(tot[i] / 1e6)}</text>`;
+    s += `</g>`;
+  });
+  box.innerHTML = s + `</svg>`;
+  bindTip(box, ".hs", el => { const i = +el.dataset.i; return `<div class="t">${days[i]} ${BULAN[+ym().slice(5) - 1]} ${ym().slice(0, 4)}</div>${series.filter(se => se.vals[i] > 0).map(se => `<div class="r"><span><i class="key" style="background:${se.color};margin-right:6px"></i>${esc(se.name)}</span><span class="num">${rpFull(se.vals[i])}</span></div>`).join("")}<div class="r"><span>Total</span><b class="num">${rpFull(tot[i])}</b></div>`; });
+}
+function renderConsDaily(cons){
+  const DD = +state.date.slice(8, 10), days = Array.from({ length: DD }, (_, i) => i + 1);
+  $("cons-daily-title").textContent = `Consignment harian ${BULAN_PANJANG[+ym().slice(5) - 1]} ${ym().slice(0, 4)}`;
+  const series = TIPE_ORDER.map(t => ({ name: TIPE_LABEL[t], color: TIPE_COLOR[t], vals: dailySeries(cons.filter(r => r.tipe === t)) }));
+  stackedColumns($("cons-daily"), days, series, { label: "Nilai consignment harian per tipe", empty: "Belum ada data consignment bulan ini." });
+  $("cons-daily-legend").innerHTML = cons.length ? series.map(s => `<span><i class="key" style="background:${s.color}"></i>${s.name}</span>`).join("") : "";
+}
+function renderConsItems(cons){
+  const box = $("cons-items");
+  if (!cons.length) { box.innerHTML = `<tbody><tr><td>${noData("Belum ada data consignment.", "sm")}</td></tr></tbody>`; return; }
+  const m = new Map(); cons.forEach(r => { const k = `${r.nm}|${r.tipe}`; const o = m.get(k) || { nm: r.nm, tipe: r.tipe, q: 0, v: 0, uom: r.uom, units: new Set(), vendors: new Set() }; o.q += +r.q || 0; o.v += +r.tot || 0; if (r.unit) o.units.add(r.unit); o.vendors.add(r.vendor); m.set(k, o); });
+  const list = [...m.values()].sort((a, b) => b.v - a.v).slice(0, 10), max = list[0]?.v || 1;
+  box.innerHTML = `<thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Nilai</th></tr></thead><tbody>${list.map(o => `<tr>
+    <td class="l"><span class="inbar" style="width:${Math.max(4, o.v / max * 60)}px;background:${TIPE_COLOR[o.tipe]}"></span>${esc(o.nm)}<span class="sub" style="margin-left:${Math.max(4, o.v / max * 60) + 8}px">${TIPE_LABEL[o.tipe]} · ${[...o.vendors].map(esc).join(", ")}</span></td>
+    <td class="num">${fmt(o.q)} ${esc((o.uom || "").toLowerCase())}</td><td class="num">${o.units.size || "—"}</td><td class="num"><b>${rp(o.v)}</b></td></tr>`).join("")}</tbody>`;
+}
+function renderConsUnit(cons){
+  const m = new Map(); cons.filter(r => r.unit).forEach(r => { const o = m.get(r.unit) || { label: r.unit, v: 0, segs: TIPE_ORDER.map(t => ({ t, v: 0, c: TIPE_COLOR[t] })), n: 0 }; o.v += +r.tot || 0; o.n++; o.segs[TIPE_ORDER.indexOf(r.tipe)].v += +r.tot || 0; m.set(r.unit, o); });
+  const list = [...m.values()].sort((a, b) => b.v - a.v).slice(0, 10);
+  barList($("cons-unit"), list, { empty: "Belum ada pemakaian consignment per unit.", tip: o => `<div class="t">Unit ${esc(o.label)}</div>${o.segs.filter(s => s.v > 0).map(s => `<div class="r"><span>${TIPE_LABEL[s.t]}</span><span class="num">${rpFull(s.v)}</span></div>`).join("")}<div class="r"><span>Total</span><b class="num">${rpFull(o.v)}</b></div><div class="r"><span>Baris</span><span class="num">${o.n}</span></div>` });
+}
+
+/* ---- pengeluaran ---- */
+function renderOutDaily(out){
+  const DD = +state.date.slice(8, 10), days = Array.from({ length: DD }, (_, i) => i + 1);
+  $("out-daily-title").textContent = `Pengeluaran harian ${BULAN_PANJANG[+ym().slice(5) - 1]} ${ym().slice(0, 4)}`;
+  stackedColumns($("out-daily"), days, [{ name: "Pengeluaran", color: "var(--brand)", vals: dailySeries(out) }], { label: "Nilai pengeluaran gudang harian", empty: "Unggah file Pengeluaran Item Stock lewat menu SCM › Upload." });
+}
+function renderOutKat(out){
+  const list = groupSum(out, r => r.kat, r => r.tot).map(([label, v]) => ({ label, v, c: "var(--brand)", n: out.filter(r => (r.kat ?? "Tanpa keterangan") === label).length }));
+  barList($("out-kat"), list, { empty: "Belum ada data pengeluaran.", tip: o => `<div class="t">${esc(o.label)}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(o.v)}</b></div><div class="r"><span>Item keluar</span><span class="num">${o.n}</span></div>` });
+}
+function renderOutProj(out){
+  const list = groupSum(out, r => r.proj, r => r.tot).map(([label, v]) => ({ label, v, c: "#e76624" }));
+  barList($("out-proj"), list, { empty: "Belum ada data pengeluaran.", tip: o => `<div class="t">${esc(o.label)}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(o.v)}</b></div>` });
+}
+function renderOutItems(out){
+  const box = $("out-items");
+  if (!out.length) { box.innerHTML = `<tbody><tr><td>${noData("Belum ada data pengeluaran.", "sm")}</td></tr></tbody>`; return; }
+  const m = new Map(); out.forEach(r => { const o = m.get(r.nm) || { nm: r.nm, kat: r.kat, q: 0, v: 0, uom: r.uom, proj: new Set(), days: new Set() }; o.q += +r.q || 0; o.v += +r.tot || 0; if (r.proj) o.proj.add(r.proj); o.days.add(r.d); m.set(r.nm, o); });
+  const list = [...m.values()].sort((a, b) => b.v - a.v).slice(0, 10), max = list[0]?.v || 1;
+  box.innerHTML = `<thead><tr><th>Item</th><th>Kategori</th><th>Qty</th><th>Hari</th><th>Nilai</th></tr></thead><tbody>${list.map(o => `<tr>
+    <td class="l"><span class="inbar" style="width:${Math.max(4, o.v / max * 60)}px;background:var(--brand)"></span>${esc(o.nm)}<span class="sub" style="margin-left:${Math.max(4, o.v / max * 60) + 8}px">${[...o.proj].map(esc).join(", ")}</span></td>
+    <td>${esc(o.kat || "—")}</td><td class="num">${fmt(o.q)} ${esc((o.uom || "").toLowerCase())}</td><td class="num">${o.days.size}</td><td class="num"><b>${rp(o.v)}</b></td></tr>`).join("")}</tbody>`;
+}
+
+/* ================= start ================= */
+function showData(){
+  $("empty").hidden = true; $("content").hidden = false;
+  const sp = $("site-pick"); sp.innerHTML = `<option value="">Semua site</option>` + sitesAll().map(s => `<option ${s === state.site ? "selected" : ""}>${esc(s)}</option>`).join("");
+  const dp = $("date-pick"); dp.value = state.date; if (META.lastDate) dp.max = META.lastDate > state.date ? META.lastDate : state.date;
+  render();
+}
+$("site-pick").addEventListener("change", e => { state.site = e.target.value; render(); });
+$("date-pick").addEventListener("change", async e => { if (!e.target.value) return; state.date = e.target.value; await loadYear(state.date.slice(0, 4)); render(); });
+
+showEmpty("Memuat data…", "");
+// Mode uji lokal: http://localhost:5500/scm/dashboard.html?mock=1 (hanya di localhost, data contoh fiktif)
+const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
+if (MOCK) {
+  const { parseScmFile } = await import("../scm-upload.js?mock=" + Date.now());
+  const files = ["_mock_stock_sd_10", "_mock_stock_sd_11", "_mock_stock_sb_11", "_mock_consignment", "_mock_keluar_9", "_mock_keluar_10", "_mock_keluar_11"];
+  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  for (const f of files) {
+    const p = await parseScmFile(new File([await (await fetch(f + ".xlsx", { cache: "no-store" })).blob()], f + ".xlsx"));
+    if (p.kind === "stock") STOCK[`${p.date}_${slug(p.site)}`] = p;
+    if (p.kind === "cons") p.months.forEach(m => CONS[`${m}_${slug(p.site)}`] = { month: m, site: p.site, rows: p.rows.filter(r => r.d.startsWith(m)) });
+    if (p.kind === "out") OUT[p.date] = p;
+  }
+  const dates = [...Object.values(STOCK).map(d => d.date), ...Object.keys(OUT)].sort();
+  META = { lastDate: dates.at(-1), sites: [] }; state.date = META.lastDate;
+  $("src-chip").classList.add("demo");
+  showData();
+} else onAuthStateChanged(auth, async user => {
+  if (!user) { showEmpty("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor."); $("src-text").textContent = "Belum login"; return; }
+  try {
+    const m = await getDoc(doc(db, "scmMeta", "master"));
+    if (!m.exists() || !m.data().lastDate) { showEmpty("No data", "Belum ada data SCM. Unggah Laporan Stock Harian, Consignment, atau Pengeluaran Item Stock lewat menu SCM › Upload data."); $("src-text").textContent = "Belum ada data"; return; }
+    META = m.data(); state.date = META.lastDate;
+    await loadYear(state.date.slice(0, 4));
+    showData();
+  } catch (err) {
+    console.error(err);
+    showEmpty("Data tidak bisa dimuat", err.code === "permission-denied" ? "Akun Anda belum diizinkan membaca data SCM. Hubungi admin." : "Coba muat ulang halaman.");
+    $("src-text").textContent = "Gagal memuat";
+  }
+});
+</script>
+</body>
+</html>
