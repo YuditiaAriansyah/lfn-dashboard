@@ -362,7 +362,7 @@ function showTable(key){
   const opts = {
     data, index: "_id", layout: "fitColumns", height: "560px", reactiveData: false,
     pagination: true, paginationSize: 50, paginationSizeSelector: [25, 50, 100, 250], paginationCounter: "rows",
-    movableColumns: true, columns: colDefs(key), placeholder: "Belum ada data untuk filter ini",
+    movableColumns: true, columns: colDefs(key), placeholder: `<div style="padding:40px 16px;text-align:center;color:#6B7E99"><div style="font:600 14px Sora,sans-serif;color:#9AA9C0">No data</div><div style="font-size:12px;margin-top:4px">Belum ada data untuk tab/filter ini.</div></div>`,
     initialSort: daily ? [{ column: "d", dir: "desc" }] : [{ column: "m", dir: "desc" }, { column: "y", dir: "desc" }],
     selectableRows: IS_ADMIN ? true : false, selectableRowsRangeMode: "click",
     locale: true, langs: { default: { pagination: { page_size: "Baris", first: "«", last: "»", prev: "‹", next: "›", counter: { showing: "Menampilkan", of: "dari", rows: "baris", pages: "halaman" } } } },
