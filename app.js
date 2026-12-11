@@ -69,17 +69,17 @@ const REPORTS = [
     title: "Stok, Consignment & Pengeluaran",
     pages: "Stok gudang · Consignment · Pengeluaran",
     mode: "internal",
-    src: "scm/dashboard.html?v=20261211k",
-    openUrl: "scm/dashboard.html?v=20261211k"
+    src: "scm/dashboard.html?v=20261211l",
+    openUrl: "scm/dashboard.html?v=20261211l"
   },
   {
     id: "scm-data",
     group: "SCM",
-    title: "Upload data SCM",
-    pages: "Template Excel SCM",
+    title: "Input & Data SCM",
+    pages: "Template · Upload · Form · Grid",
     mode: "internal",
-    src: "scm/data.html?v=20261211j",
-    openUrl: "scm/data.html?v=20261211j"
+    src: "scm/data.html?v=20261211l",
+    openUrl: "scm/data.html?v=20261211l"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
@@ -406,7 +406,7 @@ function renderMatrix(){
     ids.forEach(id => h += `<td><input type="checkbox" class="m-chk" data-role="${esc(id)}" data-menu="${esc(r.id)}" ${ROLE_DRAFT[id].menus.includes(r.id) ? "checked" : ""} aria-label="${esc(ROLE_DRAFT[id].name)} — ${esc(r.title)}" /></td>`);
     h += "</tr>";
   });
-  h += `<tr class="m-group"><td colspan="${ids.length + 1}">Izin tambahan</td></tr><tr><td class="m-menu"><b>Ubah &amp; upload data</b><small>Operasional (perlu menu Input &amp; Data) dan SCM (perlu menu Upload data SCM)</small></td>`;
+  h += `<tr class="m-group"><td colspan="${ids.length + 1}">Izin tambahan</td></tr><tr><td class="m-menu"><b>Ubah &amp; upload data</b><small>Operasional (perlu menu Input &amp; Data) dan SCM (perlu menu Input &amp; Data SCM)</small></td>`;
   ids.forEach(id => h += `<td><input type="checkbox" class="m-edit" data-role="${esc(id)}" ${ROLE_DRAFT[id].editOps ? "checked" : ""} aria-label="${esc(ROLE_DRAFT[id].name)} boleh ubah data operasional dan SCM" /></td>`);
   h += "</tr></tbody>";
   roleMatrix.innerHTML = h;

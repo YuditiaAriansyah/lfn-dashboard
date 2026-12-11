@@ -203,3 +203,17 @@ export async function saveScm(db, parsedList, userEmail){
   }
   return { written: ops.length - 1, lastDate };
 }
+
+/* ---------------- simpan satu dokumen (grid / form input) ---------------- */
+// col: scmStock | scmCons | scmOut; meta: { date: tanggal data terakhir, site } untuk scmMeta/master
+export async function saveScmDoc(db, col, id, data, userEmail, meta = {}){
+  const stamp = { updatedAt: serverTimestamp(), updatedBy: userEmail };
+  const metaRef = doc(db, "scmMeta", "master");
+  const prev = await getDoc(metaRef); const pm = prev.exists() ? prev.data() : {};
+  const b = writeBatch(db);
+  b.set(doc(db, col, id), { ...data, ...stamp });
+  b.set(metaRef, {
+    lastDate: [pm.lastDate, meta.date].filter(Boolean).sort().at(-1) || null,
+    sites: [...new Set([...(pm.sites || []), ...(meta.site ? [meta.site] : [])])], ...stamp });
+  await b.commit();
+}

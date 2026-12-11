@@ -243,7 +243,7 @@
     <div class="scroll"><table id="out-items"></table></div>
   </section>
 
-  <p class="foot-src" id="foot-src">Sumber: Template Laporan Stock Harian, Consignment, dan Pengeluaran Item Stock (Excel) yang diunggah lewat menu SCM › Upload.</p>
+  <p class="foot-src" id="foot-src">Sumber: Template Laporan Stock Harian, Consignment, dan Pengeluaran Item Stock (Excel) yang diunggah atau diisi lewat menu SCM › Input &amp; Data.</p>
 </main>
 
 <div class="tip" id="tip" role="tooltip"></div>
@@ -431,7 +431,7 @@ function renderItems(snaps){
   const items = snaps.flatMap(s => (s.reorder || []).map(r => ({ ...r, site: s.site, date: s.date })));
   $("items-sub").textContent = snaps.length ? `per ${snaps.map(s => `${s.site} ${tglPanjang(s.date)}`).join(" · ")}` : "-";
   $("items-legend").innerHTML = items.length ? `<span><i class="key" style="background:rgba(255,255,255,.12)"></i>Rentang MIN–MAX</span><span><i class="key" style="width:2px;height:12px;background:var(--ink-2)"></i>Titik reorder</span><span>Batang = SOH, warna = status</span>` : "";
-  if (!items.length) { box.innerHTML = noData("Unggah Laporan Stock Harian lewat menu SCM › Upload data.", "", "bullet"); return; }
+  if (!items.length) { box.innerHTML = noData("Unggah Laporan Stock Harian lewat menu SCM › Input &amp; Data, atau isi lewat form input.", "", "bullet"); return; }
   const rank = { crit: 0, warn: 1, good: 2, none: 3 };
   items.sort((a, b) => rank[itemStatus(a)[0]] - rank[itemStatus(b)[0]] || (a.soh / (a.min || 1)) - (b.soh / (b.min || 1)));
   box.innerHTML = items.map((r, i) => {
@@ -492,7 +492,7 @@ function renderConsMix(cons){
   const tot = sum(cons, r => r.tot);
   $("cons-mix-sub").textContent = cons.length ? `${BULAN_PANJANG[+ym().slice(5) - 1]} s.d. tgl ${+state.date.slice(8)} · ${rp(tot)}` : "-";
   $("cons-mix-wrap").classList.toggle("is-empty", !cons.length);
-  if (!cons.length) { $("cons-donut").innerHTML = noData("Unggah file Consignment lewat menu SCM › Upload data.", "", "donut"); $("cons-dl").innerHTML = ""; return; }
+  if (!cons.length) { $("cons-donut").innerHTML = noData("Unggah file Consignment lewat menu SCM › Input &amp; Data, atau isi lewat form input.", "", "donut"); $("cons-dl").innerHTML = ""; return; }
   const parts = TIPE_ORDER.map(t => ({ t, v: sum(cons.filter(r => r.tipe === t), r => r.tot), n: cons.filter(r => r.tipe === t).length })).filter(p => p.v > 0);
   const R = 62, r0 = 42, C = 75; let a = -Math.PI / 2; const gap = parts.length > 1 ? .025 : 0;
   const arc = (a0, a1) => { const p = (ang, rad) => [C + rad * Math.cos(ang), C + rad * Math.sin(ang)]; const L = a1 - a0 > Math.PI ? 1 : 0;
@@ -566,7 +566,7 @@ function renderConsUnit(cons){
 function renderOutDaily(out){
   const DD = +state.date.slice(8, 10), days = Array.from({ length: DD }, (_, i) => i + 1);
   $("out-daily-title").textContent = `Pengeluaran harian ${BULAN_PANJANG[+ym().slice(5) - 1]} ${ym().slice(0, 4)}`;
-  stackedColumns($("out-daily"), days, [{ name: "Pengeluaran", color: "var(--brand)", vals: dailySeries(out) }], { label: "Nilai pengeluaran gudang harian", empty: "Unggah file Pengeluaran Item Stock lewat menu SCM › Upload." });
+  stackedColumns($("out-daily"), days, [{ name: "Pengeluaran", color: "var(--brand)", vals: dailySeries(out) }], { label: "Nilai pengeluaran gudang harian", empty: "Unggah file Pengeluaran Item Stock lewat menu SCM › Input &amp; Data." });
 }
 function renderOutKat(out){
   const list = groupSum(out, r => r.kat, r => r.tot).map(([label, v]) => ({ label, v, c: "var(--brand)", n: out.filter(r => (r.kat ?? "Tanpa keterangan") === label).length }));

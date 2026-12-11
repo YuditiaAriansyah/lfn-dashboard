@@ -3,11 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SCM · Upload data — LFN</title>
+<title>SCM · Input &amp; Data — LFN</title>
 <link rel="icon" type="image/png" href="../assets/logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator_midnight.min.css" rel="stylesheet" />
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   :root{
     --page:#071527; --surface:#0F2440; --surface-2:#132B4C; --line:rgba(255,255,255,.08); --grid:#1E3658; --axis:#3A5273;
@@ -18,104 +20,236 @@
   *{box-sizing:border-box;margin:0;padding:0;}
   html,body{background:var(--page);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
   body{min-height:100vh;padding:20px 24px 28px;}
-  button{font:inherit;}
+  button,input,select{font:inherit;}
   [hidden]{display:none !important;}
-  .head{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
-  .head img{width:30px;height:30px;}
+
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+  .head-left{display:flex;align-items:center;gap:14px;}
+  .head-left img{width:30px;height:30px;}
   .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);}
-  h1{font-family:'Sora',sans-serif;font-size:20px;font-weight:600;margin-top:2px;}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px;}
-  .card h2{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;margin-bottom:6px;}
-  .muted{color:var(--ink-2);font-size:13px;line-height:1.6;}
-  .tpl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;}
-  .tpl div{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--ink-2);line-height:1.55;}
-  .tpl b{display:block;color:var(--ink);font-size:13px;margin-bottom:4px;}
-  .tpl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;}
-  .drop{border:1.5px dashed var(--axis);border-radius:12px;padding:30px 20px;text-align:center;cursor:pointer;transition:border-color .15s, background .15s;}
-  .drop:hover,.drop.over{border-color:var(--brand);background:rgba(252,71,0,.05);}
-  .drop:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
-  .drop svg{width:34px;height:34px;fill:none;stroke:var(--ink-2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
-  .drop b{display:block;font-family:'Sora',sans-serif;font-size:15px;margin-top:8px;}
-  .drop span{display:block;font-size:12.5px;color:var(--ink-3);margin-top:4px;}
-  .files{display:flex;flex-direction:column;gap:10px;margin-top:14px;}
-  .file{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
-  .file .ic{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 11px 'IBM Plex Mono',monospace;}
-  .file .nm{font-weight:600;font-size:13.5px;word-break:break-all;}
-  .file .sm{font-size:12.5px;color:var(--ink-2);margin-top:3px;line-height:1.55;}
-  .file .warn{font-size:12px;color:var(--warning);margin-top:4px;}
-  .file .err{font-size:12px;color:var(--crit-text);margin-top:4px;}
-  .file .x{background:none;border:0;color:var(--ink-3);cursor:pointer;width:32px;height:32px;border-radius:6px;font-size:18px;}
-  .file .x:hover{background:rgba(255,255,255,.06);color:var(--ink);}
-  .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;}
-  .st svg{width:13px;height:13px;}
-  .st.good{color:var(--good-text);} .st.crit{color:var(--crit-text);} .st.warn{color:var(--warning);}
-  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap;}
-  .btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--axis);background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;}
+  h1{font-family:'Sora',sans-serif;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:2px;}
+  .chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;color:var(--ink-2);}
+  .chip.edit{border-color:rgba(83,197,86,.35);color:var(--good-text);}
+  .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warning);background:rgba(251,179,21,.08);font-weight:600;}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0;}
+  .card h2{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;}
+  .card .sub{font-size:12px;color:var(--ink-3);margin-top:4px;line-height:1.5;}
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+  .tile-ic{width:34px;height:34px;border-radius:9px;background:rgba(252,71,0,.12);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px;}
+  .tile-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--axis);background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap;}
+  .btn:hover{border-color:var(--ink-3);}
+  .btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;}
   .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;}
+  .btn.primary:hover{background:#e13f00;}
+  .btn.danger{color:var(--crit-text);border-color:rgba(220,60,61,.45);background:transparent;}
   .btn:disabled{opacity:.45;cursor:not-allowed;}
-  .btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
-  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
-  th{font-weight:500;color:var(--ink-3);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:0 8px 8px 0;}
-  td{padding:9px 8px 9px 0;border-top:1px solid var(--line);}
-  .scroll{overflow-x:auto;}
-  .toast{position:fixed;right:20px;bottom:20px;background:#06101F;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(8px);transition:all .2s;z-index:20;max-width:420px;}
-  .toast.show{opacity:1;transform:none;} .toast.ok{border-color:rgba(10,172,35,.5);} .toast.bad{border-color:rgba(220,60,61,.6);}
-  .gate{max-width:620px;margin:60px auto;text-align:center;}
-  .gate h2{font-family:'Sora',sans-serif;font-size:18px;margin-bottom:8px;}
-  @media (max-width:760px){ body{padding:14px 12px;} .tpl{grid-template-columns:1fr;} }
+  .btn:focus-visible,.tab:focus-visible,.drop:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+  .tpl-list{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
+  .tpl-list .btn{justify-content:flex-start;}
+  .tpl-list .btn i{display:inline-block;width:8px;height:8px;border-radius:2px;flex:none;}
+  .tpl-list .btn small{margin-left:auto;color:var(--ink-3);font-size:11px;}
+
+  .drop{display:block;margin-top:12px;border:1.5px dashed var(--axis);border-radius:10px;padding:16px;text-align:center;font-size:13px;color:var(--ink-2);cursor:pointer;transition:border-color .15s,background .15s;}
+  .drop:hover,.drop.over{border-color:var(--brand);background:rgba(252,71,0,.06);}
+  .drop b{color:var(--ink);}
+  .files{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+  .file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;}
+  .file .nm{font-weight:600;font-size:12.5px;word-break:break-all;}
+  .file .sm{color:var(--ink-2);}
+  .file .warn{color:var(--warning);} .file .err{color:var(--crit-text);}
+  .file .rm{background:none;border:0;color:var(--ink-3);cursor:pointer;width:28px;height:28px;border-radius:6px;font-size:16px;}
+  .file .rm:hover{background:rgba(255,255,255,.06);color:var(--ink);}
+  .st{display:inline-flex;align-items:center;gap:5px;font-weight:600;}
+  .st svg{width:13px;height:13px;flex:none;}
+  .st.good{color:var(--good-text);} .st.crit{color:var(--crit-text);}
+  .stat-list{list-style:none;margin-top:10px;font-size:13px;}
+  .stat-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);}
+  .stat-list li:first-child{border-top:0;}
+  .stat-list span:first-child{color:var(--ink-3);}
+  .stat-list span:last-child{text-align:right;}
+
+  .grid-card{padding:0;overflow:hidden;}
+  .tabs{display:flex;gap:2px;padding:10px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto;}
+  .tab{background:transparent;border:0;color:var(--ink-2);padding:10px 14px;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;}
+  .tab i{display:inline-block;width:8px;height:8px;border-radius:2px;}
+  .tab .n{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--grid);color:var(--ink-2);}
+  .tab.on{color:var(--ink);border-bottom-color:var(--brand);}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);}
+  .toolbar label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);}
+  .toolbar input,.toolbar select{height:32px;border:1px solid var(--axis);background:var(--page);color:var(--ink);border-radius:7px;padding:0 9px;font-size:13px;color-scheme:dark;}
+  .toolbar input[type=search]{width:180px;}
+  .toolbar .sp{flex:1;}
+  .doc-note{font-size:12px;color:var(--ink-3);}
+  .dirty-note{font-size:12px;color:var(--warning);font-weight:600;}
+  .hint{font-size:12px;color:var(--ink-3);padding:8px 14px;border-top:1px solid var(--line);}
+
+  /* Tabulator - tema LFN */
+  .tabulator{background:var(--surface);border:0;font-size:13px;}
+  .tabulator .tabulator-header{background:#0B1F3A;border-bottom:1px solid var(--axis);color:var(--ink-2);}
+  .tabulator .tabulator-header .tabulator-col{background:#0B1F3A;border-right:1px solid var(--line);}
+  .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title{font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;}
+  .tabulator .tabulator-header .tabulator-col input{background:var(--page);border:1px solid var(--axis);color:var(--ink);border-radius:5px;padding:3px 5px;}
+  .tabulator .tabulator-tableholder{background:var(--surface);}
+  .tabulator-row{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);}
+  .tabulator-row.tabulator-row-even{background:#11284A;}
+  .tabulator-row .tabulator-cell{border-right:1px solid var(--line);padding:7px 9px;}
+  .tabulator-row.tabulator-selectable:hover{background:#18345C;}
+  .tabulator-row.tabulator-selected{background:#2A3F66 !important;}
+  .tabulator-row .tabulator-cell.tabulator-editing{border:1px solid var(--brand);background:var(--page);}
+  .tabulator-row .tabulator-cell.tabulator-editing input{color:var(--ink);background:var(--page);color-scheme:dark;}
+  .tabulator .tabulator-footer{background:#0B1F3A;border-top:1px solid var(--axis);color:var(--ink-2);}
+  .tabulator .tabulator-footer .tabulator-calcs-holder{background:#0B1F3A;border-bottom:1px solid var(--axis);}
+  .tabulator .tabulator-footer .tabulator-calcs-holder .tabulator-row{background:#0B1F3A;font-weight:600;}
+  .tabulator-edit-list{background:#0B1F3A;border:1px solid var(--axis);color:var(--ink);}
+  .tabulator-edit-list .tabulator-edit-list-item{color:var(--ink);}
+  .tabulator-edit-list .tabulator-edit-list-item:hover,.tabulator-edit-list .tabulator-edit-list-item.focused{background:var(--surface-2);color:var(--ink);}
+  .cell-calc{color:var(--ink-2);}
+  .cell-dirty{box-shadow:inset 3px 0 0 var(--warning);}
+
+  .toast{position:fixed;right:20px;bottom:20px;background:#06101F;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(8px);transition:all .2s;z-index:20;max-width:420px;pointer-events:none;}
+  .toast.show{opacity:1;transform:none;}
+  .toast.ok{border-color:rgba(83,197,86,.5);color:var(--good-text);}
+  .toast.err{border-color:rgba(220,60,61,.5);color:var(--crit-text);}
+  .empty{max-width:640px;margin:60px auto;text-align:center;}
+  .empty p{color:var(--ink-2);margin-top:8px;font-size:14px;}
+
+  /* form input (panel samping) */
+  .fdlg{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100%;height:100%;margin:0;color:var(--ink);}
+  .fdlg::backdrop{background:rgba(3,10,20,.62);}
+  .fpanel{position:absolute;right:0;top:0;bottom:0;width:min(780px,100%);background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(0,0,0,.35);}
+  .fhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid var(--line);}
+  .fhead h2{font-family:'Sora',sans-serif;font-size:16px;font-weight:600;}
+  .fhead p{font-size:12px;color:var(--ink-3);margin-top:3px;line-height:1.5;}
+  .x{width:36px;height:36px;border-radius:8px;border:1px solid var(--axis);background:transparent;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none;}
+  .x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;}
+  .fsheets{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line);}
+  .fsheets button{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--axis);background:transparent;color:var(--ink-2);font-size:12.5px;cursor:pointer;}
+  .fsheets button.on{background:rgba(252,71,0,.14);border-color:var(--brand);color:var(--ink);font-weight:600;}
+  .fbody{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px;}
+  .fsec{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600;}
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;}
+  .fld{display:flex;flex-direction:column;gap:5px;min-width:0;}
+  .fld.wide{grid-column:span 2;}
+  .fld label{font-size:12px;color:var(--ink-2);font-weight:500;}
+  .fld label .req{color:var(--brand);margin-left:2px;}
+  .fld input,.fld select{height:38px;border:1px solid var(--axis);background:var(--page);color:var(--ink);border-radius:8px;padding:0 10px;font-size:14px;color-scheme:dark;width:100%;}
+  .fld input[type=number]{text-align:right;font-variant-numeric:tabular-nums;}
+  .fld input:focus,.fld select:focus{outline:2px solid var(--brand);outline-offset:0;border-color:var(--brand);}
+  .fld .help{font-size:11px;color:var(--ink-3);}
+  .fld.bad input,.fld.bad select{border-color:var(--critical);}
+  .fld .errm{font-size:11px;color:var(--crit-text);}
+  .fline{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+  .fline-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--ink-2);}
+  .fline-h button{border:0;background:transparent;color:var(--crit-text);font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px;}
+  .ffoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--line);background:#0B1F3A;}
+  .ffoot .sp{flex:1;}
+  .ffoot .note{font-size:12px;color:var(--ink-3);}
+  .fexist{font-size:12px;color:var(--warning);background:rgba(251,179,21,.08);border:1px solid rgba(251,179,21,.3);border-radius:8px;padding:8px 12px;line-height:1.5;}
+
+  @media (max-width:1200px){ .tiles{grid-template-columns:1fr 1fr;} }
+  @media (max-width:700px){ .tiles{grid-template-columns:1fr;} .fld.wide{grid-column:1/-1;} }
+  @media (max-width:640px){ body{padding:14px 12px;} .toolbar input[type=search]{width:100%;} .fhead,.fsheets,.fbody,.ffoot{padding-left:14px;padding-right:14px;} .ffoot .btn{flex:1;justify-content:center;} }
 </style>
 </head>
 <body>
+
 <header class="head">
-  <img src="../assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" />
-  <div><div class="eyebrow">Supply chain · Upload</div><h1>Upload data SCM</h1></div>
+  <div class="head-left">
+    <img src="../assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" />
+    <div><div class="eyebrow">Supply chain · Input data</div><h1>Input &amp; Data SCM</h1></div>
+  </div>
+  <span class="chip" id="role-chip">Memuat…</span>
 </header>
 
-<div class="card gate" id="gate" hidden><h2 id="gate-title"></h2><p class="muted" id="gate-text"></p></div>
+<div class="card empty" id="gate" hidden><h2 id="gate-title"></h2><p id="gate-text"></p></div>
 
 <main id="main" hidden>
-  <section class="card">
-    <h2>Pakai template Excel yang sudah ada</h2>
-    <p class="muted">Unggah file apa adanya, tanpa mengubah format. Jenis template, tanggal, dan site dibaca otomatis dari isi file. Beberapa file bisa diunggah sekaligus.</p>
-    <div class="tpl">
-      <div><b><i style="background:var(--t-part)"></i>Laporan Stock Harian</b>Sheet STOCK: item reorder (MIN, MAX, SOH), stok ban, dan oli. Tanggal di kepala laporan, site di kolom "SITE :". Satu file = satu site per tanggal; upload ulang menimpa snapshot yang sama.</div>
-      <div><b><i style="background:var(--t-oil)"></i>Consignment</b>13 sheet sparepart, oli, dan ban per vendor. Site dari "SITE PROYEK :". Data per bulan &amp; site: upload ulang menggantikan isi bulan itu, jadi selalu unggah file kumulatif bulan berjalan.</div>
-      <div><b><i style="background:var(--brand)"></i>Pengeluaran Item Stock</b>Daftar barang keluar gudang per tanggal (nama proyek, kategori, jumlah, total harga). Satu file = satu tanggal; upload ulang menimpa tanggal yang sama.</div>
+<section class="tiles">
+  <div class="card">
+    <span class="tile-ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+    <h2>Template Excel</h2>
+    <p class="sub">Unduh template kosong, isi di Excel, lalu unggah. Format tidak perlu diubah.</p>
+    <div class="tpl-list">
+      <a class="btn" href="../assets/template-scm-stock-harian.xlsx?v=20261211l" download="Template Laporan Stock Harian.xlsx"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><i style="background:var(--t-part)"></i>Laporan Stock Harian<small>18 KB</small></a>
+      <a class="btn" href="../assets/template-scm-consignment.xlsx?v=20261211l" download="Template Consignment Sparepart, Oil, Coolant & Tyre.xlsx"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><i style="background:var(--t-oil)"></i>Consignment (13 sheet)<small>3,7 MB</small></a>
+      <a class="btn" href="../assets/template-scm-pengeluaran.xlsx?v=20261211l" download="Template Pengeluaran Item Stock.xlsx"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><i style="background:var(--brand)"></i>Pengeluaran Item Stock<small>12 KB</small></a>
     </div>
-  </section>
+  </div>
 
-  <section class="card">
+  <div class="card">
+    <span class="tile-ic"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></span>
+    <h2>Form input</h2>
+    <p class="sub">Isi data langsung di browser tanpa Excel: pilih jenis data, isi tanggal &amp; site, lalu tambahkan item. Cocok untuk input harian dari HP.</p>
+    <div class="btns"><button class="btn primary" id="open-form" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Buka form input</button></div>
+  </div>
+
+  <div class="card">
+    <span class="tile-ic"><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></span>
+    <h2>Upload Excel</h2>
+    <p class="sub">Jenis template, tanggal dan site dibaca otomatis. Bisa beberapa file sekaligus. Data dengan tanggal &amp; site yang sama akan diganti.</p>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Pilih file Excel untuk diunggah">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-      <b>Tarik file ke sini atau klik untuk memilih</b>
-      <span>.xlsx · bisa beberapa file sekaligus</span>
+      <input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden />
+      <b>Pilih file</b> atau tarik file .xlsx ke sini
     </div>
-    <input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden />
     <div class="files" id="files"></div>
-    <div class="bar" id="bar" hidden>
-      <span class="muted" id="sum"></span>
-      <span style="display:flex;gap:8px">
-        <button class="btn" id="b-clear">Kosongkan</button>
-        <button class="btn primary" id="b-save">Simpan ke dashboard</button>
-      </span>
-    </div>
-    <p class="muted" id="ro-note" hidden style="margin-top:12px">Anda bisa memeriksa isi file, tetapi tidak punya izin menyimpan data SCM. Hubungi admin.</p>
-  </section>
+    <div class="btns" id="up-btns" hidden><button class="btn" id="up-clear" type="button">Kosongkan</button><button class="btn primary" id="up-save" type="button" disabled>Simpan ke dashboard</button></div>
+  </div>
 
-  <section class="card">
-    <h2>Data yang sudah tersimpan</h2>
-    <p class="muted" id="hist-sub">Memuat…</p>
-    <div class="scroll"><table id="hist"></table></div>
-  </section>
+  <div class="card">
+    <span class="tile-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <h2>Status data</h2>
+    <ul class="stat-list" id="stats"></ul>
+  </div>
+</section>
+
+<section class="card grid-card">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Jenis data"></div>
+  <div class="toolbar">
+    <label id="l-date">Tanggal <input type="date" id="g-date" /></label>
+    <label id="l-month" hidden>Bulan <input type="month" id="g-month" /></label>
+    <label id="l-site">Site <input list="dl-site" id="g-site" placeholder="Pilih site" autocomplete="off" style="width:150px" /></label>
+    <input type="search" id="g-q" placeholder="Cari teks…" aria-label="Cari di tabel" />
+    <span class="doc-note" id="doc-note"></span>
+    <span class="sp"></span>
+    <span class="dirty-note" id="dirty-note"></span>
+    <button class="btn" id="b-add" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Tambah baris</button>
+    <button class="btn danger" id="b-del" type="button" disabled>Hapus terpilih</button>
+    <button class="btn" id="b-export" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export</button>
+    <button class="btn" id="b-undo" type="button" disabled>Batalkan</button>
+    <button class="btn primary" id="b-save" type="button" disabled>Simpan perubahan</button>
+  </div>
+  <div id="grid"></div>
+  <div class="hint" id="hint"></div>
+</section>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<dialog class="fdlg" id="fdlg" aria-labelledby="f-title">
+  <div class="fpanel">
+    <div class="fhead"><div><h2 id="f-title">Form input SCM</h2><p id="f-desc"></p></div>
+      <button class="x" id="f-close" type="button" aria-label="Tutup form"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="fsheets" id="f-sheets" role="group" aria-label="Pilih jenis data"></div>
+    <form class="fbody" id="f-body" novalidate onsubmit="return false"></form>
+    <div class="ffoot">
+      <label class="note" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="f-keep" /> Tetap buka form setelah simpan</label>
+      <span class="sp"></span>
+      <button class="btn" id="f-cancel" type="button">Batal</button>
+      <button class="btn primary" id="f-submit" type="button">Simpan ke dashboard</button>
+    </div>
+  </div>
+</dialog>
+<datalist id="dl-site"></datalist><datalist id="dl-vendor"></datalist><datalist id="dl-kat"></datalist><datalist id="dl-uom"></datalist>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { parseScmFile, saveScm } from "../scm-upload.js?v=20261211j";
+import { getFirestore, doc, getDoc, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { TabulatorFull as Tabulator } from "https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator_esm.min.mjs";
+import { parseScmFile, saveScm, saveScmDoc, titleSite, slug } from "../scm-upload.js?v=20261211l";
 import { loadAccess, canSee, canEditScm } from "../access.js?v=20261211j";
 
 const app = initializeApp({
@@ -129,24 +263,258 @@ const app = initializeApp({
 const auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const fmtN = (v, dec = 0) => v == null || v === "" || isNaN(v) ? "" : Number(v).toLocaleString("id-ID", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const rp = n => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
 const BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"];
 const tgl = d => { if (!d) return "—"; const [y, m, dd] = d.split("-").map(Number); return dd ? `${dd} ${BULAN[m-1]} ${y}` : `${BULAN[m-1]} ${y}`; };
-const rp = n => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
 const ICON = {
   good:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
 };
-const KIND = {
-  stock: { tag: "STK", color: "var(--t-part)", label: "Laporan Stock Harian" },
-  cons:  { tag: "CON", color: "var(--t-oil)", label: "Consignment" },
-  out:   { tag: "OUT", color: "var(--brand)", label: "Pengeluaran Item Stock" },
-};
 
-let CAN_EDIT = false, USER = null, parsed = [];
+/* ================= definisi data =================
+   Tiga dokumen: stok (per tanggal & site, berisi 3 tabel), consignment (per bulan & site), pengeluaran (per tanggal). */
+const TIPE_LIST = ["Sparepart", "Oil & coolant", "Tyre"];
+const VENDORS = ["MPM", "ISI", "AKM", "APU", "SANY", "MTP", "DGSE", "IPW", "NATLAS", "ABE", "KJP"];
+const DOCS = {
+  stock: { col: "scmStock", period: "date", site: true,  empty: () => ({ reorder: [], tyre: [], oil: [] }) },
+  cons:  { col: "scmCons",  period: "month", site: true, empty: () => ({ rows: [] }) },
+  out:   { col: "scmOut",   period: "date", site: false, empty: () => ({ rows: [] }) },
+};
+// [label, field, tipe, wajib, opsi]
+const KINDS = {
+  reorder: { label: "Stok · item reorder", color: "var(--t-part)", doc: "stock", arr: "reorder", key: "k",
+    desc: "Item penting dengan batas MIN–MAX. REORDER kosong = MIN, REFILL kosong = MAX − SOH.",
+    fields: [["Kode", "k", "text", true], ["Part number", "pn", "text"], ["Deskripsi", "ds", "text", true, { wide: true }], ["MIN", "min", "num"], ["MAX", "max", "num"], ["OTS", "ots", "num"], ["SOH", "soh", "num", true], ["Reorder", "ro", "num"], ["Refill", "rf", "num"], ["UOM", "uom", "text", false, { list: "dl-uom" }], ["Kategori", "kat", "text", false, { list: "dl-kat" }], ["Status", "st", "text"]] },
+  tyre: { label: "Stok · ban", color: "var(--t-tyre)", doc: "stock", arr: "tyre", key: "k",
+    desc: "Stok ban per tipe. SOH = actual + dirakit.",
+    fields: [["Kode", "k", "text", true], ["Part number", "pn", "text"], ["Deskripsi", "ds", "text", true, { wide: true, help: "Tulis ukuran, mis. TYRE 12.00-R24" }], ["Actual", "act", "num", true], ["Dirakit", "rk", "num"]],
+    calc: [{ title: "SOH", f: r => (+r.act || 0) + (+r.rk || 0) }] },
+  oil: { label: "Stok · oli", color: "var(--t-oil)", doc: "stock", arr: "oil", key: "k",
+    desc: "Stok oli, pelumas dan coolant dalam kemasan (drum / pail).",
+    fields: [["Kode", "k", "text", true], ["Part number", "pn", "text"], ["Deskripsi", "ds", "text", true, { wide: true }], ["Actual", "act", "num", true]] },
+  cons: { label: "Consignment", color: "var(--t-oil)", doc: "cons", arr: "rows",
+    desc: "Pemakaian barang consignment. Total kosong = qty × harga.",
+    fields: [["Tanggal", "d", "date", true], ["Tipe", "tipe", "list", true, { values: TIPE_LIST }], ["Vendor", "vendor", "text", true, { list: "dl-vendor" }], ["Kode barang", "k", "text"], ["Part number", "pn", "text"], ["Nama barang", "nm", "text", true, { wide: true }], ["Qty", "q", "num", true], ["Satuan", "uom", "text", false, { list: "dl-uom" }], ["Harga", "h", "num"], ["Total harga", "tot", "num"], ["Unit", "unit", "text"], ["Kategori", "kat", "text", false, { list: "dl-kat" }]] },
+  out: { label: "Pengeluaran", color: "var(--brand)", doc: "out", arr: "rows",
+    desc: "Barang keluar gudang pada tanggal ini.",
+    fields: [["Kode barang", "k", "text"], ["Part number", "pn", "text"], ["Nama barang", "nm", "text", true, { wide: true }], ["Satuan", "uom", "text", false, { list: "dl-uom" }], ["Nama proyek / site", "proj", "text", true, { list: "dl-site" }], ["Kategori", "kat", "text", false, { list: "dl-kat" }], ["Jumlah", "q", "num", true], ["Total harga", "tot", "num"]] },
+};
+const ORDER = ["reorder", "tyre", "oil", "cons", "out"];
+
+/* ================= penyimpanan (Firestore, atau memori di mode uji lokal) ================= */
+let CAN_EDIT = false, USER = null, META = { sites: [] };
+const MEM = {};
+async function sGet(col, id){
+  if (MOCK) return MEM[col + "/" + id] ? structuredClone(MEM[col + "/" + id]) : null;
+  const s = await getDoc(doc(db, col, id)); return s.exists() ? s.data() : null;
+}
+async function sSave(col, id, data, meta){
+  if (MOCK) {
+    MEM[col + "/" + id] = { ...structuredClone(data), updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } };
+    if (meta.date && (!META.lastDate || meta.date > META.lastDate)) META.lastDate = meta.date;
+    if (meta.site && !META.sites.includes(meta.site)) META.sites.push(meta.site);
+    return;
+  }
+  await saveScmDoc(db, col, id, data, USER, meta);
+  if (meta.date && (!META.lastDate || meta.date > META.lastDate)) META.lastDate = meta.date;
+  if (meta.site && !META.sites.includes(meta.site)) META.sites.push(meta.site);
+}
+const docId = (dk, period, site) => dk === "out" ? period : `${period}_${slug(site)}`;
+
+/* ---- normalisasi baris sebelum disimpan ---- */
+const numOrNull = v => v === "" || v == null || isNaN(+v) ? null : +v;
+function cleanRow(kind, r){
+  const o = {};
+  KINDS[kind].fields.forEach(([, f, t]) => { const v = r[f]; o[f] = t === "num" ? numOrNull(v) : (v == null || String(v).trim() === "" ? null : String(v).trim()); });
+  if (kind === "reorder") { if (o.ro == null) o.ro = o.min; if (o.rf == null && o.max != null && o.soh != null) o.rf = Math.max(0, o.max - o.soh); }
+  if (kind === "tyre") o.soh = (o.act || 0) + (o.rk || 0);
+  if (kind === "cons" && o.tot == null && o.q != null && o.h != null) o.tot = o.q * o.h;
+  if (kind === "out" && o.proj) o.proj = titleSite(o.proj);
+  return o;
+}
+const isBlank = (kind, r) => KINDS[kind].fields.every(([, f]) => r[f] == null || r[f] === "");
+// pesan kesalahan untuk satu baris (kosong = valid)
+function rowErrors(kind, r, ctx = {}){
+  const e = [];
+  KINDS[kind].fields.forEach(([label, f, t, req]) => {
+    const v = r[f];
+    if (req && (v == null || String(v).trim() === "")) e.push(`${label} wajib diisi`);
+    else if (t === "num" && v != null && v !== "" && isNaN(+v)) e.push(`${label} harus angka`);
+    else if (t === "num" && v != null && v !== "" && +v < 0) e.push(`${label} tidak boleh negatif`);
+  });
+  if (kind === "cons" && r.d && ctx.month && !String(r.d).startsWith(ctx.month)) e.push(`Tanggal harus di bulan ${tgl(ctx.month)}`);
+  if (kind === "cons" && r.tipe && !TIPE_LIST.includes(r.tipe)) e.push("Tipe harus Sparepart, Oil & coolant, atau Tyre");
+  return e;
+}
+
+/* ================= UI umum ================= */
 function toast(msg, cls = ""){ const t = $("toast"); t.textContent = msg; t.className = "toast show " + cls; clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", 4500); }
 function gate(title, text){ $("main").hidden = true; $("gate").hidden = false; $("gate-title").textContent = title; $("gate-text").textContent = text; }
+function fillLists(){
+  const opt = a => [...new Set(a.filter(Boolean))].sort().map(v => `<option value="${esc(v)}"></option>`).join("");
+  $("dl-site").innerHTML = opt(META.sites || []);
+  $("dl-vendor").innerHTML = opt(VENDORS);
+  $("dl-kat").innerHTML = opt(["PENTING", "UMUM", "OIL", "APD", "ELEKTRIKAL", "UNDERCARRIAGE", "ENGINE", "HYDRAULIC", "TYRE", "FILTER"]);
+  $("dl-uom").innerHTML = opt(["EACH", "PCS", "SET", "UNIT", "DRUM", "PAIL", "LITER", "BOX", "ROLL", "KG", "METER"]);
+}
 
+/* ================= grid ================= */
+let tab = "reorder", table = null;
+const SEL = { stock: { date: null, site: "" }, cons: { month: null, site: "" }, out: { date: null } };
+let CUR = null;   // { dk, id, period, site, data, orig, exists, info }
+const isDirty = () => !!CUR && JSON.stringify(CUR.data) !== CUR.orig;
+
+function renderTabs(){
+  $("tabs").innerHTML = ORDER.map(k => {
+    const n = CUR && KINDS[k].doc === CUR.dk ? (CUR.data[KINDS[k].arr] || []).length : null;
+    return `<button class="tab ${k === tab ? "on" : ""}" role="tab" aria-selected="${k === tab}" data-k="${k}"><i style="background:${KINDS[k].color}"></i>${KINDS[k].label}${n != null ? `<span class="n">${n}</span>` : ""}</button>`;
+  }).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => switchTab(b.dataset.k));
+}
+async function switchTab(k){
+  if (k === tab) return;
+  const sameDoc = KINDS[k].doc === KINDS[tab].doc;
+  if (!sameDoc && isDirty() && !confirm("Ada perubahan yang belum disimpan. Tinggalkan tanpa menyimpan?")) return;
+  tab = k; syncToolbar();
+  if (sameDoc) { renderTabs(); showTable(); } else await loadCur();
+}
+function syncToolbar(){
+  const dk = KINDS[tab].doc, d = DOCS[dk], s = SEL[dk];
+  $("l-date").hidden = d.period !== "date"; $("l-month").hidden = d.period !== "month"; $("l-site").hidden = !d.site;
+  if (d.period === "date") $("g-date").value = s.date; else $("g-month").value = s.month;
+  if (d.site) $("g-site").value = s.site || "";
+}
+async function changePeriod(){
+  const dk = KINDS[tab].doc, d = DOCS[dk], s = SEL[dk];
+  const nd = $("g-date").value, nm = $("g-month").value, ns = titleSite($("g-site").value) || "";
+  if (d.period === "date" && !nd) { $("g-date").value = s.date; return; }
+  if (d.period === "month" && !nm) { $("g-month").value = s.month; return; }
+  if (isDirty() && !confirm("Ada perubahan yang belum disimpan. Tinggalkan tanpa menyimpan?")) { syncToolbar(); return; }
+  if (d.period === "date") s.date = nd; else s.month = nm;
+  if (d.site) s.site = ns;
+  await loadCur();
+}
+["g-date", "g-month"].forEach(i => $(i).addEventListener("change", changePeriod));
+$("g-site").addEventListener("change", changePeriod);
+
+async function loadCur(){
+  const dk = KINDS[tab].doc, d = DOCS[dk], s = SEL[dk];
+  const period = d.period === "date" ? s.date : s.month;
+  if (d.site && !s.site) { CUR = { dk, id: null, period, site: "", data: d.empty(), orig: JSON.stringify(d.empty()), exists: false }; renderTabs(); showTable(); return; }
+  const id = docId(dk, period, s.site);
+  $("doc-note").textContent = "Memuat…";
+  try {
+    const got = await sGet(d.col, id);
+    const data = d.empty();
+    if (got) Object.keys(data).forEach(k => data[k] = (got[k] || []).map(r => ({ ...r })));
+    CUR = { dk, id, period, site: s.site, data, orig: JSON.stringify(data), exists: !!got, info: got ? { by: got.updatedBy, file: got.fileName } : null };
+  } catch (e) {
+    console.error(e); toast(e.code === "permission-denied" ? "Akun Anda tidak punya izin membaca data SCM." : "Data tidak bisa dimuat.", "err");
+    CUR = { dk, id, period, site: s.site, data: d.empty(), orig: JSON.stringify(d.empty()), exists: false };
+  }
+  renderTabs(); showTable();
+}
+function docNote(){
+  if (!CUR) return "";
+  if (DOCS[CUR.dk].site && !CUR.site) return "Pilih site dulu.";
+  if (!CUR.exists) return "Belum ada data untuk pilihan ini. Tambah baris lalu simpan untuk membuat baru.";
+  return `Tersimpan${CUR.info?.file ? ` · sumber: ${CUR.info.file}` : ""}${CUR.info?.by ? ` · oleh ${CUR.info.by.split("@")[0]}` : ""}`;
+}
+function colDefs(kind, edit){
+  const cols = [];
+  if (edit) cols.push({ formatter: "rowSelection", titleFormatter: "rowSelection", hozAlign: "center", headerSort: false, width: 42, frozen: true, cellClick: (e, cell) => cell.getRow().toggleSelect() });
+  KINDS[kind].fields.forEach(([title, field, type, req, o = {}]) => {
+    const c = { title: title + (req && edit ? " *" : ""), field, headerTooltip: title, minWidth: 90 };
+    if (type === "num") Object.assign(c, { editor: "number", hozAlign: "right", width: 105, sorter: "number",
+      formatter: cell => fmtN(cell.getValue(), Number.isInteger(+cell.getValue()) ? 0 : 2),
+      bottomCalc: ["min", "max", "ro", "h"].includes(field) ? undefined : "sum", bottomCalcFormatter: cell => fmtN(cell.getValue()),
+      validator: ["min:0"], mutatorEdit: v => v === "" || v == null ? null : Number(v) });
+    else if (type === "date") Object.assign(c, { editor: "date", width: 125, sorter: "string",
+      formatter: cell => { const v = cell.getValue(); if (!v) return ""; const [y, m, dd] = v.split("-"); return `${dd}-${BULAN[+m-1]}-${y}`; } });
+    else if (type === "list") Object.assign(c, { editor: "list", editorParams: { values: o.values }, width: 130, headerFilter: "list", headerFilterParams: { values: ["", ...o.values], clearable: true } });
+    else Object.assign(c, { editor: "input", headerFilter: "input", minWidth: o.wide ? 220 : 110, widthGrow: o.wide ? 3 : 1, mutatorEdit: v => v || null,
+      ...(o.list ? { editor: "list", editorParams: { valuesLookup: () => [...$(o.list).options].map(x => x.value), autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true } } : {}) });
+    if (req && edit) c.validator = [...(c.validator || []), "required"];
+    if (!edit) delete c.editor;
+    cols.push(c);
+  });
+  (KINDS[kind].calc || []).forEach(cc => cols.push({ title: cc.title, field: "_c_" + cc.title, hozAlign: "right", width: 90, cssClass: "cell-calc", headerSort: false,
+    formatter: cell => fmtN(cc.f(cell.getRow().getData())), bottomCalc: (v, rows) => rows.reduce((a, r) => a + cc.f(r), 0), bottomCalcFormatter: cell => fmtN(cell.getValue()) }));
+  return cols;
+}
+let uid = 0;
+function showTable(){
+  const kind = tab, k = KINDS[kind], noSite = DOCS[k.doc].site && !CUR.site;
+  const edit = CAN_EDIT && !noSite;
+  const rows = (CUR.data[k.arr] || []).map(r => ({ ...r, _id: ++uid }));
+  if (table) table.destroy();
+  $("grid").innerHTML = "";
+  table = new Tabulator("#grid", {
+    data: rows, index: "_id", layout: "fitColumns", height: "520px", reactiveData: false,
+    pagination: true, paginationSize: 50, paginationSizeSelector: [25, 50, 100, 250], paginationCounter: "rows",
+    columns: colDefs(kind, edit), selectableRows: edit ? true : false, selectableRowsRangeMode: "click",
+    placeholder: `<div style="padding:40px 16px;text-align:center;color:#6B7E99"><div style="font:600 14px Sora,sans-serif;color:#9AA9C0">No data</div><div style="font-size:12px;margin-top:4px">${noSite ? "Pilih site di toolbar untuk melihat atau mengisi data." : "Belum ada data untuk pilihan ini."}</div></div>`,
+    locale: true, langs: { default: { pagination: { page_size: "Baris", first: "«", last: "»", prev: "‹", next: "›", counter: { showing: "Menampilkan", of: "dari", rows: "baris", pages: "halaman" } } } },
+  });
+  const sync = () => { CUR.data[k.arr] = table.getData().map(({ _id, ...r }) => r); updateDirty(); };
+  table.on("cellEdited", cell => { cell.getElement().classList.add("cell-dirty"); if (k.calc) cell.getRow().reformat(); sync(); });
+  table.on("rowAdded", sync); table.on("rowDeleted", sync);
+  table.on("rowSelectionChanged", sel => { $("b-del").disabled = !edit || !sel.length; $("b-del").textContent = sel.length ? `Hapus ${sel.length} baris` : "Hapus terpilih"; });
+  table.on("tableBuilt", applySearch);
+  $("b-add").disabled = !edit; $("b-del").disabled = true; $("b-del").textContent = "Hapus terpilih";
+  $("doc-note").textContent = docNote();
+  $("hint").textContent = !CAN_EDIT ? "Mode lihat saja. Hanya role dengan izin ubah data yang dapat mengubah, mengisi form atau mengunggah."
+    : `${k.desc} Klik sel untuk mengubah · centang baris untuk menghapus · kolom bertanda * wajib · perubahan tersimpan setelah klik 'Simpan perubahan'.`;
+  updateDirty();
+}
+function applySearch(){
+  const q = $("g-q").value.trim().toLowerCase();
+  if (!table) return;
+  if (!q) table.clearFilter(); else table.setFilter(r => Object.entries(r).some(([kk, v]) => !kk.startsWith("_") && v != null && String(v).toLowerCase().includes(q)));
+}
+$("g-q").addEventListener("input", () => { clearTimeout(applySearch._h); applySearch._h = setTimeout(applySearch, 200); });
+function updateDirty(){
+  const d = isDirty();
+  $("dirty-note").textContent = d ? "Ada perubahan belum disimpan" : "";
+  $("b-save").disabled = !CAN_EDIT || !d; $("b-undo").disabled = !d;
+  renderTabs();
+}
+$("b-add").onclick = () => {
+  const r = { _id: ++uid };
+  if (tab === "cons") { r.d = CUR.period + (todayYmd().startsWith(CUR.period) ? todayYmd().slice(7) : "-01"); r.tipe = "Sparepart"; }
+  if (tab === "out" && SEL.stock.site) r.proj = SEL.stock.site;
+  table.addRow(r, true).then(row => { row.getElement().classList.add("cell-dirty"); table.scrollToRow(row, "top"); });
+};
+$("b-del").onclick = () => { const sel = table.getSelectedRows(); if (!sel.length) return; if (!confirm(`Hapus ${sel.length} baris dari tabel? Perubahan baru tersimpan setelah klik 'Simpan perubahan'.`)) return; sel.forEach(r => r.delete()); };
+$("b-undo").onclick = () => { CUR.data = JSON.parse(CUR.orig); showTable(); };
+$("b-export").onclick = () => { const k = KINDS[tab]; table.download("xlsx", `LFN SCM ${k.label.replace("·", "-")} ${CUR.period}${CUR.site ? " " + CUR.site : ""}.xlsx`, { sheetName: k.label.replace(/[^A-Za-z ]/g, "").slice(0, 30) }); };
+$("b-save").onclick = async () => {
+  const dk = CUR.dk, ctx = { month: dk === "cons" ? CUR.period : null };
+  const errs = [], out = {};
+  for (const kind of ORDER.filter(x => KINDS[x].doc === dk)) {
+    const arr = (CUR.data[KINDS[kind].arr] || []).filter(r => !isBlank(kind, r));
+    arr.forEach((r, i) => rowErrors(kind, r, ctx).forEach(m => errs.push(`${KINDS[kind].label} baris ${i + 1}: ${m}`)));
+    out[KINDS[kind].arr] = arr.map(r => cleanRow(kind, r));
+  }
+  if (errs.length) { toast(errs.slice(0, 2).join(" · ") + (errs.length > 2 ? ` (+${errs.length - 2} lagi)` : ""), "err"); return; }
+  const d = DOCS[dk], extra = dk === "stock" ? { date: CUR.period, site: CUR.site } : dk === "cons" ? { month: CUR.period, site: CUR.site } : { date: CUR.period };
+  const lastDate = dk === "cons" ? (out.rows.map(r => r.d).sort().at(-1) || null) : CUR.period;
+  $("b-save").disabled = true; $("b-save").textContent = "Menyimpan…";
+  try {
+    await sSave(d.col, CUR.id, { ...extra, ...out, fileName: "Input grid" }, { date: lastDate, site: CUR.site || null });
+    toast(MOCK ? "Tersimpan (mode uji lokal, tidak dikirim ke server)." : "Perubahan tersimpan. Dashboard SCM sudah memakai data terbaru.", "ok");
+    fillLists(); await loadCur(); renderStats();
+  } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "Ditolak: akun Anda tidak punya izin menyimpan data SCM." : "Gagal menyimpan. Coba lagi.", "err"); }
+  finally { $("b-save").textContent = "Simpan perubahan"; updateDirty(); }
+};
+window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ================= upload ================= */
+let parsed = [];
+const KIND_LABEL = { stock: "Laporan Stock Harian", cons: "Consignment", out: "Pengeluaran Item Stock" };
 function describe(p){
   if (p.kind === "stock") return `${esc(p.site)} · ${tgl(p.date)} · ${p.reorder.length} item reorder, ${p.tyre.length} tipe ban, ${p.oil.length} item oli`;
   if (p.kind === "cons") return `${esc(p.site)} · ${p.months.map(tgl).join(", ")} · ${p.rows.length} baris dari ${p.counts.sheets} sheet · ${rp(p.rows.reduce((a, r) => a + (r.tot || 0), 0))}`;
@@ -155,20 +523,17 @@ function describe(p){
 }
 function renderFiles(){
   $("files").innerHTML = parsed.map((p, i) => {
-    const k = KIND[p.kind] || { tag: "?", color: "var(--ink-3)", label: "Tidak dikenali" }, ok = !p.errors.length;
-    return `<div class="file"><span class="ic" style="background:color-mix(in srgb, ${k.color} 18%, transparent);color:${k.color}">${k.tag}</span>
-      <div><div class="nm">${esc(p.fileName)}</div>
-        <div class="sm">${ok ? `<span class="st good">${ICON.good}Siap disimpan</span> · ${k.label}<br>${describe(p)}` : `<span class="st crit">${ICON.crit}Tidak bisa disimpan</span>`}</div>
-        ${p.errors.map(e => `<div class="err">${esc(e)}</div>`).join("")}
-        ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
-      </div><button class="x" data-i="${i}" aria-label="Hapus ${esc(p.fileName)} dari daftar">×</button></div>`;
+    const ok = !p.errors.length;
+    return `<div class="file"><div><div class="nm">${esc(p.fileName)}</div>
+      <div class="sm">${ok ? `<span class="st good">${ICON.good}Siap</span> · ${KIND_LABEL[p.kind]}<br>${describe(p)}` : `<span class="st crit">${ICON.crit}Tidak bisa disimpan</span>`}</div>
+      ${p.errors.map(e => `<div class="err">${esc(e)}</div>`).join("")}${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}</div>
+      <button class="rm" data-i="${i}" aria-label="Hapus ${esc(p.fileName)} dari daftar">×</button></div>`;
   }).join("");
-  $("files").querySelectorAll(".x").forEach(b => b.onclick = () => { parsed.splice(+b.dataset.i, 1); renderFiles(); });
+  $("files").querySelectorAll(".rm").forEach(b => b.onclick = () => { parsed.splice(+b.dataset.i, 1); renderFiles(); });
   const good = parsed.filter(p => !p.errors.length).length;
-  $("bar").hidden = !parsed.length;
-  $("sum").textContent = parsed.length ? `${good} dari ${parsed.length} file siap disimpan` : "";
-  $("b-save").disabled = !CAN_EDIT || !good || MOCK;
-  $("ro-note").hidden = CAN_EDIT || !parsed.length;
+  $("up-btns").hidden = !parsed.length;
+  $("up-save").disabled = !CAN_EDIT || !good;
+  $("up-save").textContent = good ? `Simpan ${good} file ke dashboard` : "Simpan ke dashboard";
 }
 async function addFiles(list){
   for (const f of list) {
@@ -178,47 +543,204 @@ async function addFiles(list){
   renderFiles();
 }
 const drop = $("drop"), input = $("file");
-drop.onclick = () => input.click();
+drop.onclick = e => { if (e.target !== input) input.click(); };
 drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } };
 input.onchange = () => { addFiles([...input.files]); input.value = ""; };
 ["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
 drop.addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
-$("b-clear").onclick = () => { parsed = []; renderFiles(); };
-$("b-save").onclick = async () => {
+$("up-clear").onclick = () => { parsed = []; renderFiles(); };
+function memFromParsed(list){
+  for (const p of list) {
+    if (p.kind === "stock") MEM[`scmStock/${p.date}_${slug(p.site)}`] = { date: p.date, site: p.site, reorder: p.reorder, tyre: p.tyre, oil: p.oil, fileName: p.fileName, updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } };
+    if (p.kind === "cons") p.months.forEach(m => MEM[`scmCons/${m}_${slug(p.site)}`] = { month: m, site: p.site, rows: p.rows.filter(r => r.d.startsWith(m)), fileName: p.fileName, updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } });
+    if (p.kind === "out") MEM[`scmOut/${p.date}`] = { date: p.date, rows: p.rows, fileName: p.fileName, updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } };
+    if (p.date && (!META.lastDate || p.date > META.lastDate)) META.lastDate = p.date;
+    if (p.site && !META.sites.includes(p.site)) META.sites.push(p.site);
+  }
+}
+$("up-save").onclick = async () => {
   const ok = parsed.filter(p => !p.errors.length); if (!ok.length || !CAN_EDIT) return;
-  $("b-save").disabled = true; $("b-save").textContent = "Menyimpan…";
+  if (isDirty() && !confirm("Ada perubahan di tabel yang belum disimpan dan akan dimuat ulang. Lanjutkan?")) return;
+  $("up-save").disabled = true; $("up-save").textContent = "Menyimpan…";
   try {
-    const r = await saveScm(db, ok, USER);
-    toast(`${r.written} data tersimpan. Dashboard SCM sudah memakai data terbaru.`, "ok");
-    parsed = parsed.filter(p => p.errors.length); renderFiles(); loadHist();
-  } catch (e) {
-    console.error(e); toast(e.code === "permission-denied" ? "Ditolak: akun Anda tidak punya izin menyimpan data SCM." : "Gagal menyimpan. Coba lagi.", "bad");
-  } finally { $("b-save").textContent = "Simpan ke dashboard"; renderFiles(); }
+    if (MOCK) memFromParsed(ok);
+    else { const r = await saveScm(db, ok, USER); META.lastDate = r.lastDate; ok.forEach(p => { if (p.site && !META.sites.includes(p.site)) META.sites.push(p.site); }); }
+    toast(`${ok.length} file tersimpan${MOCK ? " (mode uji lokal)" : ". Dashboard SCM sudah memakai data terbaru"}.`, "ok");
+    parsed = parsed.filter(p => p.errors.length); renderFiles(); fillLists(); renderStats(); await loadCur();
+  } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "Ditolak: akun Anda tidak punya izin menyimpan data SCM." : "Gagal menyimpan. Coba lagi.", "err"); renderFiles(); }
 };
 
-async function loadHist(){
-  if (MOCK) { $("hist-sub").textContent = "Mode uji lokal: riwayat tidak dimuat."; return; }
+/* ================= status ================= */
+async function renderStats(){
+  const li = (a, b) => `<li><span>${a}</span><span>${b}</span></li>`;
+  let last = [];
   try {
-    const cols = [["scmStock", "Laporan Stock Harian"], ["scmCons", "Consignment"], ["scmOut", "Pengeluaran Item Stock"]];
-    const snaps = await Promise.all(cols.map(([c]) => getDocs(query(collection(db, c), orderBy("updatedAt", "desc"), limit(8)))));
-    const rows = snaps.flatMap((s, i) => s.docs.map(d => ({ jenis: cols[i][1], ...d.data() })))
-      .sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0)).slice(0, 15);
-    $("hist-sub").textContent = rows.length ? "15 upload terakhir" : "Belum ada data SCM tersimpan.";
-    $("hist").innerHTML = rows.length ? `<thead><tr><th>Jenis</th><th>Periode</th><th>Site</th><th>File</th><th>Oleh</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.jenis)}</td><td>${tgl(r.date || r.month)}</td><td>${esc(r.site || "—")}</td><td>${esc(r.fileName || "—")}</td><td>${esc((r.updatedBy || "").split("@")[0])}</td></tr>`).join("")}</tbody>` : "";
-  } catch (e) { console.error(e); $("hist-sub").textContent = "Riwayat tidak bisa dimuat."; }
+    if (MOCK) last = Object.entries(MEM).map(([k, v]) => ({ col: k.split("/")[0], ...v }));
+    else {
+      const cols = ["scmStock", "scmCons", "scmOut"];
+      const snaps = await Promise.all(cols.map(c => getDocs(query(collection(db, c), orderBy("updatedAt", "desc"), limit(3)))));
+      last = snaps.flatMap((s, i) => s.docs.map(d => ({ col: cols[i], ...d.data() })));
+    }
+  } catch (e) { console.warn("riwayat tidak terbaca", e); }
+  last.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+  const name = { scmStock: "Stok", scmCons: "Consignment", scmOut: "Pengeluaran" };
+  $("stats").innerHTML = li("Data s.d.", META.lastDate ? `<b>${tgl(META.lastDate)}</b>` : "Belum ada data")
+    + li("Site", (META.sites || []).length ? esc(META.sites.join(", ")) : "—")
+    + (last.length ? last.slice(0, 4).map(r => li(`${name[r.col]} ${tgl(r.date || r.month)}${r.site ? " · " + esc(r.site) : ""}`, esc((r.updatedBy || "").split("@")[0]))).join("") : li("Riwayat", "Belum ada data tersimpan"));
 }
 
-if (MOCK) { CAN_EDIT = true; $("gate").hidden = true; $("main").hidden = false; renderFiles(); loadHist(); }
-else onAuthStateChanged(auth, async user => {
+/* ================= form input ================= */
+const fdlg = $("fdlg");
+let fKind = "reorder", fLines = [];
+function fieldHtml([label, f, type, req, o = {}], val, name){
+  const id = `${name}-${f}`;
+  let inp;
+  if (type === "list") inp = `<select id="${id}" data-f="${f}">${o.values.map(v => `<option ${v === val ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
+  else inp = `<input id="${id}" data-f="${f}" type="${type === "num" ? "number" : type === "date" ? "date" : "text"}" ${type === "num" ? 'inputmode="decimal" step="any" min="0"' : ""} ${o.list ? `list="${o.list}"` : ""} value="${esc(val ?? "")}" autocomplete="off" />`;
+  return `<div class="fld ${o.wide ? "wide" : ""}" data-fld="${f}"><label for="${id}">${esc(label)}${req ? '<span class="req">*</span>' : ""}</label>${inp}${o.help ? `<span class="help">${esc(o.help)}</span>` : ""}<span class="errm"></span></div>`;
+}
+function newLine(kind){
+  const r = {};
+  if (kind === "cons") { r.d = todayYmd(); r.tipe = "Sparepart"; }
+  return r;
+}
+function readHead(){ const g = id => $(id) ? $(id).value : ""; return { date: g("fh-date"), month: g("fh-date").slice(0, 7), site: titleSite(g("fh-site")) || "" }; }
+function readLines(){ return [...$("f-body").querySelectorAll(".fline")].map(el => { const r = {}; el.querySelectorAll("[data-f]").forEach(i => r[i.dataset.f] = i.value); return r; }); }
+function renderForm(keepHead){
+  const k = KINDS[fKind], dk = k.doc, head = keepHead ? readHead() : { date: SEL[dk].date || SEL.stock.date || todayYmd(), site: SEL[dk].site || SEL.stock.site || "" };
+  $("f-sheets").innerHTML = ORDER.map(x => `<button type="button" class="${x === fKind ? "on" : ""}" data-k="${x}">${KINDS[x].label}</button>`).join("");
+  $("f-sheets").querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.k === fKind) return; fKind = b.dataset.k; fLines = [newLine(fKind)]; renderForm(true); });
+  $("f-desc").textContent = k.desc;
+  let h = `<div class="fsec">${dk === "cons" ? "Site" : "Tanggal" + (DOCS[dk].site ? " &amp; site" : "")}</div><div class="fgrid">`;
+  if (dk !== "cons") h += fieldHtml(["Tanggal", "date", "date", true], head.date, "fh").replace('id="fh-date" data-f="date"', 'id="fh-date"');
+  else h += `<input type="hidden" id="fh-date" value="${esc(head.date)}" />`;
+  if (DOCS[dk].site) h += fieldHtml(["Site", "site", "text", true, { list: "dl-site" }], head.site, "fh").replace('id="fh-site" data-f="site"', 'id="fh-site"');
+  h += `</div><div class="fexist" id="f-exist" hidden></div><div class="fsec">Item</div>`;
+  fLines.forEach((r, i) => {
+    h += `<div class="fline" data-i="${i}"><div class="fline-h"><span>Item ${i + 1}</span>${fLines.length > 1 ? `<button type="button" data-del="${i}">Hapus item</button>` : ""}</div><div class="fgrid">`;
+    h += k.fields.map(fd => fieldHtml(fd, r[fd[1]], `fl${i}`)).join("") + `</div></div>`;
+  });
+  h += `<div><button class="btn" type="button" id="f-addline"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Tambah item</button></div>`;
+  $("f-body").innerHTML = h;
+  $("f-addline").onclick = () => { fLines = readLines(); fLines.push(newLine(fKind)); renderForm(true); $("f-body").querySelector(`.fline[data-i="${fLines.length - 1}"] input`)?.focus(); };
+  $("f-body").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { fLines = readLines(); fLines.splice(+b.dataset.del, 1); renderForm(true); });
+  ["fh-date", "fh-site"].forEach(id => $(id)?.addEventListener("change", checkExist));
+  checkExist();
+}
+async function checkExist(){
+  const k = KINDS[fKind], dk = k.doc, h = readHead(), box = $("f-exist");
+  box.hidden = true;
+  if (dk === "cons" || !h.date || (DOCS[dk].site && !h.site)) return;
+  try {
+    const got = await sGet(DOCS[dk].col, docId(dk, h.date, h.site));
+    const n = got ? (got[k.arr] || []).length : 0;
+    if (n) { box.hidden = false; box.textContent = dk === "stock"
+      ? `Sudah ada ${n} baris ${k.label.toLowerCase()} untuk ${h.site} ${tgl(h.date)}. Item dengan kode yang sama akan diperbarui, item baru ditambahkan.`
+      : `Sudah ada ${n} item pengeluaran pada ${tgl(h.date)}. Item dari form ini akan ditambahkan.`; }
+  } catch (e) { /* abaikan */ }
+}
+function markErr(el, msg){ const f = el.closest(".fld"); f.classList.add("bad"); f.querySelector(".errm").textContent = msg; }
+async function submitForm(){
+  const k = KINDS[fKind], dk = k.doc, d = DOCS[dk], h = readHead();
+  $("f-body").querySelectorAll(".fld.bad").forEach(f => { f.classList.remove("bad"); f.querySelector(".errm").textContent = ""; });
+  let bad = false;
+  if (dk !== "cons" && !h.date) { markErr($("fh-date"), "Tanggal wajib diisi"); bad = true; }
+  if (d.site && !h.site) { markErr($("fh-site"), "Site wajib diisi"); bad = true; }
+  const lines = readLines(), els = [...$("f-body").querySelectorAll(".fline")];
+  const filled = [];
+  lines.forEach((r, i) => {
+    if (isBlank(fKind, r) || (fKind === "cons" && KINDS.cons.fields.every(([, f]) => ["d", "tipe"].includes(f) || !r[f]))) return;
+    KINDS[fKind].fields.forEach(([label, f, type, req]) => {
+      const v = r[f], el = els[i].querySelector(`[data-f="${f}"]`);
+      if (req && !String(v ?? "").trim()) { markErr(el, `${label} wajib diisi`); bad = true; }
+      else if (type === "num" && v !== "" && (isNaN(+v) || +v < 0)) { markErr(el, `${label} harus angka ≥ 0`); bad = true; }
+    });
+    filled.push(r);
+  });
+  if (!filled.length) { toast("Isi minimal satu item.", "err"); return; }
+  if (fKind !== "cons" && fKind !== "out") {
+    const ks = filled.map(r => String(r.k || "").trim().toUpperCase()).filter(Boolean);
+    const dup = ks.find((x, i) => ks.indexOf(x) !== i);
+    if (dup) { toast(`Kode ${dup} diisi lebih dari sekali di form.`, "err"); return; }
+  }
+  if (bad) { $("f-body").querySelector(".fld.bad input, .fld.bad select")?.focus(); toast("Periksa isian yang ditandai merah.", "err"); return; }
+  if (!CAN_EDIT) return;
+  // kelompokkan per dokumen (consignment: per bulan dari tanggal tiap item)
+  const groups = new Map();
+  filled.forEach(r => { const period = dk === "cons" ? r.d.slice(0, 7) : h.date; const id = docId(dk, period, h.site); if (!groups.has(id)) groups.set(id, { period, rows: [] }); groups.get(id).rows.push(r); });
+  $("f-submit").disabled = true; $("f-submit").textContent = "Menyimpan…";
+  try {
+    for (const [id, g] of groups) {
+      const got = await sGet(d.col, id), data = d.empty();
+      if (got) Object.keys(data).forEach(x => data[x] = got[x] || []);
+      if (k.key) { // stok: perbarui item dengan kode sama, tambah yang baru
+        const arr = data[k.arr];
+        g.rows.forEach(raw => {
+          const i = arr.findIndex(o => String(o.k || "").toUpperCase() === String(raw.k).trim().toUpperCase());
+          if (i < 0) { arr.push(cleanRow(fKind, raw)); return; }
+          // kolom yang dikosongkan di form memakai nilai lama; REORDER/REFILL dihitung ulang bila MIN/MAX/SOH berubah
+          const filledIn = Object.fromEntries(Object.entries(raw).filter(([, v]) => String(v ?? "").trim() !== ""));
+          const old = { ...arr[i] };
+          if ("min" in filledIn && !("ro" in filledIn)) delete old.ro;
+          if (("soh" in filledIn || "max" in filledIn) && !("rf" in filledIn)) delete old.rf;
+          if ("soh" in filledIn && !("st" in filledIn)) delete old.st;   // status lama dari Excel tidak berlaku lagi
+          arr[i] = cleanRow(fKind, { ...old, ...filledIn });
+        });
+      } else data[k.arr].push(...g.rows.map(r => cleanRow(fKind, r)));
+      const extra = dk === "stock" ? { date: g.period, site: h.site } : dk === "cons" ? { month: g.period, site: h.site } : { date: g.period };
+      const last = dk === "cons" ? data.rows.map(r => r.d).sort().at(-1) : g.period;
+      await sSave(d.col, id, { ...extra, ...data, fileName: got?.fileName && got.fileName !== "Form input" ? got.fileName : "Form input" }, { date: last, site: h.site || null });
+    }
+    toast(`${filled.length} item tersimpan${MOCK ? " (mode uji lokal)" : ""}.`, "ok");
+    fillLists(); renderStats();
+    // tampilkan hasilnya di grid
+    if (dk === "cons") SEL.cons = { month: [...groups.values()][0].period, site: h.site };
+    else SEL[dk] = { ...SEL[dk], date: h.date, ...(d.site ? { site: h.site } : {}) };
+    if (!isDirty()) { tab = fKind; syncToolbar(); await loadCur(); }
+    if ($("f-keep").checked) { fLines = [newLine(fKind)]; renderForm(true); }
+    else fdlg.close();
+  } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "Ditolak: akun Anda tidak punya izin menyimpan data SCM." : "Gagal menyimpan. Coba lagi.", "err"); }
+  finally { $("f-submit").disabled = false; $("f-submit").textContent = "Simpan ke dashboard"; }
+}
+$("open-form").onclick = () => { fKind = tab; fLines = [newLine(fKind)]; renderForm(false); fdlg.showModal(); };
+$("f-close").onclick = $("f-cancel").onclick = () => fdlg.close();
+$("f-submit").onclick = submitForm;
+fdlg.addEventListener("click", e => { if (e.target === fdlg) fdlg.close(); });
+
+/* ================= mulai ================= */
+async function start(){
+  $("gate").hidden = true; $("main").hidden = false;
+  const chip = $("role-chip");
+  if (MOCK) { chip.className = "chip demo"; chip.textContent = "Mode uji lokal · data contoh"; }
+  else if (CAN_EDIT) { chip.className = "chip edit"; chip.textContent = "Boleh ubah & upload"; }
+  else chip.textContent = "Lihat saja";
+  $("open-form").disabled = !CAN_EDIT;
+  const base = META.lastDate || todayYmd(), site0 = (META.sites || [])[0] || "";
+  SEL.stock = { date: base, site: site0 }; SEL.cons = { month: base.slice(0, 7), site: site0 }; SEL.out = { date: base };
+  fillLists(); syncToolbar(); renderFiles(); renderStats(); await loadCur();
+}
+
+if (MOCK) {
+  CAN_EDIT = true;
+  if (MOCK !== "empty") {
+    const files = ["_mock_stock_sd_10", "_mock_stock_sd_11", "_mock_stock_sb_11", "_mock_consignment", "_mock_keluar_9", "_mock_keluar_10", "_mock_keluar_11"];
+    const list = [];
+    for (const f of files) list.push(await parseScmFile(new File([await (await fetch(f + ".xlsx", { cache: "no-store" })).blob()], f + ".xlsx")));
+    memFromParsed(list);
+  }
+  start();
+} else onAuthStateChanged(auth, async user => {
   if (!user) return gate("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor.");
   USER = (user.email || "").toLowerCase();
   try {
     const acc = await loadAccess(db, USER);
-    if (!canSee(acc, "scm-data")) return gate("Tidak ada akses", "Role Anda tidak memiliki akses ke menu SCM › Upload data. Hubungi admin.");
+    if (!canSee(acc, "scm-data")) return gate("Tidak ada akses", "Role Anda tidak memiliki akses ke menu SCM › Input & Data. Hubungi admin.");
     CAN_EDIT = canEditScm(acc);
-    $("gate").hidden = true; $("main").hidden = false; renderFiles(); loadHist();
-  } catch (e) { console.error(e); gate("Halaman tidak bisa dimuat", "Coba muat ulang halaman."); }
+    const m = await getDoc(doc(db, "scmMeta", "master"));
+    META = m.exists() ? { sites: [], ...m.data() } : { sites: [] };
+    await start();
+  } catch (e) { console.error(e); gate("Halaman tidak bisa dimuat", e.code === "permission-denied" ? "Akun Anda belum diizinkan membaca data SCM. Hubungi admin." : "Coba muat ulang halaman."); }
 });
 </script>
 </body>
