@@ -10,6 +10,11 @@ rules_version = '2';
 //   - email: string (required, immutable) - must equal the document ID
 //   - addedBy: string (required, immutable) - admin email who added this entry
 //   - addedAt: timestamp (required, immutable) - server time of creation
+//   - role: string (optional) - id dokumen di koleksi roles; kosong = "viewer"
+//
+// Collection: roles
+// Document ID: slug role, e.g. "finance"
+// Fields: name (string), menus (list id menu), editOps (bool), updatedBy, updatedAt
 //
 // Only the single hardcoded admin (ADMIN_EMAIL) may create, delete or list
 // this collection. Any signed-in user may read (get) only their OWN entry,
@@ -35,8 +40,17 @@ service cloud.firestore {
       return isAuthenticated() && userEmail() == "yuditia.ariansyah@lfn-id.com";
     }
 
+    function isLfnEmail() {
+      return isAuthenticated() && userEmail().matches("^[a-zA-Z0-9._%+-]+@lfn-id\\.com$");
+    }
+
+    function isValidRoleId(id) {
+      return id is string && id.matches("^[a-z0-9-]{1,40}$");
+    }
+
     function isValidAllowedUser(data, docId) {
-      return data.keys().hasOnly(['email', 'addedBy', 'addedAt']) &&
+      return data.keys().hasOnly(['email', 'addedBy', 'addedAt', 'role']) &&
+             (!('role' in data) || isValidRoleId(data.role)) &&
              data.keys().hasAll(['email', 'addedBy', 'addedAt']) &&
              data.email is string &&
              data.email == docId &&
@@ -60,8 +74,69 @@ service cloud.firestore {
       // Only the admin may add or remove allowed users.
       // No update is permitted — entries are create/delete only.
       allow create: if isAdmin() && isValidAllowedUser(request.resource.data, email);
-      allow update: if false;
+      // Admin hanya boleh mengubah role user.
+      allow update: if isAdmin() &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']) &&
+                       isValidRoleId(request.resource.data.role);
       allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Role & akses menu
+    // ---------------------------------------------------------
+    function isListedUser() {
+      return isLfnEmail() &&
+             exists(/databases/$(database)/documents/allowedUsers/$(userEmail()));
+    }
+
+    function isValidRole(data, id) {
+      return isValidRoleId(id) &&
+             data.keys().hasOnly(['name', 'menus', 'editOps', 'updatedBy', 'updatedAt']) &&
+             data.keys().hasAll(['name', 'menus', 'editOps', 'updatedBy', 'updatedAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 40 &&
+             data.menus is list && data.menus.size() <= 50 &&
+             data.editOps is bool &&
+             data.updatedBy == userEmail() &&
+             data.updatedAt == request.time;
+    }
+
+    match /roles/{roleId} {
+      allow get: if isAdmin() || isListedUser();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidRole(request.resource.data, roleId);
+      allow delete: if isAdmin();
+    }
+
+    // Data role milik user yang sedang login (user tanpa role = "viewer").
+    function myRole() {
+      let u = get(/databases/$(database)/documents/allowedUsers/$(userEmail())).data;
+      return get(/databases/$(database)/documents/roles/$(u.get('role', 'viewer'))).data;
+    }
+
+    function canViewOps() {
+      return isAdmin() ||
+             (isListedUser() && myRole().menus.hasAny(['operasional', 'ops-data']));
+    }
+
+    function canEditOps() {
+      return isAdmin() ||
+             (isListedUser() && myRole().editOps == true && myRole().menus.hasAny(['ops-data']));
+    }
+
+    // ---------------------------------------------------------
+    // Data operasional (Excel / grid)
+    //   opsDaily/{YYYY-MM-DD} dan opsMeta/{plan|bulanan|master}
+    // Dibaca role yang punya menu Operasional atau Input & Data;
+    // ditulis admin atau role dengan izin editOps.
+    // ---------------------------------------------------------
+    match /opsDaily/{day} {
+      allow read: if canViewOps();
+      allow write: if canEditOps() && day.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+    }
+
+    match /opsMeta/{id} {
+      allow read: if canViewOps();
+      allow write: if canEditOps() && id in ['plan', 'bulanan', 'master'];
     }
 
     // Default deny everything else.

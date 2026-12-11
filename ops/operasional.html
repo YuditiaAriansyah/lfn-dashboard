@@ -154,9 +154,37 @@
     .kpi .label span:first-child{white-space:normal;}
     .donut svg{max-width:220px;margin:0 auto;}
   }
+
+  /* ---------- data asli ---------- */
+  .muted{color:var(--ink-3);}
+  .small{font-size:12px;}
+  .st.none{color:var(--ink-3);}
+  .chip input[type=date]{background:transparent;border:0;color:var(--ink);font:600 13px 'Inter',sans-serif;color-scheme:dark;}
+  .chip input[type=date]:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px;}
+  .empty{max-width:640px;margin:60px auto;text-align:center;padding:36px 28px;}
+  .empty h2{font-family:'Sora',sans-serif;font-size:18px;margin-bottom:8px;}
+  .empty p{color:var(--ink-2);font-size:14px;line-height:1.6;}
+  tr.grp td{border-top:1px solid var(--axis);}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;background:#22406A;color:#CFE0F7;white-space:nowrap;}
+  .tag.night{background:#2B2A52;color:#D6D2FA;}
+  .tag.cat-tag{background:rgba(255,255,255,.06);color:var(--ink-2);}
+  .cat-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+  .cat{font-size:12px;color:var(--ink-2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--surface-2);}
+  .cat b{color:var(--ink);font-weight:600;}
+  .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px 22px;}
+  .note-site{border-top:1px solid var(--line);padding-top:10px;}
+  .note-h{font-weight:600;font-size:13px;margin-bottom:6px;}
+  .note-site ul{list-style:none;display:flex;flex-direction:column;gap:7px;}
+  .note-site li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:13px;line-height:1.45;}
+  .note-site .time{font-size:12px;color:var(--warning);}
+  .note-site .txt{color:var(--ink-2);flex-basis:100%;}
+  .down .dur{white-space:nowrap;}
+  #job-table th:nth-child(2),#job-table th:nth-child(3),#job-table td:nth-child(2),#job-table td:nth-child(3){text-align:left;}
+  @media (max-width:640px){ .notes{grid-template-columns:1fr;} }
 </style>
 </head>
 <body>
+
 
 <header class="head">
   <div class="head-left">
@@ -167,33 +195,38 @@
     </div>
   </div>
   <div class="head-right">
-    <span class="chip demo">Data contoh — bukan data aktual</span>
+    <span class="chip" id="src-chip"><span class="live-dot"></span><span id="src-text">Memuat data…</span></span>
     <div class="seg" role="group" aria-label="Shift">
-      <button type="button" data-shift="all" class="on">Harian</button>
-      <button type="button" data-shift="day">Shift 1</button>
-      <button type="button" data-shift="night">Shift 2</button>
+      <button type="button" data-shift="all" class="on">Semua shift</button>
+      <button type="button" data-shift="Siang">Siang</button>
+      <button type="button" data-shift="Malam">Malam</button>
     </div>
-    <span class="chip"><span class="live-dot"></span>Update <b id="clock">-</b></span>
-    <span class="chip">Tanggal <b>10 Des 2026</b></span>
+    <label class="chip">Tanggal <input type="date" id="date-pick" aria-label="Tanggal laporan" /></label>
   </div>
 </header>
 
+<div class="empty card" id="empty" hidden>
+  <h2 id="empty-title">Memuat data…</h2>
+  <p id="empty-text"></p>
+</div>
+
+<main id="content" hidden>
 <!-- KPI -->
 <section class="kpis" id="kpis" aria-label="Ringkasan"></section>
 
-<!-- Hauling per site + trend -->
+<!-- Hauling per site + kontribusi -->
 <section class="row a">
   <div class="card">
     <div class="card-h">
       <h2>Hauling per site</h2>
-      <span class="sub">ton · aktual vs plan · garis putih = plan</span>
+      <span class="sub" id="haul-sub">ton · aktual vs plan · garis putih = plan</span>
     </div>
     <div class="scroll">
       <table id="haul-table" aria-label="Hauling per site">
         <thead>
           <tr>
             <th>Site</th>
-            <th>Aktual hari ini</th>
+            <th>Aktual</th>
             <th>Plan</th>
             <th style="text-align:left">Pencapaian</th>
             <th>MTD</th>
@@ -225,8 +258,8 @@
 <section class="row b">
   <div class="card">
     <div class="card-h">
-      <h2>Hauling harian Desember</h2>
-      <span class="sub">ribu ton · semua site</span>
+      <h2 id="trend-title">Hauling harian</h2>
+      <span class="sub">ribu ton · semua site · semua shift</span>
     </div>
     <div class="chart" id="trend"></div>
     <div class="legend">
@@ -238,7 +271,7 @@
   <div class="card">
     <div class="card-h">
       <h2>Hauling kumulatif MTD vs plan</h2>
-      <span class="sub">ribu ton · semua site</span>
+      <span class="sub">ribu ton · semua site · semua shift</span>
     </div>
     <div class="chart" id="cumul"></div>
     <div class="legend">
@@ -252,8 +285,8 @@
 <section class="row" style="grid-template-columns:1fr">
   <div class="card">
     <div class="card-h">
-      <h2>Hauling bulanan 2026 (YTD)</h2>
-      <span class="sub">ribu ton · semua site · Des s.d. tanggal 10</span>
+      <h2 id="monthly-title">Hauling bulanan (YTD)</h2>
+      <span class="sub" id="monthly-sub">ribu ton · semua site</span>
     </div>
     <div class="chart" id="monthly"></div>
     <div class="legend">
@@ -264,19 +297,65 @@
   </div>
 </section>
 
+<!-- Ritase per job + kehadiran -->
+<section class="row a">
+  <div class="card">
+    <div class="card-h">
+      <h2>Ritase &amp; tonase per job</h2>
+      <span class="sub" id="job-sub">tanggal terpilih</span>
+    </div>
+    <div class="scroll">
+      <table id="job-table" aria-label="Ritase per job">
+        <thead><tr><th>Site</th><th>Fleet</th><th>Job</th><th>Ritase</th><th>Tonase</th><th>Ton/rit</th></tr></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">
+      <h2>Kehadiran, fleet &amp; unit</h2>
+      <span class="sub">per shift · tanggal terpilih</span>
+    </div>
+    <div class="scroll">
+      <table id="crew-table" aria-label="Kehadiran per shift">
+        <thead>
+          <tr><th rowspan="2">Site</th><th colspan="2" style="text-align:center">Kehadiran</th><th colspan="2" style="text-align:center">Fleet</th><th colspan="2" style="text-align:center">Unit</th></tr>
+          <tr><th>Siang</th><th>Malam</th><th>Siang</th><th>Malam</th><th>Siang</th><th>Malam</th></tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Kendala -->
+<section class="row" style="grid-template-columns:1fr">
+  <div class="card">
+    <div class="card-h">
+      <h2>Kendala operasional</h2>
+      <span class="sub" id="notes-sub">-</span>
+    </div>
+    <div class="cat-sum" id="cat-sum"></div>
+    <div class="notes" id="notes"></div>
+  </div>
+</section>
+
 <!-- Availability -->
 <section class="row a">
   <div class="card">
     <div class="card-h">
       <h2>Ketersediaan alat per site</h2>
-      <span class="sub">hari ini · penanda = target (PA 90% · MA 85% · UA 80%)</span>
+      <span class="sub">penanda = target (PA 90% · MA 85% · UA 80%)</span>
     </div>
     <div class="scroll">
       <table class="avail" id="avail-table" aria-label="PA MA UA per site">
         <thead>
           <tr>
             <th>Site</th>
-            <th>Unit</th>
+            <th>Populasi</th>
             <th>Breakdown</th>
             <th>PA</th>
             <th>MA</th>
@@ -288,379 +367,542 @@
       </table>
     </div>
     <div class="defs">
-      <span><b>PA</b> Physical Availability = (jam kalender − jam breakdown) ÷ jam kalender</span>
-      <span><b>MA</b> Mechanical Availability = jam kerja ÷ (jam kerja + jam breakdown)</span>
-      <span><b>UA</b> Use of Availability = jam kerja ÷ (jam kalender − jam breakdown)</span>
+      <span><b>PA</b> = (jam kerja + standby) ÷ (kerja + standby + breakdown)</span>
+      <span><b>MA</b> = jam kerja ÷ (jam kerja + jam breakdown)</span>
+      <span><b>UA</b> = jam kerja ÷ (jam kerja + jam standby)</span>
     </div>
   </div>
 
   <div class="card">
     <div class="card-h">
       <h2>Status unit fleet</h2>
-      <span class="sub">saat ini · semua site</span>
+      <span class="sub">tanggal terpilih · semua site</span>
     </div>
     <div class="donut-wrap small">
       <div class="chart donut" id="fleet"></div>
       <ul class="donut-legend" id="fleet-legend"></ul>
     </div>
     <div class="card-h" style="margin-top:18px">
-      <h2>Unit breakdown aktif</h2>
+      <h2>Unit breakdown</h2>
       <span class="sub" id="down-count">-</span>
     </div>
     <ul class="down" id="down-list"></ul>
   </div>
 </section>
+</main>
 
 <div class="footnote">
-  <span>Sumber: contoh / dummy untuk desain. Angka akan diganti data FMS &amp; laporan produksi.</span>
+  <span id="foot-src">Sumber: Template Input Operasional (Excel) yang diunggah admin.</span>
   <span>LFN Dashboard · Operasional</span>
 </div>
 
 <div class="tip" id="tip"></div>
 
-<script>
-/* ================= DATA CONTOH (dummy) ================= */
-const TARGET = { PA: 90, MA: 85, UA: 80 };
-const SITE_COLOR = { "Tanjung":"#338ced", "SEI-2":"#e76624", "Sebamban":"#00a888", "TCM":"#d28e05", "Mandala":"#e24d8b" };
-const FLEET_STATUS = [ // jumlah unit saat ini (dummy)
-  { name:"Operasi",   n:118, color:"var(--good)" },
-  { name:"Standby",   n:16,  color:"#5B7194" },
-  { name:"Breakdown", n:15,  color:"var(--critical)" },
-];
-const SITES = [
-  { name:"Tanjung",  pit:"Pit Utara · 18 km", actual:24850, plan:26000, mtd:247600, planMtd:260000, rit:828, planRit:860, share:0.3,  units:42, bd:3, pa:92.9, ma:88.4, ua:84.1 },
-  { name:"SEI-2",    pit:"Pit 3 · 22 km",     actual:21320, plan:20000, mtd:202600, planMtd:200000, rit:676, planRit:640, share:0.23,  units:36, bd:2, pa:94.4, ma:91.2, ua:86.7 },
-  { name:"Sebamban", pit:"Pit Barat · 15 km", actual:18740, plan:19500, mtd:185600, planMtd:195000, rit:702, planRit:720, share:0.22,  units:31, bd:4, pa:87.1, ma:82.6, ua:81.9 },
-  { name:"TCM",      pit:"Pit 1 · 26 km",     actual:15210, plan:18000, mtd:151600, planMtd:180000, rit:468, planRit:560, share:0.195,  units:28, bd:5, pa:82.1, ma:78.3, ua:74.6 },
-  { name:"Mandala",  pit:"Pit Selatan · 9 km", actual:4980, plan:5000,  mtd:47900,  planMtd:50000,  rit:276, planRit:300, share:0.055,  units:12, bd:1, pa:91.7, ma:86.0, ua:77.8 },
-];
-const DAYS = [1,2,3,4,5,6,7,8,9,10];
-const DAILY = [80.2, 83.9, 78.4, 86.1, 88.7, 71.3, 84.5, 89.2, 87.9, 85.1]; // ribu ton
-const DAILY_PLAN = 88.5;
-// bulanan 2026, ribu ton (dummy). Des = s.d. tanggal 10 (jumlah DAILY)
-const MONTHS = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"];
-const MONTH_DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
-const MONTHLY = [2480,2390,2610,2550,2720,2580,2690,2760,2640,2510,2600];
-const MONTHLY_PLAN = MONTH_DAYS.slice(0,11).map(d => +(d*DAILY_PLAN).toFixed(1));
-const DEC_DAY = DAILY.length;
-MONTHLY.push(+DAILY.reduce((a,b)=>a+b,0).toFixed(1));
-MONTHLY_PLAN.push(+(DEC_DAY*DAILY_PLAN).toFixed(1));
-// YTD per site = Jan–Nov (bagian site) + MTD Desember
-const PRIOR = MONTHLY.slice(0,11).reduce((a,b)=>a+b,0)*1000, PRIOR_PLAN = MONTHLY_PLAN.slice(0,11).reduce((a,b)=>a+b,0)*1000;
-const PLAN_DAY_TOTAL = SITES.reduce((a,x)=>a+x.plan,0);
-SITES.forEach(x => {
-  x.ytd = Math.round(PRIOR*x.share/100)*100 + x.mtd;
-  x.planYtd = Math.round(PRIOR_PLAN*x.plan/PLAN_DAY_TOTAL/100)*100 + x.planMtd;
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
+  authDomain: "lfn-dashboard.firebaseapp.com",
+  projectId: "lfn-dashboard",
+  storageBucket: "lfn-dashboard.firebasestorage.app",
+  messagingSenderId: "292342633999",
+  appId: "1:292342633999:web:a2aee7ea9f4fe809d8f57a"
 });
-const DOWN = [
-  { unit:"DT-418", site:"TCM",      desc:"Hidrolik hoist bocor",        dur:"6 j 20 m" },
-  { unit:"DT-352", site:"TCM",      desc:"Ganti ban belakang (RR)",     dur:"3 j 45 m" },
-  { unit:"EX-207", site:"Sebamban", desc:"Undercarriage — track link",  dur:"11 j 05 m" },
-  { unit:"DT-391", site:"Tanjung",  desc:"Engine overheat, cek radiator", dur:"2 j 10 m" },
-  { unit:"DT-330", site:"Sebamban", desc:"Service 500 HM (terjadwal)",  dur:"4 j 00 m" },
-];
+const auth = getAuth(app), db = getFirestore(app);
+
+/* ================= konstanta ================= */
+const TARGET = { PA: 90, MA: 85, UA: 80 };
+const AVAIL_WARN = 5;            // poin di bawah target = kuning
+const PROD_WARN = .9;            // >= 90% plan = kuning
+// warna site mengikuti urutan sheet Master (tervalidasi untuk 6 site di surface #0F2440); site ke-7 dst = abu-abu
+const PALETTE = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#9887ef"];
+const OTHER = "#4E6180";
+const BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"];
+const BULAN_PANJANG = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+
+/* ================= state & data ================= */
+let META = null, SITE_ORDER = [], PLAN = [], BULANAN = [];
+const DAYS = {};                 // "YYYY-MM-DD" -> dokumen opsDaily
+const loadedYears = new Set();
+const state = { date: null, shift: "all" };
 
 /* ================= helpers ================= */
-const fmt = n => n.toLocaleString("id-ID");
-const jt = n => (n/1e6).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
-const pct = (a,b) => (a/b*100);
+const $ = id => document.getElementById(id);
+const fmt = n => (n == null || isNaN(n)) ? "—" : Math.round(n).toLocaleString("id-ID");
+const fmt1 = n => (n == null || isNaN(n)) ? "—" : n.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const jt = n => (n / 1e6).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pctTxt = r => r == null ? "—" : (r * 100).toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const sum = (arr, f) => arr.reduce((a, x) => a + (+f(x) || 0), 0);
+const pad = n => String(n).padStart(2, "0");
+const ratio = (a, b) => b > 0 ? a / b : null;
+const daysIn = (y, m) => new Date(y, m, 0).getDate();
+const siteColor = s => { const i = SITE_ORDER.indexOf(s); return i >= 0 && i < PALETTE.length ? PALETTE[i] : OTHER; };
+const tglPanjang = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${BULAN[m-1]} ${y}`; };
+
 const ICON = {
   good:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   warn:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.6 12H1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.3M8 11.8v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+  crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  none:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 };
-// status: >=100% target = good, >=95% = warn, lainnya = crit
-// hauling/ritase: >=100% plan = good, >=90% = warn, lainnya = crit
-function statusOf(ratio, warnAt = .9){ return ratio >= 1 ? "good" : ratio >= warnAt ? "warn" : "crit"; }
-// availability: >= target = good, sampai 5 poin di bawah target = warn
-const AVAIL_WARN = 5;
-function availStatus(v, t){ return v >= t ? "good" : v >= t - AVAIL_WARN ? "warn" : "crit"; }
-const RANK = { good:0, warn:1, crit:2 };
-const STATUS_COLOR = { good:"var(--good)", warn:"var(--warning)", crit:"var(--critical)" };
-const STATUS_LABEL = { good:"Sesuai target", warn:"Mendekati", crit:"Di bawah target" };
+const STATUS_COLOR = { good:"var(--good)", warn:"var(--warning)", crit:"var(--critical)", none:"var(--grid)" };
+const STATUS_LABEL = { good:"Sesuai target", warn:"Mendekati", crit:"Di bawah target", none:"Belum ada data" };
+const RANK = { none:-1, good:0, warn:1, crit:2 };
+function statusOf(r){ return r == null ? "none" : r >= 1 ? "good" : r >= PROD_WARN ? "warn" : "crit"; }
+function availStatus(v, t){ return v == null ? "none" : v >= t ? "good" : v >= t - AVAIL_WARN ? "warn" : "crit"; }
 const pill = (s, label) => `<span class="st ${s}">${ICON[s]}${label || STATUS_LABEL[s]}</span>`;
 
-/* ================= KPI ================= */
-function renderKpis(){
-  const tot = k => SITES.reduce((s,x)=>s+x[k],0);
-  const units = tot("units"), bd = tot("bd");
-  const w = k => SITES.reduce((s,x)=>s+x[k]*x.units,0)/units;   // rata-rata tertimbang unit
-  const actual = tot("actual"), plan = tot("plan"), mtd = tot("mtd"), planMtd = tot("planMtd");
-  const rit = tot("rit"), planRit = tot("planRit");
-  // skala pencapaian 0–120% plan; zona merah <90, kuning 90–100, hijau >=100
-  const prodZones = [[0,90,"crit"],[90,100,"warn"],[100,120,"good"]];
-  const availZones = t => [[0,t-AVAIL_WARN,"crit"],[t-AVAIL_WARN,t,"warn"],[t,100,"good"]];
-  const prod = (label, a, p, unit, foot) => {
-    const pc = a/p*100, st = statusOf(a/p);
-    return { label, st, pillTxt:STATUS_LABEL[st], val:fmt(a), unit, pc, max:120, target:100, zones:prodZones, sub:"dari plan", foot };
-  };
-  const avail = (label, v, t, foot) => {
-    const st = availStatus(v, t);
-    return { label, st, pillTxt: st==="good" ? "On target" : st==="warn" ? "Mendekati" : "Di bawah", val:null, pc:v, max:100, target:t, zones:availZones(t), sub:`target ${t}%`, foot };
-  };
-  const tiles = [
-    prod("Hauling hari ini", actual, plan, "ton", `Plan ${fmt(plan)} ton`),
-    prod("Hauling MTD", mtd, planMtd, "ton", `Plan MTD ${fmt(planMtd)} ton`),
-    { ...prod("Hauling YTD", tot("ytd"), tot("planYtd"), "juta ton", `Plan YTD ${jt(tot("planYtd"))} juta ton`), val: jt(tot("ytd")) },
-    prod("Ritase hari ini", rit, planRit, "rit", `Plan ${fmt(planRit)} rit · ${(actual/rit).toFixed(1)} ton/rit`),
-    avail("PA fleet", w("pa"), TARGET.PA, `${bd} dari ${units} unit breakdown`),
-    avail("MA fleet", w("ma"), TARGET.MA, "Keandalan mesin saat beroperasi"),
-    avail("UA fleet", w("ua"), TARGET.UA, "Pemakaian alat yang siap"),
-  ];
-  document.getElementById("kpis").innerHTML = tiles.map(t => `<div class="card kpi gauge">
-      <div class="label"><span>${t.label}</span>${pill(t.st, t.pillTxt)}</div>
-      ${t.val ? `<div class="val num sm">${t.val}<small>${t.unit}</small></div>` : `<div class="val sm" aria-hidden="true">&nbsp;</div>`}
-      ${gaugeSvg(t)}
-      <div class="foot" style="justify-content:center;text-align:center">${t.foot}</div>
-    </div>`).join("");
+/* ================= load ================= */
+function showEmpty(title, text){
+  $("content").hidden = true; $("empty").hidden = false;
+  $("empty-title").textContent = title; $("empty-text").textContent = text || "";
+}
+async function loadYear(y){
+  if (loadedYears.has(y)) return;
+  const q = query(collection(db, "opsDaily"), where(documentId(), ">=", `${y}-01-01`), where(documentId(), "<=", `${y}-12-31`));
+  (await getDocs(q)).forEach(d => { DAYS[d.id] = d.data(); });
+  loadedYears.add(y);
+}
+async function loadAll(){
+  const meta = await getDoc(doc(db, "opsMeta", "master"));
+  if (!meta.exists() || !meta.data().lastDate) {
+    showEmpty("Belum ada data operasional", "Admin dapat mengunggah file Template Input Operasional (Excel) lewat tombol Kelola User → Data Operasional.");
+    $("src-text").textContent = "Belum ada data";
+    return;
+  }
+  META = meta.data(); SITE_ORDER = META.sites || [];
+  const [p, b] = await Promise.all([getDoc(doc(db, "opsMeta", "plan")), getDoc(doc(db, "opsMeta", "bulanan"))]);
+  PLAN = p.exists() ? (p.data().rows || []) : [];
+  BULANAN = b.exists() ? (b.data().rows || []) : [];
+  state.date = META.lastDate;
+  await loadYear(state.date.slice(0, 4));
+  showData();
+}
+function showData(){
+  const dp = $("date-pick"); dp.value = state.date; dp.max = META.lastDate;
+  const t = META.updatedAt?.toDate ? META.updatedAt.toDate() : null;
+  $("src-text").innerHTML = `Data s.d. <b>${tglPanjang(META.lastDate)}</b>` + (t ? ` · diunggah ${t.toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${t.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}` : "");
+  $("empty").hidden = true; $("content").hidden = false;
+  render();
 }
 
-/* ================= Gauge (busur 180°, skala 0–100%) ================= */
+/* ================= model ================= */
+function planOf(y, m, s){
+  const rows = PLAN.filter(p => +p.y === y && +p.m === m && p.s === s);
+  return { pt: sum(rows, p => p.pt), pr: sum(rows, p => p.pr) };
+}
+function build(){
+  const D = state.date, [Y, M, DD] = D.split("-").map(Number);
+  const shOk = sh => state.shift === "all" || sh === state.shift;
+  const day = DAYS[D] || {};
+  const ym = `${Y}-${pad(M)}-`;
+  const idsMonth = Object.keys(DAYS).filter(id => id.startsWith(ym) && id <= D);
+  const idsYear = Object.keys(DAYS).filter(id => id.startsWith(`${Y}-`) && id <= D);
+
+  // daftar site: Master dulu, lalu site lain yang muncul di data
+  const sites = [...SITE_ORDER];
+  Object.values(DAYS).forEach(x => ["ritase","job","alat"].forEach(k => (x[k] || []).forEach(r => { if (r.s && !sites.includes(r.s)) sites.push(r.s); })));
+
+  const tonOf = (ids, s) => sum(ids.flatMap(id => (DAYS[id].ritase || []).filter(r => r.s === s)), r => r.t);
+  const showPlan = state.shift === "all";
+  const rows = sites.map(s => {
+    const rr = (day.ritase || []).filter(r => r.s === s && shOk(r.sh));
+    const pl = planOf(Y, M, s);
+    const mtd = tonOf(idsMonth, s);
+    let planYtd = pl.pt * DD;
+    for (let m = 1; m < M; m++) planYtd += planOf(Y, m, s).pt * daysIn(Y, m);
+    const ytd = tonOf(idsYear, s) + sum(BULANAN.filter(b => +b.y === Y && +b.m < M && b.s === s), b => b.t);
+    const al = (day.alat || []).filter(r => r.s === s && shOk(r.sh));
+    const W = sum(al, r => r.w), S = sum(al, r => r.st), R = sum(al, r => r.rr);
+    const job = sh => (day.job || []).filter(r => r.s === s && r.sh === sh);
+    return {
+      name: s,
+      actual: sum(rr, r => r.t), rit: sum(rr, r => r.r),
+      plan: showPlan ? pl.pt : 0, planRit: showPlan ? pl.pr : 0,
+      mtd, planMtd: pl.pt * DD, ytd, planYtd,
+      pop: sum(al, r => r.pop), bd: sum(al, r => r.bd), sb: sum(al, r => r.sb), W, S, R,
+      pa: W + S + R > 0 ? (W + S) / (W + S + R) * 100 : null,
+      ma: W + R > 0 ? W / (W + R) * 100 : null,
+      ua: W + S > 0 ? W / (W + S) * 100 : null,
+      crew: ["Siang", "Malam"].map(sh => ({ k: sum(job(sh), r => r.k), fl: sum(job(sh), r => r.fl), u: sum(job(sh), r => r.u) })),
+    };
+  });
+
+  const planDayTotal = sum(sites, s => planOf(Y, M, s).pt);
+  const daily = []; for (let d = 1; d <= DD; d++) {
+    const id = `${ym}${pad(d)}`;
+    daily.push({ d, v: DAYS[id] ? sum(DAYS[id].ritase || [], r => r.t) / 1000 : null });
+  }
+  const monthly = BULAN.map((_, i) => {
+    const m = i + 1; if (m > M) return null;
+    const pref = `${Y}-${pad(m)}-`;
+    const v = m === M ? sum(rows, r => r.mtd)
+      : sum(Object.keys(DAYS).filter(id => id.startsWith(pref)).flatMap(id => DAYS[id].ritase || []), r => r.t) + sum(BULANAN.filter(b => +b.y === Y && +b.m === m), b => b.t);
+    const p = sum(sites, s => planOf(Y, m, s).pt) * (m === M ? DD : daysIn(Y, m));
+    return { m, v: v / 1000, p: p / 1000 };
+  }).filter(Boolean);
+
+  // breakdown: semua baris tanggal terpilih + yang belum selesai dari tanggal sebelumnya
+  const down = [];
+  Object.keys(DAYS).filter(id => id <= D).forEach(id => (DAYS[id].breakdown || []).forEach(b => {
+    if (id === D ? shOk(b.sh) : !b.e) down.push({ ...b, date: id });
+  }));
+  down.sort((a, b) => (a.e ? 1 : 0) - (b.e ? 1 : 0) || a.date.localeCompare(b.date));
+
+  return { Y, M, DD, rows, planDayTotal, daily, monthly, down,
+           notes: (day.catatan || []).filter(n => shOk(n.sh)),
+           jobs: (day.ritase || []).filter(r => shOk(r.sh)), hasDay: !!DAYS[D] };
+}
+
+/* ================= KPI + gauge ================= */
 function gaugeSvg(g){
-  // busur 180°: cincin tipis luar = zona merah/kuning/hijau, pita tebal dalam = nilai
   const cx=100, cy=104, rZ=90, wZ=5, rB=66, wB=24;
   const ang = v => Math.PI*(1 - Math.max(0, Math.min(v, g.max))/g.max);
-  const P = (r,v) => `${(cx + r*Math.cos(ang(v))).toFixed(2)},${(cy - r*Math.sin(ang(v))).toFixed(2)}`;
-  const arc = (r,v0,v1) => `M${P(r,v0)} A${r},${r} 0 0 1 ${P(r,v1)}`;
-  const gap = g.max*0.006; // celah tipis antar zona
+  const P = (r,v) => [cx + r*Math.cos(ang(v)), cy - r*Math.sin(ang(v))];
+  const arc = (r,v0,v1) => { const [x0,y0]=P(r,v0), [x1,y1]=P(r,v1); return `M${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 0 1 ${x1.toFixed(2)},${y1.toFixed(2)}`; };
+  const has = g.pc != null;
+  const gap = g.max*0.006;
   const zones = g.zones.map(([a,b,st],i) =>
-    `<path d="${arc(rZ, a + (i?gap:0), b - (i<g.zones.length-1?gap:0))}" fill="none" stroke="${STATUS_COLOR[st]}" stroke-width="${wZ}"/>`).join("");
-  const v = Math.max(g.pc, g.max*0.01);
-  const tIn = rB - wB/2 - 3, tOut = rZ + wZ/2 + 2;
-  return `<svg class="gauge-svg" viewBox="0 0 200 118" role="img" aria-label="${g.label} ${g.pc.toFixed(1)}%, ${g.sub}">
+    `<path d="${arc(rZ, a + (i?gap:0), b - (i<g.zones.length-1?gap:0))}" fill="none" stroke="${has ? STATUS_COLOR[st] : "var(--grid)"}" stroke-width="${wZ}"/>`).join("");
+  const [t0x,t0y] = P(rB - wB/2 - 3, g.target), [t1x,t1y] = P(rZ + wZ/2 + 2, g.target);
+  const col = g.st==='good'?'var(--good-text)':g.st==='warn'?'var(--warning)':g.st==='crit'?'#f06b6c':'var(--ink-3)';
+  return `<svg class="gauge-svg" viewBox="0 0 200 118" role="img" aria-label="${g.label} ${has ? g.pc.toFixed(1)+'%' : 'belum ada data'}, ${g.sub}">
     ${zones}
     <path d="${arc(rB,0,g.max)}" fill="none" stroke="#2A3B57" stroke-width="${wB}"/>
-    <path d="${arc(rB,0,v)}" fill="none" stroke="${STATUS_COLOR[g.st]}" stroke-width="${wB}"/>
-    <line x1="${P(tIn,g.target).split(',')[0]}" y1="${P(tIn,g.target).split(',')[1]}" x2="${P(tOut,g.target).split(',')[0]}" y2="${P(tOut,g.target).split(',')[1]}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
-    <text x="${cx}" y="${cy-12}" text-anchor="middle" style="fill:${g.st==='good'?'var(--good-text)':g.st==='warn'?'var(--warning)':'#f06b6c'};font-size:26px;font-weight:600">${g.pc.toFixed(1)}%</text>
+    ${has ? `<path d="${arc(rB,0,Math.max(g.pc, g.max*0.01))}" fill="none" stroke="${STATUS_COLOR[g.st]}" stroke-width="${wB}"/>` : ""}
+    ${has ? `<line x1="${t0x}" y1="${t0y}" x2="${t1x}" y2="${t1y}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>` : ""}
+    <text x="${cx}" y="${cy-12}" text-anchor="middle" style="fill:${col};font-size:${has?26:22}px;font-weight:600">${has ? g.pc.toFixed(1)+'%' : '—'}</text>
     <text x="${cx}" y="${cy+6}" text-anchor="middle" style="fill:var(--ink-3);font:11px Inter,sans-serif">${g.sub}</text>
   </svg>`;
 }
+function renderKpis(md){
+  const R = md.rows, t = k => sum(R, r => r[k]);
+  const prodZones = [[0,90,"crit"],[90,100,"warn"],[100,120,"good"]];
+  const availZones = tg => [[0,tg-AVAIL_WARN,"crit"],[tg-AVAIL_WARN,tg,"warn"],[tg,100,"good"]];
+  const prod = (label, a, p, unit, val, foot, noPlanTxt) => {
+    const r = ratio(a, p), st = statusOf(r);
+    return { label, st, pillTxt: r == null ? "Tanpa plan" : STATUS_LABEL[st], val, unit, pc: r == null ? null : r*100,
+             max:120, target:100, zones:prodZones, sub: r == null ? (noPlanTxt || "plan belum diisi") : "dari plan", foot };
+  };
+  const W = t("W"), S = t("S"), Rr = t("R");
+  const av = (label, v, tg, foot) => {
+    const st = availStatus(v, tg);
+    return { label, st, pillTxt: st==="none" ? "Belum ada" : st==="good" ? "On target" : st==="warn" ? "Mendekati" : "Di bawah",
+             val:null, pc:v, max:100, target:tg, zones:availZones(tg), sub: v == null ? "isi sheet Ketersediaan Alat" : `target ${tg}%`, foot };
+  };
+  const shiftTxt = state.shift === "all" ? "" : ` · shift ${state.shift}`;
+  const tiles = [
+    prod("Hauling harian", t("actual"), t("plan"), "ton", fmt(t("actual")), t("plan") ? `Plan ${fmt(t("plan"))} ton` : `Semua site${shiftTxt}`, state.shift === "all" ? null : "plan per hari"),
+    prod("Hauling MTD", t("mtd"), t("planMtd"), "ton", fmt(t("mtd")), t("planMtd") ? `Plan MTD ${fmt(t("planMtd"))} ton` : "Semua shift"),
+    prod("Hauling YTD", t("ytd"), t("planYtd"), "juta ton", jt(t("ytd")), t("planYtd") ? `Plan YTD ${jt(t("planYtd"))} juta ton` : "Semua shift"),
+    prod("Ritase", t("rit"), t("planRit"), "rit", fmt(t("rit")), `${t("rit") ? fmt1(t("actual")/t("rit")) : "—"} ton/rit${t("planRit") ? ` · plan ${fmt(t("planRit"))}` : ""}`, state.shift === "all" ? null : "plan per hari"),
+    av("PA fleet", W+S+Rr > 0 ? (W+S)/(W+S+Rr)*100 : null, TARGET.PA, t("pop") ? `${fmt(t("bd"))} dari ${fmt(t("pop"))} unit breakdown` : "Jam alat belum diisi"),
+    av("MA fleet", W+Rr > 0 ? W/(W+Rr)*100 : null, TARGET.MA, "Keandalan mesin saat beroperasi"),
+    av("UA fleet", W+S > 0 ? W/(W+S)*100 : null, TARGET.UA, "Pemakaian alat yang siap"),
+  ];
+  $("kpis").innerHTML = tiles.map(g => `<div class="card kpi gauge">
+      <div class="label"><span>${g.label}</span>${pill(g.st, g.pillTxt)}</div>
+      ${g.val != null ? `<div class="val num sm">${g.val}<small>${g.unit}</small></div>` : `<div class="val sm" aria-hidden="true">&nbsp;</div>`}
+      ${gaugeSvg(g)}
+      <div class="foot" style="justify-content:center;text-align:center">${g.foot}</div>
+    </div>`).join("");
+}
 
-/* ================= Donut (komposisi, ≤5 bagian) ================= */
+/* ================= tabel hauling ================= */
+function renderHaul(md){
+  const R = md.rows;
+  const max = Math.max(1, ...R.map(s => Math.max(s.actual, s.plan))) * 1.05;
+  const cell = r => r == null ? `<span class="muted">—</span>` : pill(statusOf(r), pctTxt(r));
+  $("haul-sub").textContent = state.shift === "all" ? "ton · aktual vs plan · garis putih = plan · MTD & YTD semua shift"
+    : `ton · shift ${state.shift} · plan & % hanya untuk semua shift · MTD & YTD semua shift`;
+  document.querySelector("#haul-table tbody").innerHTML = R.map(s => {
+    const r = ratio(s.actual, s.plan);
+    return `<tr>
+      <td class="site"><span class="site-dot" style="background:${siteColor(s.name)}"></span>${esc(s.name)}</td>
+      <td class="num">${fmt(s.actual)}</td>
+      <td class="num" style="color:var(--ink-2)">${s.plan ? fmt(s.plan) : "—"}</td>
+      <td style="text-align:left"><div style="display:flex;align-items:center;gap:10px">
+        <div class="bullet" title="Aktual ${fmt(s.actual)}${s.plan ? " / Plan " + fmt(s.plan) : ""} ton"><i style="width:${s.actual/max*100}%"></i>${s.plan ? `<b style="left:calc(${s.plan/max*100}% - 1px)"></b>` : ""}</div>
+        ${cell(r)}</div></td>
+      <td class="num" title="${s.planMtd ? "Plan MTD " + fmt(s.planMtd) + " ton" : ""}">${fmt(s.mtd)}</td>
+      <td>${cell(ratio(s.mtd, s.planMtd))}</td>
+      <td class="num" title="${s.planYtd ? "Plan YTD " + fmt(s.planYtd) + " ton" : ""}">${fmt(s.ytd)}</td>
+      <td>${cell(ratio(s.ytd, s.planYtd))}</td>
+      <td class="num">${fmt(s.rit)}</td>
+    </tr>`;
+  }).join("");
+  const t = k => sum(R, r => r[k]);
+  document.querySelector("#haul-table tfoot").innerHTML = `<tr>
+    <td>Total</td><td class="num">${fmt(t("actual"))}</td><td class="num" style="color:var(--ink-2)">${t("plan") ? fmt(t("plan")) : "—"}</td>
+    <td style="text-align:left">${cell(ratio(t("actual"), t("plan")))}</td>
+    <td class="num">${fmt(t("mtd"))}</td><td>${cell(ratio(t("mtd"), t("planMtd")))}</td>
+    <td class="num">${fmt(t("ytd"))}</td><td>${cell(ratio(t("ytd"), t("planYtd")))}</td><td class="num">${fmt(t("rit"))}</td></tr>`;
+}
+
+/* ================= donut ================= */
 function donut(elId, legendId, parts, centerTop, centerSub, unit){
-  const total = parts.reduce((a,p)=>a+p.v,0);
-  const R=90, r=60, c=100, gap=0.012; // gap 2px antar segmen
+  const el = $(elId), total = parts.reduce((a,p)=>a+p.v,0);
+  if (!total) { el.innerHTML = `<div class="muted small">Belum ada data</div>`; $(legendId).innerHTML = ""; return; }
+  const R=90, r=60, c=100, gap=0.012;
   let a0 = -Math.PI/2, paths="";
-  const tip = document.getElementById("tip");
   parts.forEach((p,i) => {
+    if (!p.v) return;
     const frac = p.v/total, a1 = a0 + frac*2*Math.PI;
-    const s0 = a0 + gap, s1 = a1 - gap, large = (s1-s0) > Math.PI ? 1 : 0;
-    const P = (rad,ang) => `${(c+rad*Math.cos(ang)).toFixed(2)},${(c+rad*Math.sin(ang)).toFixed(2)}`;
-    paths += `<path data-i="${i}" d="M${P(R,s0)} A${R},${R} 0 ${large} 1 ${P(R,s1)} L${P(r,s1)} A${r},${r} 0 ${large} 0 ${P(r,s0)} Z" fill="${p.color}"/>`;
+    const s0 = a0 + (frac < 1 ? gap : 0), s1 = a1 - (frac < 1 ? gap : 0) - (frac >= 1 ? 1e-4 : 0), large = (s1-s0) > Math.PI ? 1 : 0;
+    const Pt = (rad,ang) => `${(c+rad*Math.cos(ang)).toFixed(2)},${(c+rad*Math.sin(ang)).toFixed(2)}`;
+    paths += `<path data-i="${i}" d="M${Pt(R,s0)} A${R},${R} 0 ${large} 1 ${Pt(R,s1)} L${Pt(r,s1)} A${r},${r} 0 ${large} 0 ${Pt(r,s0)} Z" fill="${p.color}"/>`;
     a0 = a1;
   });
-  const el = document.getElementById(elId);
-  el.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${centerSub}: ${parts.map(p=>p.name+' '+(p.v/total*100).toFixed(1)+'%').join(', ')}">${paths}
+  el.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${centerSub}: ${parts.filter(p=>p.v).map(p=>esc(p.name)+' '+(p.v/total*100).toFixed(1)+'%').join(', ')}">${paths}
     <text x="100" y="98" text-anchor="middle" style="fill:var(--ink);font:600 22px Sora,sans-serif">${centerTop}</text>
     <text x="100" y="118" text-anchor="middle" style="fill:var(--ink-3);font:11px Inter,sans-serif">${centerSub}</text></svg>`;
+  const tip = $("tip");
   el.querySelectorAll("path").forEach(pa => {
     pa.addEventListener("mousemove", e => {
       const p = parts[+pa.dataset.i];
-      tip.innerHTML = `<div class="t">${p.name}</div><div class="r"><span>${fmt(p.v)} ${unit}</span><b class="num">${(p.v/total*100).toFixed(1)}%</b></div>`;
+      tip.innerHTML = `<div class="t">${esc(p.name)}</div><div class="r"><span>${fmt(p.v)} ${unit}</span><b class="num">${(p.v/total*100).toFixed(1)}%</b></div>`;
       tip.style.opacity = 1; tip.style.left = (e.pageX+14)+"px"; tip.style.top = (e.pageY-10)+"px";
     });
     pa.addEventListener("mouseleave", () => tip.style.opacity = 0);
   });
-  document.getElementById(legendId).innerHTML = parts.map(p =>
-    `<li><span class="sw" style="background:${p.color}"></span><span class="nm">${p.name}</span><span class="pc num">${(p.v/total*100).toFixed(1)}%</span><span class="ab num">${fmt(p.v)} ${unit}</span></li>`).join("");
+  $(legendId).innerHTML = parts.filter(p => p.v).map(p =>
+    `<li><span class="sw" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="pc num">${(p.v/total*100).toFixed(1)}%</span><span class="ab num">${fmt(p.v)} ${unit}</span></li>`).join("");
 }
-function renderShare(){
-  const parts = SITES.map(s => ({ name:s.name, v:s.mtd, color:SITE_COLOR[s.name] }));
-  const tot = parts.reduce((a,p)=>a+p.v,0);
-  donut("share","share-legend", parts, (tot/1000).toFixed(0)+" rb", "ton MTD", "t");
+function renderShare(md){
+  // site ke-7 dst digabung ke "Lainnya" (warna mengikuti site, bukan peringkat)
+  const named = md.rows.filter(r => SITE_ORDER.indexOf(r.name) > -1 && SITE_ORDER.indexOf(r.name) < PALETTE.length);
+  const other = md.rows.filter(r => !named.includes(r));
+  const parts = named.map(r => ({ name: r.name, v: r.mtd, color: siteColor(r.name) }));
+  const ov = sum(other, r => r.mtd); if (ov) parts.push({ name: "Lainnya", v: ov, color: OTHER });
+  const tot = sum(parts, p => p.v);
+  donut("share", "share-legend", parts, tot >= 1e6 ? jt(tot) + " jt" : fmt(tot/1000) + " rb", "ton MTD", "t");
 }
-function renderFleet(){
-  const parts = FLEET_STATUS.map(f => ({ name:f.name, v:f.n, color:f.color }));
-  const tot = parts.reduce((a,p)=>a+p.v,0);
-  donut("fleet","fleet-legend", parts, String(tot), "unit", "unit");
-}
-
-/* ================= Kumulatif MTD (garis, satu sumbu) ================= */
-function renderCumul(){
-  const box = document.getElementById("cumul");
-  const W=560, H=250, m={t:16,r:44,b:26,l:40};
-  const iw=W-m.l-m.r, ih=H-m.t-m.b;
-  const act=[], pl=[]; DAILY.reduce((a,v,i)=>{act.push(a+v);pl.push(DAILY_PLAN*(i+1));return a+v;},0);
-  const yMax = 1000, ticks=[0,250,500,750,1000];
-  const x = i => m.l + (iw/(DAYS.length-1))*i, y = v => m.t + ih - v/yMax*ih;
-  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kumulatif hauling 1-10 Des: aktual ${act.at(-1).toFixed(0)} rb ton vs plan ${pl.at(-1).toFixed(0)} rb ton">`;
-  s += `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f47230" stop-opacity=".28"/><stop offset="1" stop-color="#f47230" stop-opacity="0"/></linearGradient></defs>`;
-  ticks.forEach(t=>{ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?'var(--axis)':'var(--grid)'}"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`; });
-  DAYS.forEach((d,i)=>{ s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${d}</text>`; });
-  const line = arr => arr.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  s += `<path d="${line(act)} L${x(DAYS.length-1)},${y(0)} L${x(0)},${y(0)} Z" fill="url(#ga)"/>`;
-  s += `<path d="${line(pl)}" fill="none" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 4"/>`;
-  s += `<path d="${line(act)}" fill="none" stroke="var(--actual)" stroke-width="2.5" stroke-linejoin="round"/>`;
-  const L=DAYS.length-1, gapV = act[L]-pl[L];
-  s += `<circle cx="${x(L)}" cy="${y(act[L])}" r="5" fill="var(--actual)" stroke="var(--surface)" stroke-width="2"/>`;
-  s += `<text x="${x(L)+8}" y="${y(act[L])+12}" style="fill:var(--ink);font-weight:600">${act[L].toFixed(0)}</text>`;
-  s += `<text x="${x(L)+8}" y="${y(pl[L])-4}" style="fill:var(--ink-2)">${pl[L].toFixed(0)}</text>`;
-  s += `<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${y(0)}" stroke="var(--ink-3)" stroke-width="1" opacity="0"/>`;
-  s += `<rect class="hitc" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
-  s += `</svg>`;
-  box.innerHTML = s;
-  const svg = box.querySelector("svg"), cross = box.querySelector(".cross"), tip = document.getElementById("tip");
-  box.querySelector(".hitc").addEventListener("mousemove", e => {
-    const pt = svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
-    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
-    const i = Math.max(0, Math.min(L, Math.round((loc.x-m.l)/(iw/L))));
-    cross.setAttribute("x1",x(i)); cross.setAttribute("x2",x(i)); cross.setAttribute("opacity",1);
-    const d = act[i]-pl[i];
-    tip.innerHTML = `<div class="t">s.d. ${DAYS[i]} Des 2026</div>
-      <div class="r"><span>Aktual</span><b class="num">${act[i].toFixed(1)} rb ton</b></div>
-      <div class="r"><span>Plan</span><span class="num">${pl[i].toFixed(1)} rb ton</span></div>
-      <div class="r"><span>Selisih</span><span class="num" style="color:${d>=0?'var(--good-text)':'#f06b6c'}">${d>=0?'+':''}${d.toFixed(1)}</span></div>`;
-    tip.style.opacity=1; tip.style.left=(e.pageX+14)+"px"; tip.style.top=(e.pageY-10)+"px";
-  });
-  box.querySelector(".hitc").addEventListener("mouseleave", ()=>{ tip.style.opacity=0; cross.setAttribute("opacity",0); });
+function renderFleet(md){
+  const t = k => sum(md.rows, r => r[k]);
+  const pop = t("pop"), bd = t("bd"), sb = t("sb");
+  donut("fleet", "fleet-legend", [
+    { name:"Operasi", v: Math.max(0, pop - bd - sb), color:"var(--good)" },
+    { name:"Standby", v: sb, color:"#5B7194" },
+    { name:"Breakdown", v: bd, color:"var(--critical)" },
+  ], fmt(pop), "unit", "unit");
 }
 
-/* ================= Bulanan YTD (kolom + penanda plan, satu sumbu) ================= */
-function renderMonthly(){
-  const box = document.getElementById("monthly");
-  const W=1200, H=240, m={t:18,r:12,b:26,l:44};
-  const iw=W-m.l-m.r, ih=H-m.t-m.b, yMax=3000, ticks=[0,1000,2000,3000];
-  const y = v => m.t + ih - v/yMax*ih, step = iw/12, bw = Math.min(44, step-22);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hauling bulanan 2026: YTD ${MONTHLY.reduce((a,b)=>a+b,0).toFixed(0)} ribu ton">`;
-  ticks.forEach(t => { s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?'var(--axis)':'var(--grid)'}"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${fmt(t)}</text>`; });
-  MONTHS.forEach((mo,i) => {
-    const cx = m.l + step*i + step/2, v = MONTHLY[i], top = y(v), last = i === 11;
-    s += `<path d="M${cx-bw/2},${y(0)} V${top+4} Q${cx-bw/2},${top} ${cx-bw/2+4},${top} H${cx+bw/2-4} Q${cx+bw/2},${top} ${cx+bw/2},${top+4} V${y(0)} Z" fill="var(--actual)" opacity="${last?.45:.9}"/>`;
-    s += `<line x1="${cx-bw/2-5}" x2="${cx+bw/2+5}" y1="${y(MONTHLY_PLAN[i])}" y2="${y(MONTHLY_PLAN[i])}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`;
-    s += `<text x="${cx}" y="${H-8}" text-anchor="middle">${mo}</text>`;
-    s += `<text x="${cx}" y="${Math.min(top, y(MONTHLY_PLAN[i]))-8}" text-anchor="middle" style="fill:var(--ink-2)">${(v/MONTHLY_PLAN[i]*100).toFixed(0)}%</text>`;
-    s += `<rect class="hitm" data-i="${i}" x="${m.l+step*i}" y="${m.t}" width="${step}" height="${ih}" fill="transparent"/>`;
-  });
-  s += `</svg>`;
-  box.innerHTML = s;
-  const tip = document.getElementById("tip");
-  box.querySelectorAll(".hitm").forEach(r => {
-    r.addEventListener("mousemove", e => {
-      const i = +r.dataset.i, v = MONTHLY[i], p = MONTHLY_PLAN[i], d = v - p;
-      tip.innerHTML = `<div class="t">${MONTHS[i]} 2026${i===11?` (s.d. tgl ${DEC_DAY})`:""}</div>
-        <div class="r"><span>Aktual</span><b class="num">${fmt(v)} rb ton</b></div>
-        <div class="r"><span>Plan</span><span class="num">${fmt(p)} rb ton</span></div>
-        <div class="r"><span>Pencapaian</span><span class="num" style="color:${d>=0?'var(--good-text)':v/p>=.9?'var(--warning)':'#f06b6c'}">${(v/p*100).toFixed(1)}%</span></div>`;
-      tip.style.opacity = 1; tip.style.left = (e.pageX+14)+"px"; tip.style.top = (e.pageY-10)+"px";
-    });
+/* ================= grafik ================= */
+function bindTip(box, sel, html){
+  const tip = $("tip");
+  box.querySelectorAll(sel).forEach(r => {
+    r.addEventListener("mousemove", e => { tip.innerHTML = html(+r.dataset.i); tip.style.opacity = 1; tip.style.left = (e.pageX+14)+"px"; tip.style.top = (e.pageY-10)+"px"; });
     r.addEventListener("mouseleave", () => tip.style.opacity = 0);
   });
 }
+const niceMax = v => { if (v <= 0) return 10; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+const colPath = (cx, bw, top, base) => `M${cx-bw/2},${base} V${Math.min(base, top+4)} Q${cx-bw/2},${top} ${cx-bw/2+4},${top} H${cx+bw/2-4} Q${cx+bw/2},${top} ${cx+bw/2},${Math.min(base, top+4)} V${base} Z`;
 
-/* ================= Hauling table ================= */
-function renderHaul(){
-  const max = Math.max(...SITES.map(s => Math.max(s.actual, s.plan))) * 1.05;
-  const tb = document.querySelector("#haul-table tbody");
-  tb.innerHTML = SITES.map(s => {
-    const r = s.actual/s.plan, rm = s.mtd/s.planMtd, st = statusOf(r);
-    return `<tr>
-      <td class="site"><span class="site-dot" style="background:${SITE_COLOR[s.name]}"></span>${s.name}<small style="margin-left:16px">${s.pit}</small></td>
-      <td class="num">${fmt(s.actual)}</td>
-      <td class="num" style="color:var(--ink-2)">${fmt(s.plan)}</td>
-      <td style="text-align:left"><div style="display:flex;align-items:center;gap:10px">
-        <div class="bullet" title="Aktual ${fmt(s.actual)} / Plan ${fmt(s.plan)} ton"><i style="width:${s.actual/max*100}%"></i><b style="left:calc(${s.plan/max*100}% - 1px)"></b></div>
-        ${pill(st, (r*100).toFixed(1)+"%")}</div></td>
-      <td class="num" title="Plan MTD ${fmt(s.planMtd)} ton">${fmt(s.mtd)}</td>
-      <td>${pill(statusOf(rm), (rm*100).toFixed(1)+"%")}</td>
-      <td class="num" title="Plan YTD ${fmt(s.planYtd)} ton">${fmt(s.ytd)}</td>
-      <td>${pill(statusOf(s.ytd/s.planYtd), (s.ytd/s.planYtd*100).toFixed(1)+"%")}</td>
-      <td class="num">${fmt(s.rit)}</td>
-    </tr>`;
-  }).join("");
-  const t = k => SITES.reduce((a,x)=>a+x[k],0);
-  const r = t("actual")/t("plan"), rm = t("mtd")/t("planMtd"), ry = t("ytd")/t("planYtd");
-  document.querySelector("#haul-table tfoot").innerHTML = `<tr>
-    <td>Total</td><td class="num">${fmt(t("actual"))}</td><td class="num" style="color:var(--ink-2)">${fmt(t("plan"))}</td>
-    <td style="text-align:left">${pill(statusOf(r),(r*100).toFixed(1)+"%")}</td>
-    <td class="num">${fmt(t("mtd"))}</td>
-    <td>${pill(statusOf(rm),(rm*100).toFixed(1)+"%")}</td>
-    <td class="num">${fmt(t("ytd"))}</td>
-    <td>${pill(statusOf(ry),(ry*100).toFixed(1)+"%")}</td><td class="num">${fmt(t("rit"))}</td></tr>`;
-}
-
-/* ================= Availability table ================= */
-function availCell(v, target){
-  const s = availStatus(v, target);
-  return `<div class="cell"><div class="bar" aria-hidden="true"><i style="width:${v}%;background:${STATUS_COLOR[s]}"></i><b style="left:calc(${target}% - 1px)"></b></div><span class="v num">${v.toFixed(1)}%</span></div>`;
-}
-function renderAvail(){
-  document.querySelector("#avail-table tbody").innerHTML = SITES.map(s => {
-    const st = ["pa","ma","ua"].map(k => availStatus(s[k], TARGET[k.toUpperCase()]))
-      .reduce((a,b) => RANK[b] > RANK[a] ? b : a, "good");
-    return `<tr>
-      <td class="site"><span class="site-dot" style="background:${SITE_COLOR[s.name]}"></span>${s.name}</td>
-      <td class="num">${s.units}</td>
-      <td class="num">${s.bd}</td>
-      <td>${availCell(s.pa, TARGET.PA)}</td>
-      <td>${availCell(s.ma, TARGET.MA)}</td>
-      <td>${availCell(s.ua, TARGET.UA)}</td>
-      <td>${pill(st)}</td>
-    </tr>`;
-  }).join("");
-}
-
-/* ================= Units down ================= */
-function renderDown(){
-  document.getElementById("down-count").textContent = `${DOWN.length} unit`;
-  document.getElementById("down-list").innerHTML = DOWN.map(d =>
-    `<li><span class="unit">${d.unit}</span><span class="desc" title="${d.desc}">${d.site} · ${d.desc}</span><span class="dur num">${d.dur}</span></li>`).join("");
-}
-
-/* ================= Trend chart (kolom + garis plan, satu sumbu) ================= */
-function renderTrend(){
-  const box = document.getElementById("trend");
-  const W = 560, H = 250, m = { t:16, r:12, b:26, l:34 };
-  const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  const yMax = 100, ticks = [0,25,50,75,100];
-  const y = v => m.t + ih - v/yMax*ih;
-  const step = iw / DAYS.length, bw = Math.min(28, step - 10);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hauling harian 1-10 Desember, aktual vs plan ${DAILY_PLAN} ribu ton">`;
-  ticks.forEach(t => {
-    s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?'var(--axis)':'var(--grid)'}" stroke-width="1"/>`;
-    s += `<text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
-  });
-  DAYS.forEach((d,i) => {
-    const cx = m.l + step*i + step/2, v = DAILY[i], top = y(v), h = y(0) - top;
-    // kolom: ujung atas membulat 4px, menempel di baseline
-    s += `<path d="M${cx-bw/2},${y(0)} V${top+4} Q${cx-bw/2},${top} ${cx-bw/2+4},${top} H${cx+bw/2-4} Q${cx+bw/2},${top} ${cx+bw/2},${top+4} V${y(0)} Z" fill="var(--actual)" opacity="${i===DAYS.length-1?1:.85}"/>`;
-    s += `<text x="${cx}" y="${H-8}" text-anchor="middle">${d}</text>`;
+function renderTrend(md){
+  $("trend-title").textContent = `Hauling harian ${BULAN_PANJANG[md.M-1]} ${md.Y}`;
+  const box = $("trend"), data = md.daily, planD = md.planDayTotal/1000;
+  const W = 560, H = 250, m = { t:18, r:12, b:26, l:40 }, iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const yMax = niceMax(Math.max(planD, ...data.map(d => d.v || 0)) * 1.1);
+  const y = v => m.t + ih - v/yMax*ih, step = iw / Math.max(data.length, 7), bw = Math.min(28, step - 6);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hauling harian ${BULAN_PANJANG[md.M-1]}">`;
+  [0, .25, .5, .75, 1].forEach(f => { const v = yMax*f; s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${f?'var(--grid)':'var(--axis)'}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; });
+  data.forEach((d, i) => {
+    const cx = m.l + step*i + step/2;
+    if (d.v) s += `<path d="${colPath(cx, bw, y(d.v), y(0))}" fill="var(--actual)" opacity="${i === data.length-1 ? 1 : .85}"/>`;
+    if (data.length <= 16 || d.d % 2 === 1 || i === data.length-1) s += `<text x="${cx}" y="${H-8}" text-anchor="middle">${d.d}</text>`;
     s += `<rect class="hit" data-i="${i}" x="${m.l+step*i}" y="${m.t}" width="${step}" height="${ih}" fill="transparent"/>`;
   });
-  s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(DAILY_PLAN)}" y2="${y(DAILY_PLAN)}" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 4"/>`;
-  s += `<text x="${m.l+4}" y="${y(DAILY_PLAN)-6}" text-anchor="start" style="fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:4px">Plan ${DAILY_PLAN}</text>`;
-  const last = DAYS.length-1, lx = m.l + step*last + step/2;
-  s += `<text x="${lx}" y="${y(DAILY[last])-6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${DAILY[last]}</text>`;
-  s += `</svg>`;
-  box.innerHTML = s;
-
-  const tip = document.getElementById("tip");
-  box.querySelectorAll(".hit").forEach(r => {
-    r.addEventListener("mousemove", e => {
-      const i = +r.dataset.i, v = DAILY[i], d = v - DAILY_PLAN;
-      tip.innerHTML = `<div class="t">${DAYS[i]} Des 2026</div>
-        <div class="r"><span>Aktual</span><b class="num">${v.toFixed(1)} rb ton</b></div>
-        <div class="r"><span>Plan</span><span class="num">${DAILY_PLAN} rb ton</span></div>
-        <div class="r"><span>Selisih</span><span class="num" style="color:${d>=0?'var(--good-text)':'#f06b6c'}">${d>=0?'+':''}${d.toFixed(1)}</span></div>`;
-      tip.style.opacity = 1;
-      tip.style.left = (e.pageX + 14) + "px";
-      tip.style.top = (e.pageY - 10) + "px";
-    });
-    r.addEventListener("mouseleave", () => tip.style.opacity = 0);
-  });
+  if (planD) {
+    s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(planD)}" y2="${y(planD)}" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 4"/>`;
+    s += `<text x="${m.l+4}" y="${y(planD)-6}" style="fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:4px">Plan ${fmt1(planD)}</text>`;
+  }
+  const last = data.at(-1);
+  if (last && last.v) s += `<text x="${m.l + step*(data.length-1) + step/2}" y="${y(last.v)-6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${fmt1(last.v)}</text>`;
+  box.innerHTML = s + `</svg>`;
+  bindTip(box, ".hit", i => { const d = data[i]; return `<div class="t">${d.d} ${BULAN[md.M-1]} ${md.Y}</div>
+    <div class="r"><span>Aktual</span><b class="num">${d.v == null ? "belum ada data" : fmt1(d.v) + " rb ton"}</b></div>
+    ${planD ? `<div class="r"><span>Plan</span><span class="num">${fmt1(planD)} rb ton</span></div>` : ""}`; });
 }
 
-/* ================= Shift toggle (contoh: skala angka) ================= */
-const BASE = SITES.map(s => ({ actual:s.actual, plan:s.plan, rit:s.rit, planRit:s.planRit }));
+function renderCumul(md){
+  const box = $("cumul"), data = md.daily, planD = md.planDayTotal/1000;
+  const W=560, H=250, m={t:16,r:48,b:26,l:44}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const act=[], pl=[]; let a = 0; data.forEach((d,i) => { a += d.v || 0; act.push(a); pl.push(planD*(i+1)); });
+  const L = data.length - 1;
+  const yMax = niceMax(Math.max(act[L] || 0, planD ? pl[L] : 0) * 1.1);
+  const x = i => m.l + (L ? iw/L*i : iw/2), y = v => m.t + ih - v/yMax*ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kumulatif hauling MTD">`;
+  s += `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f47230" stop-opacity=".28"/><stop offset="1" stop-color="#f47230" stop-opacity="0"/></linearGradient></defs>`;
+  [0,.25,.5,.75,1].forEach(f => { const v = yMax*f; s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${f?'var(--grid)':'var(--axis)'}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; });
+  data.forEach((d,i) => { if (data.length <= 16 || d.d % 2 === 1 || i === L) s += `<text x="${x(i)}" y="${H-8}" text-anchor="middle">${d.d}</text>`; });
+  const line = arr => arr.map((v,i) => `${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  if (L > 0) s += `<path d="${line(act)} L${x(L)},${y(0)} L${x(0)},${y(0)} Z" fill="url(#ga)"/>`;
+  if (planD) s += `<path d="${line(pl)}" fill="none" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s += `<path d="${line(act)}" fill="none" stroke="var(--actual)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  s += `<circle cx="${x(L)}" cy="${y(act[L])}" r="5" fill="var(--actual)" stroke="var(--surface)" stroke-width="2"/>`;
+  s += `<text x="${x(L)+8}" y="${y(act[L])+12}" style="fill:var(--ink);font-weight:600">${fmt(act[L])}</text>`;
+  if (planD) s += `<text x="${x(L)+8}" y="${y(pl[L])-4}" style="fill:var(--ink-2)">${fmt(pl[L])}</text>`;
+  s += `<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${y(0)}" stroke="var(--ink-3)" opacity="0"/><rect class="hitc" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  box.innerHTML = s;
+  const svg = box.querySelector("svg"), cross = box.querySelector(".cross"), tip = $("tip");
+  box.querySelector(".hitc").addEventListener("mousemove", e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const i = L ? Math.max(0, Math.min(L, Math.round((loc.x-m.l)/(iw/L)))) : 0;
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", 1);
+    tip.innerHTML = `<div class="t">s.d. ${data[i].d} ${BULAN[md.M-1]} ${md.Y}</div>
+      <div class="r"><span>Aktual</span><b class="num">${fmt1(act[i])} rb ton</b></div>
+      ${planD ? `<div class="r"><span>Plan</span><span class="num">${fmt1(pl[i])} rb ton</span></div><div class="r"><span>Pencapaian</span><span class="num">${pctTxt(act[i]/pl[i])}</span></div>` : ""}`;
+    tip.style.opacity = 1; tip.style.left = (e.pageX+14)+"px"; tip.style.top = (e.pageY-10)+"px";
+  });
+  box.querySelector(".hitc").addEventListener("mouseleave", () => { tip.style.opacity = 0; cross.setAttribute("opacity", 0); });
+}
+
+function renderMonthly(md){
+  $("monthly-title").textContent = `Hauling bulanan ${md.Y} (YTD)`;
+  $("monthly-sub").textContent = `ribu ton · semua site · ${BULAN[md.M-1]} s.d. tanggal ${md.DD}`;
+  const box = $("monthly"), data = md.monthly;
+  const W=1200, H=240, m={t:22,r:12,b:26,l:52}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const yMax = niceMax(Math.max(...data.map(d => Math.max(d.v, d.p))) * 1.12);
+  const y = v => m.t + ih - v/yMax*ih, step = iw/12, bw = Math.min(44, step-22);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hauling bulanan ${md.Y}">`;
+  [0,.25,.5,.75,1].forEach(f => { const v = yMax*f; s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${f?'var(--grid)':'var(--axis)'}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; });
+  BULAN.forEach((b, i) => {
+    const cx = m.l + step*i + step/2, d = data[i];
+    s += `<text x="${cx}" y="${H-8}" text-anchor="middle">${b}</text>`;
+    if (!d) return;
+    const cur = d.m === md.M;
+    if (d.v) s += `<path d="${colPath(cx, bw, y(d.v), y(0))}" fill="var(--actual)" opacity="${cur ? .45 : .9}"/>`;
+    if (d.p) {
+      s += `<line x1="${cx-bw/2-5}" x2="${cx+bw/2+5}" y1="${y(d.p)}" y2="${y(d.p)}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`;
+      s += `<text x="${cx}" y="${Math.min(y(d.v), y(d.p)) - 8}" text-anchor="middle" style="fill:var(--ink-2)">${Math.round(d.v/d.p*100)}%</text>`;
+    } else if (d.v) s += `<text x="${cx}" y="${y(d.v) - 8}" text-anchor="middle" style="fill:var(--ink-2)">${fmt(d.v)}</text>`;
+    s += `<rect class="hitm" data-i="${i}" x="${m.l+step*i}" y="${m.t}" width="${step}" height="${ih}" fill="transparent"/>`;
+  });
+  box.innerHTML = s + `</svg>`;
+  bindTip(box, ".hitm", i => { const d = data[i]; return `<div class="t">${BULAN_PANJANG[i]} ${md.Y}${d.m === md.M ? ` (s.d. tgl ${md.DD})` : ""}</div>
+    <div class="r"><span>Aktual</span><b class="num">${d.v ? fmt1(d.v) + " rb ton" : "belum ada data"}</b></div>
+    ${d.p ? `<div class="r"><span>Plan</span><span class="num">${fmt1(d.p)} rb ton</span></div><div class="r"><span>Pencapaian</span><span class="num">${pctTxt(d.v/d.p)}</span></div>` : ""}`; });
+}
+
+/* ================= job, kehadiran, kendala ================= */
+function renderJobs(md){
+  $("job-sub").textContent = `${tglPanjang(state.date)}${state.shift === "all" ? "" : " · shift " + state.shift}`;
+  const rows = [...md.jobs].sort((a, b) => (SITE_ORDER.indexOf(a.s) - SITE_ORDER.indexOf(b.s)) || String(a.f).localeCompare(b.f));
+  const tb = document.querySelector("#job-table tbody");
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="6" class="muted">Belum ada data ritase untuk tanggal/shift ini.</td></tr>`; document.querySelector("#job-table tfoot").innerHTML = ""; return; }
+  let prev = null;
+  tb.innerHTML = rows.map(r => {
+    const first = r.s !== prev; prev = r.s;
+    return `<tr${first ? ' class="grp"' : ""}><td class="site">${first ? `<span class="site-dot" style="background:${siteColor(r.s)}"></span>${esc(r.s)}` : ""}</td>
+      <td>${esc(r.f)}</td><td>${esc(r.j)}${r.sh && r.sh !== "Siang" && r.sh !== "Malam" ? ` <span class="tag">${esc(r.sh)}</span>` : ""}</td>
+      <td class="num">${fmt(r.r)}</td><td class="num">${fmt(r.t)}</td><td class="num">${r.r ? fmt1(r.t/r.r) : "—"}</td></tr>`;
+  }).join("");
+  const tr = sum(rows, r => r.r), tt = sum(rows, r => r.t);
+  document.querySelector("#job-table tfoot").innerHTML = `<tr><td>Total</td><td></td><td></td><td class="num">${fmt(tr)}</td><td class="num">${fmt(tt)}</td><td class="num">${tr ? fmt1(tt/tr) : "—"}</td></tr>`;
+}
+function renderCrew(md){
+  const rows = md.rows.filter(r => r.crew.some(c => c.k || c.u || c.fl));
+  const tb = document.querySelector("#crew-table tbody");
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="7" class="muted">Belum ada data Job untuk tanggal ini.</td></tr>`; document.querySelector("#crew-table tfoot").innerHTML = ""; return; }
+  tb.innerHTML = rows.map(r => `<tr><td class="site"><span class="site-dot" style="background:${siteColor(r.name)}"></span>${esc(r.name)}</td>
+    <td class="num">${fmt(r.crew[0].k)}</td><td class="num">${fmt(r.crew[1].k)}</td>
+    <td class="num">${fmt(r.crew[0].fl)}</td><td class="num">${fmt(r.crew[1].fl)}</td>
+    <td class="num">${fmt(r.crew[0].u)}</td><td class="num">${fmt(r.crew[1].u)}</td></tr>`).join("");
+  const t = (i, k) => sum(rows, r => r.crew[i][k]);
+  document.querySelector("#crew-table tfoot").innerHTML = `<tr><td>Total</td><td class="num">${fmt(t(0,"k"))}</td><td class="num">${fmt(t(1,"k"))}</td>
+    <td class="num">${fmt(t(0,"fl"))}</td><td class="num">${fmt(t(1,"fl"))}</td><td class="num">${fmt(t(0,"u"))}</td><td class="num">${fmt(t(1,"u"))}</td></tr>`;
+}
+const durJam = (m, e) => { if (!m || !e) return null; const [h1, n1] = m.split(":").map(Number), [h2, n2] = e.split(":").map(Number); return (((h2*60+n2) - (h1*60+n1)) + 1440) % 1440 / 60; };
+function renderNotes(md){
+  const notes = md.notes;
+  $("notes-sub").textContent = `${notes.length} catatan · ${tglPanjang(state.date)}${state.shift === "all" ? "" : " · shift " + state.shift}`;
+  // ringkasan per kategori
+  const cats = {};
+  notes.forEach(n => { const k = n.k || "Lainnya"; (cats[k] ||= { n: 0, h: 0 }); cats[k].n++; cats[k].h += durJam(n.m, n.e) || 0; });
+  $("cat-sum").innerHTML = Object.entries(cats).sort((a, b) => b[1].n - a[1].n).map(([k, v]) =>
+    `<span class="cat"><b>${esc(k)}</b> ${v.n}×${v.h ? ` · ${fmt1(v.h)} jam` : ""}</span>`).join("");
+  if (!notes.length) { $("notes").innerHTML = `<div class="muted">Tidak ada catatan untuk tanggal/shift ini.</div>`; return; }
+  const bySite = {};
+  notes.forEach(n => (bySite[n.s] ||= []).push(n));
+  const order = Object.keys(bySite).sort((a, b) => { const ia = SITE_ORDER.indexOf(a), ib = SITE_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  $("notes").innerHTML = order.map(s => `<div class="note-site">
+      <div class="note-h"><span class="site-dot" style="background:${siteColor(s)}"></span>${esc(s)}</div>
+      <ul>${bySite[s].sort((a, b) => String(a.sh).localeCompare(String(b.sh)) * -1).map(n => `<li>
+        <span class="tag ${n.sh === "Malam" ? "night" : ""}">${esc(n.sh || "-")}</span>
+        <span class="tag cat-tag">${esc(n.k || "Lainnya")}</span>
+        ${n.m || n.e ? `<span class="time num">${esc(n.m || "")}${n.e ? "–" + esc(n.e) : ""}</span>` : ""}
+        <span class="txt">${esc(n.x)}</span></li>`).join("")}</ul>
+    </div>`).join("");
+}
+
+/* ================= ketersediaan ================= */
+function availCell(v, target){
+  if (v == null) return `<span class="muted">—</span>`;
+  const s = availStatus(v, target);
+  return `<div class="cell"><div class="bar" aria-hidden="true"><i style="width:${Math.min(v,100)}%;background:${STATUS_COLOR[s]}"></i><b style="left:calc(${target}% - 1px)"></b></div><span class="v num">${v.toFixed(1)}%</span></div>`;
+}
+function renderAvail(md){
+  document.querySelector("#avail-table tbody").innerHTML = md.rows.map(s => {
+    const st = s.pa == null ? "none" : [["pa","PA"],["ma","MA"],["ua","UA"]].map(([k,K]) => availStatus(s[k], TARGET[K])).reduce((a,b) => RANK[b] > RANK[a] ? b : a, "good");
+    return `<tr>
+      <td class="site"><span class="site-dot" style="background:${siteColor(s.name)}"></span>${esc(s.name)}</td>
+      <td class="num">${s.pop ? fmt(s.pop) : "—"}</td><td class="num">${s.pop ? fmt(s.bd) : "—"}</td>
+      <td>${availCell(s.pa, TARGET.PA)}</td><td>${availCell(s.ma, TARGET.MA)}</td><td>${availCell(s.ua, TARGET.UA)}</td>
+      <td>${pill(st)}</td></tr>`;
+  }).join("");
+}
+function renderDown(md){
+  const open = md.down.filter(d => !d.e).length;
+  $("down-count").textContent = md.down.length ? `${open} masih breakdown · ${md.down.length - open} selesai` : "-";
+  $("down-list").innerHTML = md.down.length ? md.down.map(d => {
+    const dur = d.m && d.e ? (new Date(d.e.replace(" ", "T")) - new Date(d.m.replace(" ", "T"))) / 36e5 : null;
+    return `<li><span class="unit">${esc(d.u || "-")}</span><span class="desc" title="${esc(d.p)}">${esc(d.s)} · ${esc(d.p || "-")}</span>
+      <span class="dur">${d.e ? pill("good", "Selesai " + esc(d.e.slice(11))) : pill("crit", "Breakdown")}${dur != null ? `<br><span class="num">${fmt1(dur)} jam</span>` : ""}</span></li>`;
+  }).join("") : `<li class="muted">Tidak ada unit breakdown tercatat.</li>`;
+}
+
+/* ================= render ================= */
+function render(){
+  const md = build();
+  if (!md.hasDay) $("src-text").innerHTML = `<b>${tglPanjang(state.date)}</b>: belum ada data harian`;
+  else if (META) $("src-text").innerHTML = `Data <b>${tglPanjang(state.date)}</b> · terakhir s.d. ${tglPanjang(META.lastDate)}`;
+  renderKpis(md); renderHaul(md); renderShare(md); renderTrend(md); renderCumul(md); renderMonthly(md);
+  renderJobs(md); renderCrew(md); renderNotes(md); renderAvail(md); renderFleet(md); renderDown(md);
+}
+
 document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
-  const f = b.dataset.shift === "day" ? .54 : b.dataset.shift === "night" ? .46 : 1;
-  SITES.forEach((s,i) => { s.actual = Math.round(BASE[i].actual*f); s.plan = Math.round(BASE[i].plan*f); s.rit = Math.round(BASE[i].rit*f); s.planRit = Math.round(BASE[i].planRit*f); });
-  renderKpis(); renderHaul();
+  state.shift = b.dataset.shift; if (state.date) render();
 }));
+$("date-pick").addEventListener("change", async e => {
+  if (!e.target.value) return;
+  state.date = e.target.value;
+  await loadYear(state.date.slice(0, 4)); render();
+});
 
-function tick(){ document.getElementById("clock").textContent = new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}); }
-renderKpis(); renderHaul(); renderShare(); renderAvail(); renderFleet(); renderDown(); renderTrend(); renderCumul(); renderMonthly(); tick(); setInterval(tick, 30000);
+showEmpty("Memuat data…", "");
+// Mode uji lokal: http://localhost:5500/ops/operasional.html?mock=<file.xlsx> (hanya di localhost, tanpa Firestore)
+const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
+if (MOCK) {
+  const { parseWorkbook } = await import("../ops-upload.js");
+  const p = await parseWorkbook(await (await fetch(MOCK)).blob());
+  META = { sites: p.sites, lastDate: p.dates.at(-1) }; SITE_ORDER = p.sites; PLAN = p.plan; BULANAN = p.bulanan;
+  Object.assign(DAYS, p.days); loadedYears.add(META.lastDate.slice(0, 4)); state.date = META.lastDate;
+  showData();
+} else onAuthStateChanged(auth, async user => {
+  if (!user) { showEmpty("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor."); $("src-text").textContent = "Belum login"; return; }
+  try { await loadAll(); }
+  catch (err) {
+    console.error(err);
+    showEmpty("Data tidak bisa dimuat", err.code === "permission-denied" ? "Akun Anda belum diizinkan membaca data operasional. Hubungi admin." : "Coba muat ulang halaman.");
+    $("src-text").textContent = "Gagal memuat";
+  }
+});
 </script>
 </body>
 </html>
