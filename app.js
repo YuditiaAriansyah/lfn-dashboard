@@ -5,7 +5,7 @@ import {
 import {
   getFirestore, doc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, orderBy, query, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { ADMIN_EMAILS, isAdminEmail, DEFAULT_ROLE, DEFAULT_ROLES, rolesOf, mergeRoles, loadAccess, canSee } from "./access.js?v=20261211j";
+import { ADMIN_EMAILS, isAdminEmail, DEFAULT_ROLE, DEFAULT_ROLES, rolesOf, mergeRoles, loadAccess, canSee } from "./access.js?v=20261211m";
 
 // 1) GANTI object ini dengan Firebase config project Anda sendiri
 //    (Firebase Console -> Project settings -> General -> Your apps -> SDK setup)
@@ -60,8 +60,8 @@ const REPORTS = [
     title: "Input & Data",
     pages: "Template · Upload · Grid",
     mode: "internal",
-    src: "ops/data.html?v=20261211i",
-    openUrl: "ops/data.html?v=20261211i"
+    src: "ops/data.html?v=20261211m",
+    openUrl: "ops/data.html?v=20261211m"
   },
   {
     id: "scm",
@@ -78,8 +78,8 @@ const REPORTS = [
     title: "Input & Data SCM",
     pages: "Template · Upload · Form · Grid",
     mode: "internal",
-    src: "scm/data.html?v=20261211l",
-    openUrl: "scm/data.html?v=20261211l"
+    src: "scm/data.html?v=20261211m",
+    openUrl: "scm/data.html?v=20261211m"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
