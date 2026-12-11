@@ -98,6 +98,16 @@
 
   /* ---------- Charts ---------- */
   .chart{position:relative;width:100%;}
+  .nodata{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:180px;padding:16px;text-align:center;color:var(--ink-3);}
+  .nodata svg,.donut .nodata svg,.chart .nodata svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.8;}
+  .nodata b{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;color:var(--ink-2);letter-spacing:.01em;}
+  .nodata span{font-size:12px;line-height:1.5;max-width:320px;}
+  .nodata.sm{min-height:96px;}
+  .notes .nodata{grid-column:1/-1;}
+  .chart .nodata{min-height:220px;}
+  td .nodata{min-height:110px;}
+  .donut-wrap.is-empty{grid-template-columns:1fr;}
+  .donut-wrap.is-empty .donut-legend{display:none;}
   .chart svg{display:block;width:100%;height:auto;overflow:visible;}
   .chart text{fill:var(--ink-3);font:11px 'Inter',sans-serif;}
   .tip{position:absolute;pointer-events:none;background:#06101F;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .1s;z-index:3;}
@@ -450,7 +460,11 @@ const ICON = {
   none:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 };
 const STATUS_COLOR = { good:"var(--good)", warn:"var(--warning)", crit:"var(--critical)", none:"var(--grid)" };
-const STATUS_LABEL = { good:"Sesuai target", warn:"Mendekati", crit:"Di bawah target", none:"Belum ada data" };
+const STATUS_LABEL = { good:"Sesuai target", warn:"Mendekati", crit:"Di bawah target", none:"No data" };
+// Tampilan seragam untuk bagian yang belum ada datanya
+const NO_DATA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-3M12 16V8M17 16v-5" stroke-dasharray="2 2.2"/></svg>`;
+const noData = (hint, cls = "") => `<div class="nodata ${cls}" role="status">${NO_DATA_ICON}<b>No data</b>${hint ? `<span>${hint}</span>` : ""}</div>`;
+const noDataRow = (cols, hint) => `<tr class="nodata-row"><td colspan="${cols}" style="text-align:center">${noData(hint, "sm")}</td></tr>`;
 const RANK = { none:-1, good:0, warn:1, crit:2 };
 function statusOf(r){ return r == null ? "none" : r >= 1 ? "good" : r >= PROD_WARN ? "warn" : "crit"; }
 function availStatus(v, t){ return v == null ? "none" : v >= t ? "good" : v >= t - AVAIL_WARN ? "warn" : "crit"; }
@@ -470,7 +484,7 @@ async function loadYear(y){
 async function loadAll(){
   const meta = await getDoc(doc(db, "opsMeta", "master"));
   if (!meta.exists() || !meta.data().lastDate) {
-    showEmpty("Belum ada data operasional", "Admin dapat mengunggah file Template Input Operasional (Excel) lewat tombol Kelola User → Data Operasional.");
+    showEmpty("No data", "Belum ada data operasional. Unggah file Template Input Operasional (Excel) lewat menu Operasional › Input & Data.");
     $("src-text").textContent = "Belum ada data";
     return;
   }
@@ -575,7 +589,7 @@ function gaugeSvg(g){
     <path d="${arc(rB,0,g.max)}" fill="none" stroke="#2A3B57" stroke-width="${wB}"/>
     ${has ? `<path d="${arc(rB,0,Math.max(g.pc, g.max*0.01))}" fill="none" stroke="${STATUS_COLOR[g.st]}" stroke-width="${wB}"/>` : ""}
     ${has ? `<line x1="${t0x}" y1="${t0y}" x2="${t1x}" y2="${t1y}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>` : ""}
-    <text x="${cx}" y="${cy-12}" text-anchor="middle" style="fill:${col};font-size:${has?26:22}px;font-weight:600">${has ? g.pc.toFixed(1)+'%' : '—'}</text>
+    <text x="${cx}" y="${cy-12}" text-anchor="middle" style="fill:${col};font-size:${has?26:18}px;font-weight:600${has ? "" : ";font-family:Sora,sans-serif"}">${has ? g.pc.toFixed(1)+'%' : 'No data'}</text>
     <text x="${cx}" y="${cy+6}" text-anchor="middle" style="fill:var(--ink-3);font:11px Inter,sans-serif">${g.sub}</text>
   </svg>`;
 }
@@ -585,13 +599,13 @@ function renderKpis(md){
   const availZones = tg => [[0,tg-AVAIL_WARN,"crit"],[tg-AVAIL_WARN,tg,"warn"],[tg,100,"good"]];
   const prod = (label, a, p, unit, val, foot, noPlanTxt) => {
     const r = ratio(a, p), st = statusOf(r);
-    return { label, st, pillTxt: r == null ? "Tanpa plan" : STATUS_LABEL[st], val, unit, pc: r == null ? null : r*100,
-             max:120, target:100, zones:prodZones, sub: r == null ? (noPlanTxt || "plan belum diisi") : "dari plan", foot };
+    return { label, st, pillTxt: r == null ? (a ? "Tanpa plan" : "No data") : STATUS_LABEL[st], val: a ? val : null, unit, pc: r == null ? null : r*100,
+             max:120, target:100, zones:prodZones, sub: !a ? "belum ada aktual" : r == null ? (noPlanTxt || "plan belum diisi") : "dari plan", foot };
   };
   const W = t("W"), S = t("S"), Rr = t("R");
   const av = (label, v, tg, foot) => {
     const st = availStatus(v, tg);
-    return { label, st, pillTxt: st==="none" ? "Belum ada" : st==="good" ? "On target" : st==="warn" ? "Mendekati" : "Di bawah",
+    return { label, st, pillTxt: st==="none" ? "No data" : st==="good" ? "On target" : st==="warn" ? "Mendekati" : "Di bawah",
              val:null, pc:v, max:100, target:tg, zones:availZones(tg), sub: v == null ? "isi sheet Ketersediaan Alat" : `target ${tg}%`, foot };
   };
   const shiftTxt = state.shift === "all" ? "" : ` · shift ${state.shift}`;
@@ -619,6 +633,10 @@ function renderHaul(md){
   const cell = r => r == null ? `<span class="muted">—</span>` : pill(statusOf(r), pctTxt(r));
   $("haul-sub").textContent = state.shift === "all" ? "ton · aktual vs plan · garis putih = plan · MTD & YTD semua shift"
     : `ton · shift ${state.shift} · plan & % hanya untuk semua shift · MTD & YTD semua shift`;
+  if (!R.some(s => s.actual || s.mtd || s.ytd || s.rit || s.plan)) {
+    document.querySelector("#haul-table tbody").innerHTML = noDataRow(9, "Belum ada data hauling untuk tanggal ini.");
+    document.querySelector("#haul-table tfoot").innerHTML = ""; return;
+  }
   document.querySelector("#haul-table tbody").innerHTML = R.map(s => {
     const r = ratio(s.actual, s.plan);
     return `<tr>
@@ -646,7 +664,8 @@ function renderHaul(md){
 /* ================= donut ================= */
 function donut(elId, legendId, parts, centerTop, centerSub, unit){
   const el = $(elId), total = parts.reduce((a,p)=>a+p.v,0);
-  if (!total) { el.innerHTML = `<div class="muted small">Belum ada data</div>`; $(legendId).innerHTML = ""; return; }
+  el.parentElement.classList.toggle("is-empty", !total);
+  if (!total) { el.innerHTML = noData("Belum ada data untuk periode ini."); $(legendId).innerHTML = ""; return; }
   const R=90, r=60, c=100, gap=0.012;
   let a0 = -Math.PI/2, paths="";
   parts.forEach((p,i) => {
@@ -705,6 +724,7 @@ const colPath = (cx, bw, top, base) => `M${cx-bw/2},${base} V${Math.min(base, to
 function renderTrend(md){
   $("trend-title").textContent = `Hauling harian ${BULAN_PANJANG[md.M-1]} ${md.Y}`;
   const box = $("trend"), data = md.daily, planD = md.planDayTotal/1000;
+  if (!data.some(d => d.v) && !planD) { box.innerHTML = noData("Belum ada data hauling di bulan ini."); return; }
   const W = 560, H = 250, m = { t:18, r:12, b:26, l:40 }, iw = W-m.l-m.r, ih = H-m.t-m.b;
   const yMax = niceMax(Math.max(planD, ...data.map(d => d.v || 0)) * 1.1);
   const y = v => m.t + ih - v/yMax*ih, step = iw / Math.max(data.length, 7), bw = Math.min(28, step - 6);
@@ -730,6 +750,7 @@ function renderTrend(md){
 
 function renderCumul(md){
   const box = $("cumul"), data = md.daily, planD = md.planDayTotal/1000;
+  if (!data.some(d => d.v) && !planD) { box.innerHTML = noData("Belum ada data hauling di bulan ini."); return; }
   const W=560, H=250, m={t:16,r:48,b:26,l:44}, iw=W-m.l-m.r, ih=H-m.t-m.b;
   const act=[], pl=[]; let a = 0; data.forEach((d,i) => { a += d.v || 0; act.push(a); pl.push(planD*(i+1)); });
   const L = data.length - 1;
@@ -766,6 +787,7 @@ function renderMonthly(md){
   $("monthly-title").textContent = `Hauling bulanan ${md.Y} (YTD)`;
   $("monthly-sub").textContent = `ribu ton · semua site · ${BULAN[md.M-1]} s.d. tanggal ${md.DD}`;
   const box = $("monthly"), data = md.monthly;
+  if (!data.some(d => d && (d.v || d.p))) { box.innerHTML = noData("Belum ada data hauling di tahun ini."); return; }
   const W=1200, H=240, m={t:22,r:12,b:26,l:52}, iw=W-m.l-m.r, ih=H-m.t-m.b;
   const yMax = niceMax(Math.max(...data.map(d => Math.max(d.v, d.p))) * 1.12);
   const y = v => m.t + ih - v/yMax*ih, step = iw/12, bw = Math.min(44, step-22);
@@ -794,7 +816,7 @@ function renderJobs(md){
   $("job-sub").textContent = `${tglPanjang(state.date)}${state.shift === "all" ? "" : " · shift " + state.shift}`;
   const rows = [...md.jobs].sort((a, b) => (SITE_ORDER.indexOf(a.s) - SITE_ORDER.indexOf(b.s)) || String(a.f).localeCompare(b.f));
   const tb = document.querySelector("#job-table tbody");
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="6" class="muted">Belum ada data ritase untuk tanggal/shift ini.</td></tr>`; document.querySelector("#job-table tfoot").innerHTML = ""; return; }
+  if (!rows.length) { tb.innerHTML = noDataRow(6, "Belum ada data ritase untuk tanggal/shift ini."); document.querySelector("#job-table tfoot").innerHTML = ""; return; }
   let prev = null;
   tb.innerHTML = rows.map(r => {
     const first = r.s !== prev; prev = r.s;
@@ -808,7 +830,7 @@ function renderJobs(md){
 function renderCrew(md){
   const rows = md.rows.filter(r => r.crew.some(c => c.k || c.u || c.fl));
   const tb = document.querySelector("#crew-table tbody");
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="7" class="muted">Belum ada data Job untuk tanggal ini.</td></tr>`; document.querySelector("#crew-table tfoot").innerHTML = ""; return; }
+  if (!rows.length) { tb.innerHTML = noDataRow(7, "Belum ada data Job untuk tanggal ini."); document.querySelector("#crew-table tfoot").innerHTML = ""; return; }
   tb.innerHTML = rows.map(r => `<tr><td class="site"><span class="site-dot" style="background:${siteColor(r.name)}"></span>${esc(r.name)}</td>
     <td class="num">${fmt(r.crew[0].k)}</td><td class="num">${fmt(r.crew[1].k)}</td>
     <td class="num">${fmt(r.crew[0].fl)}</td><td class="num">${fmt(r.crew[1].fl)}</td>
@@ -826,7 +848,7 @@ function renderNotes(md){
   notes.forEach(n => { const k = n.k || "Lainnya"; (cats[k] ||= { n: 0, h: 0 }); cats[k].n++; cats[k].h += durJam(n.m, n.e) || 0; });
   $("cat-sum").innerHTML = Object.entries(cats).sort((a, b) => b[1].n - a[1].n).map(([k, v]) =>
     `<span class="cat"><b>${esc(k)}</b> ${v.n}×${v.h ? ` · ${fmt1(v.h)} jam` : ""}</span>`).join("");
-  if (!notes.length) { $("notes").innerHTML = `<div class="muted">Tidak ada catatan untuk tanggal/shift ini.</div>`; return; }
+  if (!notes.length) { $("notes").innerHTML = noData("Tidak ada catatan kendala untuk tanggal/shift ini.", "sm"); return; }
   const bySite = {};
   notes.forEach(n => (bySite[n.s] ||= []).push(n));
   const order = Object.keys(bySite).sort((a, b) => { const ia = SITE_ORDER.indexOf(a), ib = SITE_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
@@ -847,6 +869,10 @@ function availCell(v, target){
   return `<div class="cell"><div class="bar" aria-hidden="true"><i style="width:${Math.min(v,100)}%;background:${STATUS_COLOR[s]}"></i><b style="left:calc(${target}% - 1px)"></b></div><span class="v num">${v.toFixed(1)}%</span></div>`;
 }
 function renderAvail(md){
+  if (!md.rows.some(s => s.pa != null || s.pop)) {
+    document.querySelector("#avail-table tbody").innerHTML = noDataRow(7, "Isi sheet Ketersediaan Alat untuk menampilkan PA, MA, dan UA.");
+    return;
+  }
   document.querySelector("#avail-table tbody").innerHTML = md.rows.map(s => {
     const st = s.pa == null ? "none" : [["pa","PA"],["ma","MA"],["ua","UA"]].map(([k,K]) => availStatus(s[k], TARGET[K])).reduce((a,b) => RANK[b] > RANK[a] ? b : a, "good");
     return `<tr>
@@ -863,7 +889,7 @@ function renderDown(md){
     const dur = d.m && d.e ? (new Date(d.e.replace(" ", "T")) - new Date(d.m.replace(" ", "T"))) / 36e5 : null;
     return `<li><span class="unit">${esc(d.u || "-")}</span><span class="desc" title="${esc(d.p)}">${esc(d.s)} · ${esc(d.p || "-")}</span>
       <span class="dur">${d.e ? pill("good", "Selesai " + esc(d.e.slice(11))) : pill("crit", "Breakdown")}${dur != null ? `<br><span class="num">${fmt1(dur)} jam</span>` : ""}</span></li>`;
-  }).join("") : `<li class="muted">Tidak ada unit breakdown tercatat.</li>`;
+  }).join("") : `<li class="nodata-li" style="display:block;border:0">${noData("Tidak ada unit breakdown tercatat.", "sm")}</li>`;
 }
 
 /* ================= render ================= */
