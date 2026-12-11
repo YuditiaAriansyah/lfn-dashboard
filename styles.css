@@ -205,6 +205,7 @@ body{
 .role-btn:hover{border-color:var(--slate);}
 .role-btn.primary{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600;}
 .role-btn:disabled{opacity:.45;cursor:not-allowed;}
+.role-btn.suggest{border-style:dashed;border-color:var(--gold);color:var(--gold);}
 .matrix-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);max-height:62vh;}
 .role-matrix{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;}
 .role-matrix th,.role-matrix td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:center;vertical-align:middle;}
