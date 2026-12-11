@@ -69,8 +69,8 @@ const REPORTS = [
     title: "Stok, Consignment & Pengeluaran",
     pages: "Stok gudang · Consignment · Pengeluaran",
     mode: "internal",
-    src: "scm/dashboard.html?v=20261211j",
-    openUrl: "scm/dashboard.html?v=20261211j"
+    src: "scm/dashboard.html?v=20261211k",
+    openUrl: "scm/dashboard.html?v=20261211k"
   },
   {
     id: "scm-data",
