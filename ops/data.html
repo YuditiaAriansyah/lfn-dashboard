@@ -251,7 +251,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { TabulatorFull as Tabulator } from "https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator_esm.min.mjs";
-import { parseWorkbook, saveParsed, SPEC } from "../ops-upload.js?v=20261211g";
+import { parseWorkbook, saveParsed, SPEC, canonSite } from "../ops-upload.js?v=20261211i";
 import { loadAccess, canSee, canEditOps } from "../access.js?v=20261211d";
 
 const app = initializeApp({
@@ -383,7 +383,8 @@ function colDefs(key){
   spec.forEach(([title, field, type]) => {
     const c = { title, field, headerTooltip: title, minWidth: 90 };
     if (field === "d") { c.field = "d"; }
-    if (type === "date") Object.assign(c, { editor: edit && "date", width: 125, sorter: "string", formatter: cell => { const v = cell.getValue(); if (!v) return ""; const [y,m,d] = v.split("-"); return `${d}-${["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"][+m-1]}-${y}`; } });
+    if (type === "date") Object.assign(c, { editor: edit && "date", width: 125, sorter: "string",
+      validator: [{ type: v => !!v && String(v).startsWith(String(YEAR)), parameters: {} }], formatter: cell => { const v = cell.getValue(); if (!v) return ""; const [y,m,d] = v.split("-"); return `${d}-${["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"][+m-1]}-${y}`; } });
     else if (field === "sh") Object.assign(c, { editor: edit && "list", editorParams: { values: SHIFTS }, width: 95, headerFilter: "list", headerFilterParams: { values: ["", ...SHIFTS], clearable: true } });
     else if (field === "s") Object.assign(c, { editor: edit && "list", editorParams: { values: SITES, autocomplete: true, freetext: true, allowEmpty: false }, minWidth: 140, headerFilter: "list", headerFilterParams: { values: ["", ...SITES], clearable: true } });
     else if (field === "f") Object.assign(c, { editor: edit && "list", editorParams: { values: FLEETS, autocomplete: true, freetext: true }, width: 110, headerFilter: "input" });
@@ -434,7 +435,9 @@ function showTable(key){
   $("grid").innerHTML = "";
   table = new Tabulator("#grid", opts);
   table.on("tableBuilt", applyFilters);
+  table.on("validationFailed", cell => { if (cell.getField() === "d") toast(`Tanggal wajib diisi dan harus di tahun ${YEAR}. Untuk tahun lain, ganti Tahun di kanan atas.`, "err"); });
   table.on("cellEdited", cell => {
+    if (cell.getField() === "s" && cell.getValue()) { const c = canonSite(cell.getValue(), SITES); if (c !== cell.getValue()) cell.getRow().update({ s: c }); }
     const r = cell.getRow().getData();
     const obj = FLAT[current].find(x => x._id === r._id); if (obj) Object.assign(obj, r);
     cell.getElement().classList.add("cell-dirty");
@@ -639,6 +642,7 @@ function fCollect(){
     const filled = SPEC[fKey].cols.some(([, f]) => !isHead(fKey, f) && f !== "s" && r[f] != null);
     // stok akhir kosong tapi ROM/barging diisi: pakai saran stok kemarin + ROM − barging
     if (fKey === "stok" && filled && r.st == null && line.querySelector('[data-f="st"]').dataset.est) r.st = Math.round(+line.querySelector('[data-f="st"]').dataset.est * 100) / 100;
+    if (fKey === "stok" && r.st != null && r.st < 0) ok = bad(line.querySelector('[data-f="st"]'), "Stok akhir negatif: cek ROM dan barging, atau isi stok akhir");
     if (!filled && (!r.s || fKey === "stok" || fKey === "stokcap")) return;   // baris kosong dilewati
     line.querySelectorAll("[data-f]").forEach(el => { if (el.required && !el.value) ok = bad(el, "Wajib diisi"); });
     if (!filled) ok = bad(line.querySelector("[data-f]:not([data-f=s])") || line.querySelector("[data-f]"), "Isi minimal satu nilai");
@@ -647,6 +651,11 @@ function fCollect(){
     rows.push(r);
   });
   if (!rows.length) { toast("Belum ada baris yang diisi.", "err"); return null; }
+  if (UPSERT[fKey]) {
+    const seen = new Set();
+    document.querySelectorAll("#f-lines .fline").forEach(line => { const el = line.querySelector('[data-f="s"]'); if (!el || !el.value) return;
+      const k = canonSite(el.value, SITES).toLowerCase(); if (seen.has(k)) ok = bad(el, "Site ini sudah ada di baris lain"); seen.add(k); });
+  }
   return ok ? rows : null;
 }
 async function fSubmit(){
@@ -659,6 +668,7 @@ async function fSubmit(){
       old.forEach(o => markDirty(key, o));
       FLAT[key] = FLAT[key].filter(x => !old.includes(x));
     }
+    if (r.s) r.s = canonSite(r.s, SITES);
     if (r.s && !SITES.includes(r.s)) SITES.push(r.s);
     if (r.f && !FLEETS.includes(r.f)) FLEETS.push(r.f);
     const row = { _id: ++uid, ...r };

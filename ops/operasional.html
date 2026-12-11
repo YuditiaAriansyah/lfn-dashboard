@@ -514,10 +514,17 @@ function showEmpty(title, text){
   $("content").hidden = true; $("empty").hidden = false;
   $("empty-title").textContent = title; $("empty-text").textContent = text || "";
 }
+// nama site diseragamkan dengan Master (huruf besar/kecil dan spasi diabaikan), supaya satu site tidak tampil dua kali
+const normSite = v => String(v ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+function canonDay(day){
+  const map = new Map(SITE_ORDER.map(s => [normSite(s), s]));
+  ["ritase","job","catatan","alat","breakdown","stok"].forEach(k => (day[k] || []).forEach(r => { if (r.s != null) r.s = map.get(normSite(r.s)) ?? String(r.s).trim(); }));
+  return day;
+}
 async function loadYear(y){
   if (loadedYears.has(y)) return;
   const q = query(collection(db, "opsDaily"), where(documentId(), ">=", `${y}-01-01`), where(documentId(), "<=", `${y}-12-31`));
-  (await getDocs(q)).forEach(d => { DAYS[d.id] = d.data(); });
+  (await getDocs(q)).forEach(d => { DAYS[d.id] = canonDay(d.data()); });
   loadedYears.add(y);
 }
 async function loadAll(){
@@ -935,8 +942,8 @@ function renderDown(md){
 /* ================= stockpile (gauge tangki) ================= */
 // Batas dalam ton per site: < kritis = Kritis (merah), < waspada = Waspada (kuning),
 // waspada s.d. hampir penuh = Aman (hijau), >= hampir penuh = Hampir penuh (kuning), >= kapasitas = Penuh (merah)
-const STOCK_LABEL = { kritis: "Kritis", waspada: "Waspada", aman: "Aman", hampir: "Hampir penuh", penuh: "Penuh", none: "No data" };
-const STOCK_TONE = { kritis: "crit", waspada: "warn", aman: "good", hampir: "warn", penuh: "crit", none: "none" };
+const STOCK_LABEL = { kritis: "Kritis", waspada: "Waspada", aman: "Aman", hampir: "Hampir penuh", penuh: "Penuh", nolim: "Tanpa batas", none: "No data" };
+const STOCK_TONE = { kritis: "crit", waspada: "warn", aman: "good", hampir: "warn", penuh: "crit", nolim: "none", none: "none" };
 const rb = v => fmt(v / 1000);
 function stockLevel(st, c){
   if (st == null || !c) return "none";
@@ -944,13 +951,13 @@ function stockLevel(st, c){
   if (c.hp > 0 && st >= c.hp) return "hampir";
   if (c.kr > 0 && st < c.kr) return "kritis";
   if (c.ws > 0 && st < c.ws) return "waspada";
-  return c.kr > 0 || c.ws > 0 || c.hp > 0 ? "aman" : "none";
+  return c.kr > 0 || c.ws > 0 || c.hp > 0 ? "aman" : "nolim";
 }
 // riwayat stok per site dalam bulan terpilih sampai tanggal terpilih
 function stockSeries(site, date){
   const ym = date.slice(0, 7);
   return Object.keys(DAYS).filter(d => d.startsWith(ym) && d <= date).sort()
-    .map(d => { const r = (DAYS[d].stok || []).find(x => x.s === site); return r ? { d, ...r } : null; }).filter(Boolean);
+    .map(d => { const r = (DAYS[d].stok || []).find(x => x.s === site && x.st != null); return r ? { d, ...r } : null; }).filter(Boolean);
 }
 function tankSvg(x){
   const W = 132, H = 214, tx = 14, tw = 44, top = 14, bot = 200, ih = bot - top;
@@ -996,7 +1003,9 @@ function trendSvg(x){
   return s + `</svg>`;
 }
 function renderStock(){
-  const capOf = Object.fromEntries(STOKCAP.filter(r => r.s).map(r => [r.s, r]));
+  // format lama (batas persen lo/hi) diubah ke batas ton
+  const capOf = Object.fromEntries(STOKCAP.filter(r => r.s).map(r => [r.s, r.kr == null && r.hp == null && r.cap > 0 && (r.lo != null || r.hi != null)
+    ? { ...r, kr: r.lo != null ? r.cap * r.lo / 100 : null, ws: r.lo != null ? r.cap * r.lo / 100 : null, hp: r.hi != null ? r.cap * r.hi / 100 : null } : r]));
   const withData = new Set(Object.values(DAYS).flatMap(d => (d.stok || []).map(r => r.s)));
   const sites = [...new Set([...Object.keys(capOf), ...withData])]
     .sort((a, b) => { const ia = SITE_ORDER.indexOf(a), ib = SITE_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
@@ -1084,7 +1093,7 @@ if (MOCK) {
   const { parseWorkbook } = await import("../ops-upload.js?mock=" + Date.now());
   const p = await parseWorkbook(await (await fetch(MOCK, { cache: "no-store" })).blob());
   META = { sites: p.sites, lastDate: p.dates.at(-1) }; SITE_ORDER = p.sites; PLAN = p.plan; BULANAN = p.bulanan; STOKCAP = p.stokcap || [];
-  Object.assign(DAYS, p.days); loadedYears.add(META.lastDate.slice(0, 4)); state.date = META.lastDate;
+  Object.values(p.days).forEach(canonDay); Object.assign(DAYS, p.days); loadedYears.add(META.lastDate.slice(0, 4)); state.date = META.lastDate;
   showData();
 } else onAuthStateChanged(auth, async user => {
   if (!user) { showEmpty("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor."); $("src-text").textContent = "Belum login"; return; }

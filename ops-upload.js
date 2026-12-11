@@ -31,8 +31,17 @@ function serialToDate(v){ return new Date(Math.round((v - 25569) * 86400000)); }
 function toDate(v){
   if (v == null || v === "") return null;
   if (typeof v === "number") { const d = serialToDate(v); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; }
-  const d = new Date(v); if (isNaN(d)) return undefined;
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  if (v instanceof Date) return isNaN(v) ? undefined : `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`;
+  const t = String(v).trim();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);                      // YYYY-MM-DD
+  if (m) return validYmd(+m[1], +m[2], +m[3]);
+  m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);               // DD/MM/YYYY (format Indonesia)
+  if (m) return validYmd(+m[3], +m[2], +m[1]);
+  return undefined;
+}
+function validYmd(y, mo, d){
+  const x = new Date(Date.UTC(y, mo - 1, d));
+  return x.getUTCFullYear() === y && x.getUTCMonth() === mo - 1 && x.getUTCDate() === d ? `${y}-${pad(mo)}-${pad(d)}` : undefined;
 }
 function toTime(v){
   if (v == null || v === "") return null;
@@ -42,11 +51,28 @@ function toTime(v){
 function toDateTime(v){
   if (v == null || v === "") return null;
   if (typeof v === "number") { const d = serialToDate(v); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; }
-  const d = new Date(v); if (isNaN(d)) return undefined;
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const m = String(v).trim().match(/^(.+?)[ T](\d{1,2})[.:](\d{2})/);
+  const dd = m ? toDate(m[1]) : undefined;
+  return dd ? `${dd} ${pad(+m[2])}:${m[3]}` : undefined;
 }
-function toNum(v){ if (v == null || v === "") return null; const n = typeof v === "number" ? v : Number(String(v).replace(/\./g,"").replace(",", ".")); return isNaN(n) ? undefined : n; }
+// angka teks: "1.234,5" (format Indonesia), "1234,5", "12.5", "1,234.5"
+function toNum(v){
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return v;
+  let t = String(v).trim().replace(/\s/g, "");
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, "");
+  else t = t.replace(",", ".");
+  const n = Number(t); return t === "" || isNaN(n) ? undefined : n;
+}
 const CONV = { date: toDate, time: toTime, datetime: toDateTime, num: toNum, text: v => (v == null || v === "") ? null : String(v).trim() };
+
+const normSite = v => String(v ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+export function canonSite(v, sites){
+  if (v == null) return v;
+  const t = String(v).trim().replace(/\s+/g, " ");
+  return (sites || []).find(x => normSite(x) === normSite(t)) ?? t;
+}
 
 let XLSX = null;
 export { SPEC, DAILY_KEYS };
@@ -87,6 +113,8 @@ export async function parseWorkbook(file){
       const excelRow = HEADER_ROW + 1 + i;
       if (bad) { warnings.push(`'${spec.sheet}' baris ${excelRow}: ${bad} - baris dilewati.`); return; }
       if (rec[spec.cols[0][1]] == null) { warnings.push(`'${spec.sheet}' baris ${excelRow}: ${keyCol} kosong - baris dilewati.`); return; }
+      // nama site diseragamkan dengan sheet Master tanpa membedakan huruf besar/kecil dan spasi ("SUNGAI DUA" -> "Sungai Dua")
+      if (rec.s) rec.s = canonSite(rec.s, sites);
       if (rec.s && sites.length && !sites.includes(rec.s)) warnings.push(`'${spec.sheet}' baris ${excelRow}: site '${rec.s}' tidak ada di Master.`);
       out[key].push(rec);
     });
@@ -96,8 +124,11 @@ export async function parseWorkbook(file){
   const days = {};
   DAILY_KEYS.forEach(k => (out[k] || []).forEach(r => {
     const { d, ...rest } = r;
-    (days[d] ||= { ritase: [], job: [], catatan: [], alat: [], breakdown: [], stok: [] })[k].push(rest);
+    ((days[d] ||= {})[k] ||= []).push(rest);
   }));
+  // isi kunci kosong hanya untuk sheet yang ada di file; sheet opsional yang tidak ada tidak menyentuh data lama
+  const present = DAILY_KEYS.filter(k => out[k]);
+  Object.values(days).forEach(day => present.forEach(k => day[k] ||= []));
   const dates = Object.keys(days).sort();
   const stokcap = out.stokcap || null;
   return { sites, fleets, days, dates, plan: out.plan || [], bulanan: out.bulanan || [], stokcap, counts: Object.fromEntries(Object.keys(SPEC).map(k => [k, (out[k] || []).length])), errors, warnings };
@@ -114,10 +145,15 @@ export async function saveParsed(db, parsed, userEmail, fileName){
   ops.push([doc(db, "opsMeta", "plan"), { rows: parsed.plan, ...stamp }]);
   ops.push([doc(db, "opsMeta", "bulanan"), { rows: parsed.bulanan, ...stamp }]);
   if (parsed.stokcap) ops.push([doc(db, "opsMeta", "stokcap"), { rows: parsed.stokcap, ...stamp }]);
-  ops.push([metaRef, { sites: parsed.sites, fleets: parsed.fleets || [], lastDate, fileName: fileName || null, ...stamp }]);
+  // 3: tanpa sheet Master, daftar site/fleet lama dipertahankan
+  const pm = prev.exists() ? prev.data() : {};
+  const sites = parsed.sites.length ? parsed.sites : (pm.sites || []);
+  const fleets = (parsed.fleets || []).length ? parsed.fleets : (pm.fleets || []);
+  ops.push([metaRef, { sites, fleets, lastDate, fileName: fileName || null, ...stamp }, true]);
   for (let i = 0; i < ops.length; i += 400) {
     const batch = writeBatch(db);
-    ops.slice(i, i + 400).forEach(([ref, data]) => batch.set(ref, data));
+    // hari: merge, supaya sheet opsional yang tidak ada di file (mis. Stockpile) tidak terhapus; sheet yang ada tetap diganti penuh
+    ops.slice(i, i + 400).forEach(([ref, data]) => batch.set(ref, data, ref.parent.id === "opsDaily" || ref === metaRef ? { merge: true } : undefined));
     await batch.commit();
   }
   return { written: parsed.dates.length, lastDate };
