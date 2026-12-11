@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SCM · Upload data — LFN</title>
+<link rel="icon" type="image/png" href="../assets/logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --page:#071527; --surface:#0F2440; --surface-2:#132B4C; --line:rgba(255,255,255,.08); --grid:#1E3658; --axis:#3A5273;
+    --ink:#EEF2F7; --ink-2:#9AA9C0; --ink-3:#6B7E99; --brand:#FC4700;
+    --good:#0aac23; --good-text:#53c556; --warning:#fbb315; --critical:#dc3c3d; --crit-text:#f06b6c;
+    --t-part:#338ced; --t-oil:#00a888; --t-tyre:#9887ef;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--page);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  body{min-height:100vh;padding:20px 24px 28px;}
+  button{font:inherit;}
+  [hidden]{display:none !important;}
+  .head{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+  .head img{width:30px;height:30px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);}
+  h1{font-family:'Sora',sans-serif;font-size:20px;font-weight:600;margin-top:2px;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px;}
+  .card h2{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;margin-bottom:6px;}
+  .muted{color:var(--ink-2);font-size:13px;line-height:1.6;}
+  .tpl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;}
+  .tpl div{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--ink-2);line-height:1.55;}
+  .tpl b{display:block;color:var(--ink);font-size:13px;margin-bottom:4px;}
+  .tpl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;}
+  .drop{border:1.5px dashed var(--axis);border-radius:12px;padding:30px 20px;text-align:center;cursor:pointer;transition:border-color .15s, background .15s;}
+  .drop:hover,.drop.over{border-color:var(--brand);background:rgba(252,71,0,.05);}
+  .drop:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+  .drop svg{width:34px;height:34px;fill:none;stroke:var(--ink-2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+  .drop b{display:block;font-family:'Sora',sans-serif;font-size:15px;margin-top:8px;}
+  .drop span{display:block;font-size:12.5px;color:var(--ink-3);margin-top:4px;}
+  .files{display:flex;flex-direction:column;gap:10px;margin-top:14px;}
+  .file{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+  .file .ic{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 11px 'IBM Plex Mono',monospace;}
+  .file .nm{font-weight:600;font-size:13.5px;word-break:break-all;}
+  .file .sm{font-size:12.5px;color:var(--ink-2);margin-top:3px;line-height:1.55;}
+  .file .warn{font-size:12px;color:var(--warning);margin-top:4px;}
+  .file .err{font-size:12px;color:var(--crit-text);margin-top:4px;}
+  .file .x{background:none;border:0;color:var(--ink-3);cursor:pointer;width:32px;height:32px;border-radius:6px;font-size:18px;}
+  .file .x:hover{background:rgba(255,255,255,.06);color:var(--ink);}
+  .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;}
+  .st svg{width:13px;height:13px;}
+  .st.good{color:var(--good-text);} .st.crit{color:var(--crit-text);} .st.warn{color:var(--warning);}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap;}
+  .btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--axis);background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+  th{font-weight:500;color:var(--ink-3);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:0 8px 8px 0;}
+  td{padding:9px 8px 9px 0;border-top:1px solid var(--line);}
+  .scroll{overflow-x:auto;}
+  .toast{position:fixed;right:20px;bottom:20px;background:#06101F;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(8px);transition:all .2s;z-index:20;max-width:420px;}
+  .toast.show{opacity:1;transform:none;} .toast.ok{border-color:rgba(10,172,35,.5);} .toast.bad{border-color:rgba(220,60,61,.6);}
+  .gate{max-width:620px;margin:60px auto;text-align:center;}
+  .gate h2{font-family:'Sora',sans-serif;font-size:18px;margin-bottom:8px;}
+  @media (max-width:760px){ body{padding:14px 12px;} .tpl{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<header class="head">
+  <img src="../assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" />
+  <div><div class="eyebrow">Supply chain · Upload</div><h1>Upload data SCM</h1></div>
+</header>
+
+<div class="card gate" id="gate" hidden><h2 id="gate-title"></h2><p class="muted" id="gate-text"></p></div>
+
+<main id="main" hidden>
+  <section class="card">
+    <h2>Pakai template Excel yang sudah ada</h2>
+    <p class="muted">Unggah file apa adanya, tanpa mengubah format. Jenis template, tanggal, dan site dibaca otomatis dari isi file. Beberapa file bisa diunggah sekaligus.</p>
+    <div class="tpl">
+      <div><b><i style="background:var(--t-part)"></i>Laporan Stock Harian</b>Sheet STOCK: item reorder (MIN, MAX, SOH), stok ban, dan oli. Tanggal di kepala laporan, site di kolom "SITE :". Satu file = satu site per tanggal; upload ulang menimpa snapshot yang sama.</div>
+      <div><b><i style="background:var(--t-oil)"></i>Consignment</b>13 sheet sparepart, oli, dan ban per vendor. Site dari "SITE PROYEK :". Data per bulan &amp; site: upload ulang menggantikan isi bulan itu, jadi selalu unggah file kumulatif bulan berjalan.</div>
+      <div><b><i style="background:var(--brand)"></i>Pengeluaran Item Stock</b>Daftar barang keluar gudang per tanggal (nama proyek, kategori, jumlah, total harga). Satu file = satu tanggal; upload ulang menimpa tanggal yang sama.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Pilih file Excel untuk diunggah">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <b>Tarik file ke sini atau klik untuk memilih</b>
+      <span>.xlsx · bisa beberapa file sekaligus</span>
+    </div>
+    <input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden />
+    <div class="files" id="files"></div>
+    <div class="bar" id="bar" hidden>
+      <span class="muted" id="sum"></span>
+      <span style="display:flex;gap:8px">
+        <button class="btn" id="b-clear">Kosongkan</button>
+        <button class="btn primary" id="b-save">Simpan ke dashboard</button>
+      </span>
+    </div>
+    <p class="muted" id="ro-note" hidden style="margin-top:12px">Anda bisa memeriksa isi file, tetapi tidak punya izin menyimpan data SCM. Hubungi admin.</p>
+  </section>
+
+  <section class="card">
+    <h2>Data yang sudah tersimpan</h2>
+    <p class="muted" id="hist-sub">Memuat…</p>
+    <div class="scroll"><table id="hist"></table></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { parseScmFile, saveScm } from "../scm-upload.js?v=20261211j";
+import { loadAccess, canSee, canEditScm } from "../access.js?v=20261211j";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
+  authDomain: "lfn-dashboard.firebaseapp.com",
+  projectId: "lfn-dashboard",
+  storageBucket: "lfn-dashboard.firebasestorage.app",
+  messagingSenderId: "292342633999",
+  appId: "1:292342633999:web:a2aee7ea9f4fe809d8f57a"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"];
+const tgl = d => { if (!d) return "—"; const [y, m, dd] = d.split("-").map(Number); return dd ? `${dd} ${BULAN[m-1]} ${y}` : `${BULAN[m-1]} ${y}`; };
+const rp = n => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
+const ICON = {
+  good:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+};
+const KIND = {
+  stock: { tag: "STK", color: "var(--t-part)", label: "Laporan Stock Harian" },
+  cons:  { tag: "CON", color: "var(--t-oil)", label: "Consignment" },
+  out:   { tag: "OUT", color: "var(--brand)", label: "Pengeluaran Item Stock" },
+};
+
+let CAN_EDIT = false, USER = null, parsed = [];
+function toast(msg, cls = ""){ const t = $("toast"); t.textContent = msg; t.className = "toast show " + cls; clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", 4500); }
+function gate(title, text){ $("main").hidden = true; $("gate").hidden = false; $("gate-title").textContent = title; $("gate-text").textContent = text; }
+
+function describe(p){
+  if (p.kind === "stock") return `${esc(p.site)} · ${tgl(p.date)} · ${p.reorder.length} item reorder, ${p.tyre.length} tipe ban, ${p.oil.length} item oli`;
+  if (p.kind === "cons") return `${esc(p.site)} · ${p.months.map(tgl).join(", ")} · ${p.rows.length} baris dari ${p.counts.sheets} sheet · ${rp(p.rows.reduce((a, r) => a + (r.tot || 0), 0))}`;
+  if (p.kind === "out") return `${tgl(p.date)} · ${p.rows.length} item keluar · ${rp(p.rows.reduce((a, r) => a + (r.tot || 0), 0))}`;
+  return "";
+}
+function renderFiles(){
+  $("files").innerHTML = parsed.map((p, i) => {
+    const k = KIND[p.kind] || { tag: "?", color: "var(--ink-3)", label: "Tidak dikenali" }, ok = !p.errors.length;
+    return `<div class="file"><span class="ic" style="background:color-mix(in srgb, ${k.color} 18%, transparent);color:${k.color}">${k.tag}</span>
+      <div><div class="nm">${esc(p.fileName)}</div>
+        <div class="sm">${ok ? `<span class="st good">${ICON.good}Siap disimpan</span> · ${k.label}<br>${describe(p)}` : `<span class="st crit">${ICON.crit}Tidak bisa disimpan</span>`}</div>
+        ${p.errors.map(e => `<div class="err">${esc(e)}</div>`).join("")}
+        ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
+      </div><button class="x" data-i="${i}" aria-label="Hapus ${esc(p.fileName)} dari daftar">×</button></div>`;
+  }).join("");
+  $("files").querySelectorAll(".x").forEach(b => b.onclick = () => { parsed.splice(+b.dataset.i, 1); renderFiles(); });
+  const good = parsed.filter(p => !p.errors.length).length;
+  $("bar").hidden = !parsed.length;
+  $("sum").textContent = parsed.length ? `${good} dari ${parsed.length} file siap disimpan` : "";
+  $("b-save").disabled = !CAN_EDIT || !good || MOCK;
+  $("ro-note").hidden = CAN_EDIT || !parsed.length;
+}
+async function addFiles(list){
+  for (const f of list) {
+    try { parsed.push(await parseScmFile(f)); }
+    catch (e) { console.error(e); parsed.push({ fileName: f.name, kind: null, errors: ["File tidak bisa dibaca sebagai Excel."], warnings: [] }); }
+  }
+  renderFiles();
+}
+const drop = $("drop"), input = $("file");
+drop.onclick = () => input.click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } };
+input.onchange = () => { addFiles([...input.files]); input.value = ""; };
+["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
+$("b-clear").onclick = () => { parsed = []; renderFiles(); };
+$("b-save").onclick = async () => {
+  const ok = parsed.filter(p => !p.errors.length); if (!ok.length || !CAN_EDIT) return;
+  $("b-save").disabled = true; $("b-save").textContent = "Menyimpan…";
+  try {
+    const r = await saveScm(db, ok, USER);
+    toast(`${r.written} data tersimpan. Dashboard SCM sudah memakai data terbaru.`, "ok");
+    parsed = parsed.filter(p => p.errors.length); renderFiles(); loadHist();
+  } catch (e) {
+    console.error(e); toast(e.code === "permission-denied" ? "Ditolak: akun Anda tidak punya izin menyimpan data SCM." : "Gagal menyimpan. Coba lagi.", "bad");
+  } finally { $("b-save").textContent = "Simpan ke dashboard"; renderFiles(); }
+};
+
+async function loadHist(){
+  if (MOCK) { $("hist-sub").textContent = "Mode uji lokal: riwayat tidak dimuat."; return; }
+  try {
+    const cols = [["scmStock", "Laporan Stock Harian"], ["scmCons", "Consignment"], ["scmOut", "Pengeluaran Item Stock"]];
+    const snaps = await Promise.all(cols.map(([c]) => getDocs(query(collection(db, c), orderBy("updatedAt", "desc"), limit(8)))));
+    const rows = snaps.flatMap((s, i) => s.docs.map(d => ({ jenis: cols[i][1], ...d.data() })))
+      .sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0)).slice(0, 15);
+    $("hist-sub").textContent = rows.length ? "15 upload terakhir" : "Belum ada data SCM tersimpan.";
+    $("hist").innerHTML = rows.length ? `<thead><tr><th>Jenis</th><th>Periode</th><th>Site</th><th>File</th><th>Oleh</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.jenis)}</td><td>${tgl(r.date || r.month)}</td><td>${esc(r.site || "—")}</td><td>${esc(r.fileName || "—")}</td><td>${esc((r.updatedBy || "").split("@")[0])}</td></tr>`).join("")}</tbody>` : "";
+  } catch (e) { console.error(e); $("hist-sub").textContent = "Riwayat tidak bisa dimuat."; }
+}
+
+if (MOCK) { CAN_EDIT = true; $("gate").hidden = true; $("main").hidden = false; renderFiles(); loadHist(); }
+else onAuthStateChanged(auth, async user => {
+  if (!user) return gate("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor.");
+  USER = (user.email || "").toLowerCase();
+  try {
+    const acc = await loadAccess(db, USER);
+    if (!canSee(acc, "scm-data")) return gate("Tidak ada akses", "Role Anda tidak memiliki akses ke menu SCM › Upload data. Hubungi admin.");
+    CAN_EDIT = canEditScm(acc);
+    $("gate").hidden = true; $("main").hidden = false; renderFiles(); loadHist();
+  } catch (e) { console.error(e); gate("Halaman tidak bisa dimuat", "Coba muat ulang halaman."); }
+});
+</script>
+</body>
+</html>

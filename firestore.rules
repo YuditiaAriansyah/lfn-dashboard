@@ -157,6 +157,50 @@ service cloud.firestore {
       allow write: if canEditOps() && id in ['plan', 'bulanan', 'master', 'stokcap'];
     }
 
+    // ---------------------------------------------------------
+    // Data SCM (template Excel stok harian, consignment, pengeluaran)
+    //   scmStock/{YYYY-MM-DD}_{site}, scmCons/{YYYY-MM}_{site},
+    //   scmOut/{YYYY-MM-DD}, scmMeta/master
+    // Dibaca role yang punya menu SCM atau Upload data SCM;
+    // ditulis admin atau role dengan izin editOps + menu Upload data SCM.
+    // Tidak ada hapus dari aplikasi; tiap tulisan mencatat penulisnya.
+    // ---------------------------------------------------------
+    function canViewScm() {
+      return isAdmin() ||
+             (isListedUser() && myRole().menus.hasAny(['scm', 'scm-data']));
+    }
+
+    function canEditScm() {
+      return isAdmin() ||
+             (isListedUser() && myRole().get('editOps', false) == true && myRole().menus.hasAny(['scm-data']));
+    }
+
+    function scmWrite() {
+      return canEditScm() &&
+             request.resource.data.updatedBy == userEmail() &&
+             request.resource.data.updatedAt == request.time;
+    }
+
+    match /scmStock/{id} {
+      allow read: if canViewScm();
+      allow create, update: if scmWrite() && id.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9-]{1,60}$");
+    }
+
+    match /scmCons/{id} {
+      allow read: if canViewScm();
+      allow create, update: if scmWrite() && id.matches("^[0-9]{4}-[0-9]{2}_[a-z0-9-]{1,60}$");
+    }
+
+    match /scmOut/{day} {
+      allow read: if canViewScm();
+      allow create, update: if scmWrite() && day.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+    }
+
+    match /scmMeta/{id} {
+      allow read: if canViewScm();
+      allow create, update: if scmWrite() && id == 'master';
+    }
+
     // Default deny everything else.
     match /{document=**} {
       allow read, write: if false;
