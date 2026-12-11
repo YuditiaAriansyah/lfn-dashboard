@@ -3,9 +3,9 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, doc, setDoc, updateDoc, deleteDoc, collection, getDocs, orderBy, query, serverTimestamp, writeBatch
+  getFirestore, doc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, orderBy, query, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { ADMIN_EMAIL, DEFAULT_ROLE, DEFAULT_ROLES, loadAccess, canSee } from "./access.js?v=20261211c";
+import { ADMIN_EMAILS, isAdminEmail, DEFAULT_ROLE, DEFAULT_ROLES, rolesOf, mergeRoles, loadAccess, canSee } from "./access.js?v=20261211d";
 
 // 1) GANTI object ini dengan Firebase config project Anda sendiri
 //    (Firebase Console -> Project settings -> General -> Your apps -> SDK setup)
@@ -51,8 +51,8 @@ const REPORTS = [
     title: "Hauling & Ketersediaan Alat",
     pages: "Data Excel",
     mode: "internal",
-    src: "ops/operasional.html?v=20261211c",
-    openUrl: "ops/operasional.html?v=20261211c"
+    src: "ops/operasional.html?v=20261211d",
+    openUrl: "ops/operasional.html?v=20261211d"
   },
   {
     id: "ops-data",
@@ -60,8 +60,8 @@ const REPORTS = [
     title: "Input & Data",
     pages: "Template · Upload · Grid",
     mode: "internal",
-    src: "ops/data.html?v=20261211c",
-    openUrl: "ops/data.html?v=20261211c"
+    src: "ops/data.html?v=20261211d",
+    openUrl: "ops/data.html?v=20261211d"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
@@ -152,13 +152,23 @@ const roleSaveBtn = document.getElementById("role-save");
 const roleResetBtn = document.getElementById("role-reset");
 const roleDirtyLabel = document.getElementById("role-dirty");
 
-let ADMIN_USERS = [];          // [{email, role}]
+let ADMIN_USERS = [];          // [{email, roles:[id], menus, editOps, legacy}]
 let ROLES = {};                // id -> {name, menus, editOps} (versi tersimpan)
 let ROLE_DRAFT = {};           // salinan yang sedang diedit
 const deletedRoles = new Set();
 
 const roleName = (id) => (ROLE_DRAFT[id] || ROLES[id] || DEFAULT_ROLES[id] || { name: id }).name;
-const usersOf = (id) => ADMIN_USERS.filter(u => (u.role || DEFAULT_ROLE) === id).length;
+const usersOf = (id) => ADMIN_USERS.filter(u => u.roles.includes(id)).length;
+const sameList = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
+
+// Field yang ditulis ke allowedUsers: daftar role + hasil gabungan aksesnya (dibaca aturan server).
+function userAccessFields(roleIds, roleMap = ROLES){
+  return { roles: roleIds, ...mergeRoles(roleIds, roleMap) };
+}
+function userNeedsSync(u, roleMap = ROLES){
+  const f = userAccessFields(u.roles, roleMap);
+  return u.legacy || !sameList(f.menus, u.menus) || f.editOps !== u.editOps;
+}
 
 async function ensureDefaultRoles(){
   const snap = await getDocs(collection(db, "roles"));
@@ -168,19 +178,40 @@ async function ensureDefaultRoles(){
   await b.commit();
 }
 
+async function fetchAdminData(){
+  const [rs, us] = await Promise.all([
+    getDocs(collection(db, "roles")),
+    getDocs(query(collection(db, "allowedUsers"), orderBy("email")))
+  ]);
+  ROLES = {};
+  rs.forEach(d => { const x = d.data(); ROLES[d.id] = { name: x.name || d.id, menus: Array.isArray(x.menus) ? x.menus : [], editOps: x.editOps === true }; });
+  ADMIN_USERS = [];
+  us.forEach(d => {
+    const x = d.data();
+    ADMIN_USERS.push({ email: x.email || d.id, roles: rolesOf(x).filter(Boolean), menus: x.menus || null, editOps: x.editOps === true,
+      legacy: !Array.isArray(x.roles) || "role" in x });
+  });
+}
+
+// Samakan akses tersimpan tiap user dengan role-nya (juga memindahkan data lama "role" ke "roles").
+async function syncUserAccess(){
+  const todo = ADMIN_USERS.filter(u => userNeedsSync(u));
+  for(let i = 0; i < todo.length; i += 400){
+    const b = writeBatch(db);
+    todo.slice(i, i + 400).forEach(u => b.update(doc(db, "allowedUsers", u.email), { ...userAccessFields(u.roles), role: deleteField() }));
+    await b.commit();
+  }
+  todo.forEach(u => Object.assign(u, userAccessFields(u.roles), { legacy: false }));
+  return todo.length;
+}
+
 async function loadAdminData(){
   clearAdminError();
   adminUserList.innerHTML = '<li class="admin-user-empty">Memuat...</li>';
   try{
     await ensureDefaultRoles();
-    const [rs, us] = await Promise.all([
-      getDocs(collection(db, "roles")),
-      getDocs(query(collection(db, "allowedUsers"), orderBy("email")))
-    ]);
-    ROLES = {};
-    rs.forEach(d => { const x = d.data(); ROLES[d.id] = { name: x.name || d.id, menus: Array.isArray(x.menus) ? x.menus : [], editOps: x.editOps === true }; });
-    ADMIN_USERS = [];
-    us.forEach(d => ADMIN_USERS.push({ email: d.data().email || d.id, role: d.data().role || DEFAULT_ROLE }));
+    await fetchAdminData();
+    await syncUserAccess();
     ROLE_DRAFT = JSON.parse(JSON.stringify(ROLES)); deletedRoles.clear();
     renderRoleOptions(); renderUsers(); renderMatrix();
   } catch(err){
@@ -200,22 +231,40 @@ function renderRoleOptions(){
   const f = adminRoleFilter.value;
   adminRoleFilter.innerHTML = '<option value="">Semua role</option>' + opts;
   adminRoleFilter.value = ROLES[f] ? f : "";
-  document.getElementById("cnt-users").textContent = ADMIN_USERS.length;
+  document.getElementById("cnt-users").textContent = ADMIN_USERS.length + ADMIN_EMAILS.length;
   document.getElementById("cnt-roles").textContent = Object.keys(ROLES).length;
+}
+
+async function saveUserRoles(u, roleIds, li){
+  clearAdminError();
+  li.classList.add("busy");
+  try{
+    const f = userAccessFields(roleIds);
+    await updateDoc(doc(db, "allowedUsers", u.email), { ...f, role: deleteField() });
+    Object.assign(u, f, { legacy: false });
+    renderUsers(); renderMatrix();
+    flash(adminUserList.querySelector(`[data-email="${CSS.escape(u.email)}"]`));
+  } catch(err){
+    console.error(err);
+    showAdminError("Gagal mengubah role " + u.email + ".");
+    li.classList.remove("busy");
+  }
 }
 
 function renderUsers(){
   const q = adminUserSearch.value.trim().toLowerCase(), rf = adminRoleFilter.value;
-  const rows = ADMIN_USERS.filter(u => (!q || u.email.includes(q)) && (!rf || u.role === rf));
+  const rows = ADMIN_USERS.filter(u => (!q || u.email.includes(q)) && (!rf || u.roles.includes(rf)));
   adminUserList.innerHTML = "";
   const head = document.createElement("li");
   head.className = "admin-user-row head";
-  head.innerHTML = `<span>Email</span><span>Role</span><span></span>`;
+  head.innerHTML = `<span>Email</span><span>Role (boleh lebih dari satu)</span><span></span>`;
   adminUserList.appendChild(head);
-  const me = document.createElement("li");
-  me.className = "admin-user-row";
-  me.innerHTML = `<span class="u-email">${esc(ADMIN_EMAIL)}</span><span class="role-pill admin">Admin · akses penuh</span><span></span>`;
-  if(!q && !rf) adminUserList.appendChild(me);
+  if(!rf) ADMIN_EMAILS.filter(a => !q || a.includes(q)).forEach(a => {
+    const me = document.createElement("li");
+    me.className = "admin-user-row";
+    me.innerHTML = `<span class="u-email">${esc(a)}</span><span class="role-pill admin">Admin · akses penuh</span><span></span>`;
+    adminUserList.appendChild(me);
+  });
   if(!rows.length){
     const li = document.createElement("li");
     li.className = "admin-user-empty";
@@ -226,25 +275,38 @@ function renderUsers(){
   rows.forEach(u => {
     const li = document.createElement("li");
     li.className = "admin-user-row";
+    li.dataset.email = u.email;
     const span = document.createElement("span");
     span.className = "u-email";
     span.textContent = u.email;
-    const sel = document.createElement("select");
-    sel.className = "admin-select";
-    sel.setAttribute("aria-label", "Role untuk " + u.email);
-    sel.innerHTML = roleIdsSorted().map(id => `<option value="${esc(id)}">${esc(ROLES[id].name)}</option>`).join("")
-      + (ROLES[u.role] ? "" : `<option value="${esc(u.role)}">${esc(u.role)} (tidak ada)</option>`);
-    sel.value = u.role;
-    sel.addEventListener("change", async () => {
-      sel.disabled = true; clearAdminError();
-      try{
-        await updateDoc(doc(db, "allowedUsers", u.email), { role: sel.value });
-        u.role = sel.value; renderMatrix(); flash(li);
-      } catch(err){
-        console.error(err); sel.value = u.role;
-        showAdminError("Gagal mengubah role " + u.email + ".");
-      } finally { sel.disabled = false; }
+
+    const chips = document.createElement("div");
+    chips.className = "role-chips";
+    u.roles.forEach(id => {
+      const c = document.createElement("span");
+      c.className = "role-chip" + (ROLES[id] ? "" : " missing");
+      c.textContent = ROLES[id] ? ROLES[id].name : id + " (tidak ada)";
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "role-chip-x";
+      x.innerHTML = "&times;";
+      x.setAttribute("aria-label", "Lepas role " + c.textContent + " dari " + u.email);
+      x.disabled = u.roles.length === 1;
+      x.title = x.disabled ? "Minimal satu role" : "Lepas role";
+      x.addEventListener("click", () => saveUserRoles(u, u.roles.filter(r => r !== id), li));
+      c.appendChild(x);
+      chips.appendChild(c);
     });
+    const free = roleIdsSorted().filter(id => !u.roles.includes(id));
+    if(free.length){
+      const add = document.createElement("select");
+      add.className = "role-chip-add";
+      add.setAttribute("aria-label", "Tambah role untuk " + u.email);
+      add.innerHTML = `<option value="">+ Role</option>` + free.map(id => `<option value="${esc(id)}">${esc(ROLES[id].name)}</option>`).join("");
+      add.addEventListener("change", () => { if(add.value) saveUserRoles(u, [...u.roles, add.value], li); });
+      chips.appendChild(add);
+    }
+
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "admin-del-btn";
@@ -262,11 +324,11 @@ function renderUsers(){
         delBtn.disabled = false;
       }
     });
-    li.append(span, sel, delBtn);
+    li.append(span, chips, delBtn);
     adminUserList.appendChild(li);
   });
 }
-function flash(el){ el.classList.add("saved"); setTimeout(() => el.classList.remove("saved"), 1200); }
+function flash(el){ if(!el) return; el.classList.add("saved"); setTimeout(() => el.classList.remove("saved"), 1200); }
 adminUserSearch.addEventListener("input", renderUsers);
 adminRoleFilter.addEventListener("change", renderUsers);
 
@@ -278,16 +340,21 @@ adminAddForm.addEventListener("submit", async (e) => {
     showAdminError("Email harus menggunakan domain @" + ALLOWED_DOMAIN);
     return;
   }
-  if(email === ADMIN_EMAIL || ADMIN_USERS.some(u => u.email === email)){
+  if(isAdminEmail(email)){
+    showAdminError(email + " adalah admin dan sudah punya akses penuh.");
+    return;
+  }
+  if(ADMIN_USERS.some(u => u.email === email)){
     showAdminError(email + " sudah terdaftar. Ubah role-nya di daftar.");
     return;
   }
   adminAddBtn.disabled = true;
   try{
-    const role = adminAddRole.value || DEFAULT_ROLE;
-    await setDoc(doc(db, "allowedUsers", email), { email, role, addedBy: currentUserEmail, addedAt: serverTimestamp() });
+    const roles = [adminAddRole.value || DEFAULT_ROLE];
+    const f = userAccessFields(roles);
+    await setDoc(doc(db, "allowedUsers", email), { email, ...f, addedBy: currentUserEmail, addedAt: serverTimestamp() });
     adminAddInput.value = "";
-    ADMIN_USERS.push({ email, role });
+    ADMIN_USERS.push({ email, ...f, legacy: false });
     ADMIN_USERS.sort((a, b) => a.email.localeCompare(b.email));
     renderRoleOptions(); renderUsers(); renderMatrix();
   } catch(err){
@@ -366,7 +433,11 @@ roleSaveBtn.addEventListener("click", async () => {
       b.set(doc(db, "roles", id), { name: r.name.trim(), menus: r.menus, editOps: r.editOps, updatedBy: currentUserEmail, updatedAt: serverTimestamp() });
     });
     deletedRoles.forEach(id => b.delete(doc(db, "roles", id)));
+    const draftMap = Object.fromEntries(Object.entries(ROLE_DRAFT).map(([id, r]) => [id, { ...r, name: r.name.trim() }]));
+    const affected = ADMIN_USERS.filter(u => userNeedsSync(u, draftMap));
+    affected.forEach(u => b.update(doc(db, "allowedUsers", u.email), { ...userAccessFields(u.roles, draftMap), role: deleteField() }));
     await b.commit();
+    affected.forEach(u => Object.assign(u, userAccessFields(u.roles, draftMap), { legacy: false }));
     Object.values(ROLE_DRAFT).forEach(r => r.name = r.name.trim());
     ROLES = JSON.parse(JSON.stringify(ROLE_DRAFT)); deletedRoles.clear();
     renderRoleOptions(); renderUsers(); renderMatrix();
@@ -417,7 +488,8 @@ onAuthStateChanged(auth, async (user) => {
   }
   currentUserEmail = email;
   if(acc.isAdmin){
-    try{ await ensureDefaultRoles(); } catch(err){ console.warn("role bawaan belum dibuat", err); }
+    try{ await ensureDefaultRoles(); await fetchAdminData(); await syncUserAccess(); }
+    catch(err){ console.warn("role bawaan / sinkron akses gagal", err); }
   }
 
   ACCESS = acc;

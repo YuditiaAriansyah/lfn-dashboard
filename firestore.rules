@@ -10,13 +10,15 @@ rules_version = '2';
 //   - email: string (required, immutable) - must equal the document ID
 //   - addedBy: string (required, immutable) - admin email who added this entry
 //   - addedAt: timestamp (required, immutable) - server time of creation
-//   - role: string (optional) - id dokumen di koleksi roles; kosong = "viewer"
+//   - roles: list (optional) - id role user (boleh lebih dari satu)
+//   - menus: list, editOps: bool (optional) - gabungan akses semua role, ditulis admin
+//   - role: string (format lama, optional) - satu id role; kosong = "viewer"
 //
 // Collection: roles
 // Document ID: slug role, e.g. "finance"
 // Fields: name (string), menus (list id menu), editOps (bool), updatedBy, updatedAt
 //
-// Only the single hardcoded admin (ADMIN_EMAIL) may create, delete or list
+// Only the hardcoded admins (isAdmin) may create, delete or list
 // this collection. Any signed-in user may read (get) only their OWN entry,
 // to check whether they are allowed into the dashboard.
 //
@@ -37,7 +39,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && userEmail() == "yuditia.ariansyah@lfn-id.com";
+      // Samakan dengan ADMIN_EMAILS di access.js
+      return isAuthenticated() &&
+             userEmail() in ["yuditia.ariansyah@lfn-id.com", "muhammad.sandy@lfn-id.com"];
     }
 
     function isLfnEmail() {
@@ -48,9 +52,16 @@ service cloud.firestore {
       return id is string && id.matches("^[a-z0-9-]{1,40}$");
     }
 
+    function isValidAccessFields(data) {
+      return (!('role' in data) || isValidRoleId(data.role)) &&
+             (!('roles' in data) || (data.roles is list && data.roles.size() > 0 && data.roles.size() <= 20)) &&
+             (!('menus' in data) || (data.menus is list && data.menus.size() <= 50)) &&
+             (!('editOps' in data) || data.editOps is bool);
+    }
+
     function isValidAllowedUser(data, docId) {
-      return data.keys().hasOnly(['email', 'addedBy', 'addedAt', 'role']) &&
-             (!('role' in data) || isValidRoleId(data.role)) &&
+      return data.keys().hasOnly(['email', 'addedBy', 'addedAt', 'role', 'roles', 'menus', 'editOps']) &&
+             isValidAccessFields(data) &&
              data.keys().hasAll(['email', 'addedBy', 'addedAt']) &&
              data.email is string &&
              data.email == docId &&
@@ -74,10 +85,10 @@ service cloud.firestore {
       // Only the admin may add or remove allowed users.
       // No update is permitted — entries are create/delete only.
       allow create: if isAdmin() && isValidAllowedUser(request.resource.data, email);
-      // Admin hanya boleh mengubah role user.
+      // Admin hanya boleh mengubah role & akses gabungan user.
       allow update: if isAdmin() &&
-                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']) &&
-                       isValidRoleId(request.resource.data.role);
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'roles', 'menus', 'editOps']) &&
+                       isValidAccessFields(request.resource.data);
       allow delete: if isAdmin();
     }
 
@@ -107,10 +118,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Data role milik user yang sedang login (user tanpa role = "viewer").
+    // Akses user yang sedang login: gabungan tersimpan (menus/editOps) di dokumen user;
+    // data format lama memakai satu role (tanpa role = "viewer").
     function myRole() {
       let u = get(/databases/$(database)/documents/allowedUsers/$(userEmail())).data;
-      return get(/databases/$(database)/documents/roles/$(u.get('role', 'viewer'))).data;
+      return ('menus' in u) ? u
+           : get(/databases/$(database)/documents/roles/$(u.get('role', 'viewer'))).data;
     }
 
     function canViewOps() {
@@ -120,7 +133,7 @@ service cloud.firestore {
 
     function canEditOps() {
       return isAdmin() ||
-             (isListedUser() && myRole().editOps == true && myRole().menus.hasAny(['ops-data']));
+             (isListedUser() && myRole().get('editOps', false) == true && myRole().menus.hasAny(['ops-data']));
     }
 
     // ---------------------------------------------------------

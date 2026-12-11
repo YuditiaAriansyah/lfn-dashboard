@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=20261211c" />
+<link rel="stylesheet" href="styles.css?v=20261211d" />
 </head>
 <body>
 
@@ -141,7 +141,7 @@
   <div class="admin-wrap">
     <div class="admin-card admin-wide">
       <h2>Kelola user &amp; hak akses</h2>
-      <p class="sub">Hanya email yang terdaftar di sini yang bisa masuk. Setiap user mendapat satu role, dan role menentukan menu yang bisa dibuka. Admin (Anda) selalu punya akses penuh.</p>
+      <p class="sub">Hanya email yang terdaftar di sini yang bisa masuk. Satu user bisa punya beberapa role; menu yang terbuka adalah gabungan dari semua role-nya. Admin selalu punya akses penuh.</p>
 
       <div class="admin-tabs" role="tablist">
         <button type="button" class="admin-tab on" data-pane="pane-users" role="tab" aria-selected="true">User <span class="n" id="cnt-users">0</span></button>
@@ -152,7 +152,7 @@
       <section id="pane-users" class="admin-pane">
         <form id="admin-add-form" class="admin-add-form">
           <input id="admin-add-input" type="email" placeholder="nama@lfn-id.com" required aria-label="Email user baru" />
-          <select id="admin-add-role" class="admin-select" aria-label="Role user baru"></select>
+          <select id="admin-add-role" class="admin-select" aria-label="Role awal user baru" title="Role awal; role lain bisa ditambah di daftar"></select>
           <button type="submit" id="admin-add-btn">Tambah</button>
         </form>
         <div class="admin-filter">
@@ -178,6 +178,6 @@
   </div>
 </div>
 
-<script type="module" src="app.js?v=20261211c"></script>
+<script type="module" src="app.js?v=20261211d"></script>
 </body>
 </html>
