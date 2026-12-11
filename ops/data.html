@@ -139,7 +139,7 @@
     <h2>Template Excel</h2>
     <p class="sub">Isi data harian di template, lalu unggah. Atau unduh data yang sudah ada dalam format template untuk diedit di Excel.</p>
     <div class="btns">
-      <a class="btn primary" href="../assets/template-input-operasional.xlsx?v=20261211c" download="Template Input Operasional LFN.xlsx">
+      <a class="btn primary" href="../assets/template-input-operasional.xlsx?v=20261211f" download="Template Input Operasional LFN.xlsx">
         <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Template kosong</a>
       <button class="btn" id="dl-data" type="button"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Data tahun ini (format template)</button>
     </div>
@@ -193,7 +193,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { TabulatorFull as Tabulator } from "https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator_esm.min.mjs";
-import { parseWorkbook, saveParsed, SPEC } from "../ops-upload.js?v=20261211c";
+import { parseWorkbook, saveParsed, SPEC } from "../ops-upload.js?v=20261211f";
 import { loadAccess, canSee, canEditOps } from "../access.js?v=20261211d";
 
 const app = initializeApp({
@@ -221,6 +221,8 @@ const TABLES = [
   { key:"breakdown", label:"Breakdown", daily:true },
   { key:"plan", label:"Plan", daily:false },
   { key:"bulanan", label:"Bulanan", daily:false },
+  { key:"stok", label:"Stockpile", daily:true },
+  { key:"stokcap", label:"Kapasitas Stockpile", daily:false },
 ];
 // kolom hitung per tabel (hanya tampilan)
 const CALC = {
@@ -231,6 +233,7 @@ const CALC = {
     { title:"MA", f: r => { const t = (+r.w||0)+(+r.rr||0); return t ? (+r.w||0)/t*100 : null; }, dec:1, pct:true },
     { title:"UA", f: r => { const t = (+r.w||0)+(+r.st||0); return t ? (+r.w||0)/t*100 : null; }, dec:1, pct:true },
   ],
+  stok: [{ title:"% kapasitas", f: r => { const c = FLAT.stokcap.find(x => x.s === r.s); return c && c.cap > 0 && r.st != null ? r.st / c.cap * 100 : null; }, dec:1, pct:true }],
   breakdown: [{ title:"Durasi jam", f: r => r.m && r.e ? (new Date(r.e.replace(" ","T")) - new Date(r.m.replace(" ","T"))) / 36e5 : null, dec:1 }],
 };
 
@@ -280,11 +283,12 @@ async function loadYear(y){
 }
 async function loadMeta(){
   if (MOCK) return;
-  const [m, p, b] = await Promise.all(["master","plan","bulanan"].map(id => getDoc(doc(db, "opsMeta", id))));
+  const [m, p, b, sc] = await Promise.all(["master","plan","bulanan","stokcap"].map(id => getDoc(doc(db, "opsMeta", id))));
   META = m.exists() ? m.data() : {};
   SITES = META.sites || []; FLEETS = META.fleets || [];
   FLAT.plan = (p.exists() ? p.data().rows || [] : []).map(r => ({ _id: ++uid, ...r }));
   FLAT.bulanan = (b.exists() ? b.data().rows || [] : []).map(r => ({ _id: ++uid, ...r }));
+  FLAT.stokcap = (sc.exists() ? sc.data().rows || [] : []).map(r => ({ _id: ++uid, ...r }));
 }
 function fillYears(){
   const now = new Date().getFullYear(), last = META.lastDate ? +META.lastDate.slice(0,4) : now;
@@ -327,7 +331,7 @@ function colDefs(key){
     else if (key === "catatan" && field === "k") Object.assign(c, { editor: edit && "list", editorParams: { values: KATEGORI, autocomplete: true, freetext: true }, minWidth: 140, headerFilter: "list", headerFilterParams: { values: ["", ...KATEGORI], clearable: true } });
     else if (type === "num") Object.assign(c, { editor: edit && "number", hozAlign: "right", width: 110, sorter: "number",
       formatter: cell => fmtN(cell.getValue(), Number.isInteger(+cell.getValue()) ? 0 : 1),
-      bottomCalc: ["y","m"].includes(field) ? undefined : "sum", bottomCalcFormatter: cell => fmtN(cell.getValue()),
+      bottomCalc: ["y","m","st","lo","hi"].includes(field) ? undefined : "sum", bottomCalcFormatter: cell => fmtN(cell.getValue()),
       mutatorEdit: v => v === "" || v == null ? null : Number(v) });
     else if (type === "time") Object.assign(c, { editor: edit && "input", width: 95, hozAlign: "center", validator: ["regex:^([01]\\d|2[0-3]):[0-5]\\d$"], editorParams: { elementAttributes: { placeholder: "HH:MM" } }, mutatorEdit: v => v || null });
     else if (type === "datetime") Object.assign(c, { editor: edit && "input", width: 150, validator: ["regex:^\\d{4}-\\d{2}-\\d{2} ([01]\\d|2[0-3]):[0-5]\\d$"], editorParams: { elementAttributes: { placeholder: "YYYY-MM-DD HH:MM" } }, mutatorEdit: v => v || null });
@@ -348,9 +352,9 @@ function applyFilters(){
   table.setFilter(r => {
     if (daily && from && r.d < from) return false;
     if (daily && to && r.d > to) return false;
-    if (!daily && (from || to)) { const ym = `${r.y}-${String(r.m).padStart(2,"0")}`; if (from && ym < from.slice(0,7)) return false; if (to && ym > to.slice(0,7)) return false; }
+    if (!daily && "y" in r && (from || to)) { const ym = `${r.y}-${String(r.m).padStart(2,"0")}`; if (from && ym < from.slice(0,7)) return false; if (to && ym > to.slice(0,7)) return false; }
     if (site && r.s !== site) return false;
-    if (sh && daily && r.sh !== sh) return false;
+    if (sh && daily && "sh" in r && r.sh !== sh) return false;
     if (q && !Object.entries(r).some(([k, v]) => !k.startsWith("_") && v != null && String(v).toLowerCase().includes(q))) return false;
     return true;
   });
@@ -363,7 +367,7 @@ function showTable(key){
     data, index: "_id", layout: "fitColumns", height: "560px", reactiveData: false,
     pagination: true, paginationSize: 50, paginationSizeSelector: [25, 50, 100, 250], paginationCounter: "rows",
     movableColumns: true, columns: colDefs(key), placeholder: `<div style="padding:40px 16px;text-align:center;color:#6B7E99"><div style="font:600 14px Sora,sans-serif;color:#9AA9C0">No data</div><div style="font-size:12px;margin-top:4px">Belum ada data untuk tab/filter ini.</div></div>`,
-    initialSort: daily ? [{ column: "d", dir: "desc" }] : [{ column: "m", dir: "desc" }, { column: "y", dir: "desc" }],
+    initialSort: daily ? [{ column: "d", dir: "desc" }] : SPEC[key].cols.some(c => c[1] === "m") ? [{ column: "m", dir: "desc" }, { column: "y", dir: "desc" }] : [],
     selectableRows: IS_ADMIN ? true : false, selectableRowsRangeMode: "click",
     locale: true, langs: { default: { pagination: { page_size: "Baris", first: "«", last: "»", prev: "‹", next: "›", counter: { showing: "Menampilkan", of: "dari", rows: "baris", pages: "halaman" } } } },
   };
@@ -395,8 +399,12 @@ $("b-add").addEventListener("click", () => {
   const daily = TABLES.find(t => t.key === current).daily;
   const today = new Date(); const iso = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
   const lastD = $("f-to").value || META.lastDate || iso;
-  const r = daily ? { _id: ++uid, d: lastD.startsWith(String(YEAR)) ? lastD : `${YEAR}-01-01`, sh: $("f-shift").value || "Siang", s: $("f-site").value || SITES[0] || null }
-                  : { _id: ++uid, y: +YEAR, m: +(lastD.slice(5,7)) || 1, s: $("f-site").value || SITES[0] || null };
+  const fields = SPEC[current].cols.map(c => c[1]);
+  const r = daily ? { _id: ++uid, d: lastD.startsWith(String(YEAR)) ? lastD : `${YEAR}-01-01`, s: $("f-site").value || SITES[0] || null }
+                  : { _id: ++uid, s: $("f-site").value || SITES[0] || null };
+  if (fields.includes("sh")) r.sh = $("f-shift").value || "Siang";
+  if (fields.includes("y")) { r.y = +YEAR; r.m = +(lastD.slice(5,7)) || 1; }
+  if (current === "stokcap") { r.lo = 50; r.hi = 80; }
   SPEC[current].cols.forEach(([, f]) => { if (!(f in r)) r[f] = null; });
   FLAT[current].unshift(r);
   table.addRow(r, true).then(row => { row.getElement().classList.add("cell-dirty"); table.scrollToRow(row, "top"); });
@@ -460,7 +468,7 @@ $("dl-data").addEventListener("click", () => {
   for (let i = 0; i < Math.max(SITES.length, FLEETS.length); i++) master.push([SITES[i] || null, null, FLEETS[i] || null]);
   XL.utils.book_append_sheet(wb, XL.utils.aoa_to_sheet(master), "Master");
   Object.entries(SPEC).forEach(([key, spec]) => {
-    const rows = FLAT[key].slice().sort((a, b) => String(a.d || a.y + "-" + a.m).localeCompare(String(b.d || b.y + "-" + b.m)));
+    const rows = FLAT[key].slice().sort((a, b) => String(a.d || (a.y ? a.y + "-" + a.m : a.s)).localeCompare(String(b.d || (b.y ? b.y + "-" + b.m : b.s))));
     const aoa = [[spec.sheet + " - LFN " + YEAR], ["Diunduh dari dashboard " + new Date().toLocaleString("id-ID")], [], spec.cols.map(c => c[0])];
     rows.forEach(r => aoa.push(spec.cols.map(([, f, type]) => type === "date" ? toDate(r[f]) : (r[f] ?? null))));
     const ws = XL.utils.aoa_to_sheet(aoa, { cellDates: true, dateNF: "dd-mmm-yyyy" });
@@ -523,9 +531,9 @@ async function start(){
   await loadYear(META.lastDate ? +META.lastDate.slice(0,4) : new Date().getFullYear());
 }
 if (MOCK) {
-  const p = await parseWorkbook(await (await fetch(MOCK)).blob());
+  const p = await parseWorkbook(await (await fetch(MOCK, { cache: "no-store" })).blob());
   META = { lastDate: p.dates.at(-1), updatedBy: "mode uji lokal" }; SITES = p.sites; FLEETS = p.fleets;
-  FLAT.plan = p.plan.map(r => ({ _id: ++uid, ...r })); FLAT.bulanan = p.bulanan.map(r => ({ _id: ++uid, ...r }));
+  FLAT.plan = p.plan.map(r => ({ _id: ++uid, ...r })); FLAT.bulanan = p.bulanan.map(r => ({ _id: ++uid, ...r })); FLAT.stokcap = (p.stokcap || []).map(r => ({ _id: ++uid, ...r }));
   MOCK_DAYS = p.days; IS_ADMIN = true; USER = "mock";
   await start();
 } else {

@@ -138,7 +138,7 @@ service cloud.firestore {
 
     // ---------------------------------------------------------
     // Data operasional (Excel / grid)
-    //   opsDaily/{YYYY-MM-DD} dan opsMeta/{plan|bulanan|master}
+    //   opsDaily/{YYYY-MM-DD} dan opsMeta/{plan|bulanan|master|stokcap}
     // Dibaca role yang punya menu Operasional atau Input & Data;
     // ditulis admin atau role dengan izin editOps.
     // ---------------------------------------------------------
@@ -149,7 +149,7 @@ service cloud.firestore {
 
     match /opsMeta/{id} {
       allow read: if canViewOps();
-      allow write: if canEditOps() && id in ['plan', 'bulanan', 'master'];
+      allow write: if canEditOps() && id in ['plan', 'bulanan', 'master', 'stokcap'];
     }
 
     // Default deny everything else.
