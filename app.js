@@ -51,8 +51,8 @@ const REPORTS = [
     title: "Hauling & Ketersediaan Alat",
     pages: "Data Excel",
     mode: "internal",
-    src: "ops/operasional.html?v=20261211f",
-    openUrl: "ops/operasional.html?v=20261211f"
+    src: "ops/operasional.html?v=20261211g",
+    openUrl: "ops/operasional.html?v=20261211g"
   },
   {
     id: "ops-data",
@@ -60,8 +60,8 @@ const REPORTS = [
     title: "Input & Data",
     pages: "Template · Upload · Grid",
     mode: "internal",
-    src: "ops/data.html?v=20261211f",
-    openUrl: "ops/data.html?v=20261211f"
+    src: "ops/data.html?v=20261211g",
+    openUrl: "ops/data.html?v=20261211g"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";

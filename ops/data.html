@@ -139,7 +139,7 @@
     <h2>Template Excel</h2>
     <p class="sub">Isi data harian di template, lalu unggah. Atau unduh data yang sudah ada dalam format template untuk diedit di Excel.</p>
     <div class="btns">
-      <a class="btn primary" href="../assets/template-input-operasional.xlsx?v=20261211f" download="Template Input Operasional LFN.xlsx">
+      <a class="btn primary" href="../assets/template-input-operasional.xlsx?v=20261211g" download="Template Input Operasional LFN.xlsx">
         <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Template kosong</a>
       <button class="btn" id="dl-data" type="button"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Data tahun ini (format template)</button>
     </div>
@@ -193,7 +193,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { TabulatorFull as Tabulator } from "https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator_esm.min.mjs";
-import { parseWorkbook, saveParsed, SPEC } from "../ops-upload.js?v=20261211f";
+import { parseWorkbook, saveParsed, SPEC } from "../ops-upload.js?v=20261211g";
 import { loadAccess, canSee, canEditOps } from "../access.js?v=20261211d";
 
 const app = initializeApp({
@@ -331,7 +331,7 @@ function colDefs(key){
     else if (key === "catatan" && field === "k") Object.assign(c, { editor: edit && "list", editorParams: { values: KATEGORI, autocomplete: true, freetext: true }, minWidth: 140, headerFilter: "list", headerFilterParams: { values: ["", ...KATEGORI], clearable: true } });
     else if (type === "num") Object.assign(c, { editor: edit && "number", hozAlign: "right", width: 110, sorter: "number",
       formatter: cell => fmtN(cell.getValue(), Number.isInteger(+cell.getValue()) ? 0 : 1),
-      bottomCalc: ["y","m","st","lo","hi"].includes(field) ? undefined : "sum", bottomCalcFormatter: cell => fmtN(cell.getValue()),
+      bottomCalc: ["y","m","st","cap","kr","ws","hp"].includes(field) ? undefined : "sum", bottomCalcFormatter: cell => fmtN(cell.getValue()),
       mutatorEdit: v => v === "" || v == null ? null : Number(v) });
     else if (type === "time") Object.assign(c, { editor: edit && "input", width: 95, hozAlign: "center", validator: ["regex:^([01]\\d|2[0-3]):[0-5]\\d$"], editorParams: { elementAttributes: { placeholder: "HH:MM" } }, mutatorEdit: v => v || null });
     else if (type === "datetime") Object.assign(c, { editor: edit && "input", width: 150, validator: ["regex:^\\d{4}-\\d{2}-\\d{2} ([01]\\d|2[0-3]):[0-5]\\d$"], editorParams: { elementAttributes: { placeholder: "YYYY-MM-DD HH:MM" } }, mutatorEdit: v => v || null });
@@ -404,7 +404,7 @@ $("b-add").addEventListener("click", () => {
                   : { _id: ++uid, s: $("f-site").value || SITES[0] || null };
   if (fields.includes("sh")) r.sh = $("f-shift").value || "Siang";
   if (fields.includes("y")) { r.y = +YEAR; r.m = +(lastD.slice(5,7)) || 1; }
-  if (current === "stokcap") { r.lo = 50; r.hi = 80; }
+  if (current === "stokcap") { r.cap = null; r.kr = null; r.ws = null; r.hp = null; }
   SPEC[current].cols.forEach(([, f]) => { if (!(f in r)) r[f] = null; });
   FLAT[current].unshift(r);
   table.addRow(r, true).then(row => { row.getElement().classList.add("cell-dirty"); table.scrollToRow(row, "top"); });
