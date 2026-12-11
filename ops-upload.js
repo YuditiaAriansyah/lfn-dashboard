@@ -67,6 +67,13 @@ function toNum(v){
 }
 const CONV = { date: toDate, time: toTime, datetime: toDateTime, num: toNum, text: v => (v == null || v === "") ? null : String(v).trim() };
 
+const normSite = v => String(v ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+export function canonSite(v, sites){
+  if (v == null) return v;
+  const t = String(v).trim().replace(/\s+/g, " ");
+  return (sites || []).find(x => normSite(x) === normSite(t)) ?? t;
+}
+
 let XLSX = null;
 export { SPEC, DAILY_KEYS };
 export async function parseWorkbook(file){
@@ -106,6 +113,8 @@ export async function parseWorkbook(file){
       const excelRow = HEADER_ROW + 1 + i;
       if (bad) { warnings.push(`'${spec.sheet}' baris ${excelRow}: ${bad} - baris dilewati.`); return; }
       if (rec[spec.cols[0][1]] == null) { warnings.push(`'${spec.sheet}' baris ${excelRow}: ${keyCol} kosong - baris dilewati.`); return; }
+      // nama site diseragamkan dengan sheet Master tanpa membedakan huruf besar/kecil dan spasi ("SUNGAI DUA" -> "Sungai Dua")
+      if (rec.s) rec.s = canonSite(rec.s, sites);
       if (rec.s && sites.length && !sites.includes(rec.s)) warnings.push(`'${spec.sheet}' baris ${excelRow}: site '${rec.s}' tidak ada di Master.`);
       out[key].push(rec);
     });

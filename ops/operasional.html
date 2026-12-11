@@ -514,10 +514,17 @@ function showEmpty(title, text){
   $("content").hidden = true; $("empty").hidden = false;
   $("empty-title").textContent = title; $("empty-text").textContent = text || "";
 }
+// nama site diseragamkan dengan Master (huruf besar/kecil dan spasi diabaikan), supaya satu site tidak tampil dua kali
+const normSite = v => String(v ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+function canonDay(day){
+  const map = new Map(SITE_ORDER.map(s => [normSite(s), s]));
+  ["ritase","job","catatan","alat","breakdown","stok"].forEach(k => (day[k] || []).forEach(r => { if (r.s != null) r.s = map.get(normSite(r.s)) ?? String(r.s).trim(); }));
+  return day;
+}
 async function loadYear(y){
   if (loadedYears.has(y)) return;
   const q = query(collection(db, "opsDaily"), where(documentId(), ">=", `${y}-01-01`), where(documentId(), "<=", `${y}-12-31`));
-  (await getDocs(q)).forEach(d => { DAYS[d.id] = d.data(); });
+  (await getDocs(q)).forEach(d => { DAYS[d.id] = canonDay(d.data()); });
   loadedYears.add(y);
 }
 async function loadAll(){
@@ -1086,7 +1093,7 @@ if (MOCK) {
   const { parseWorkbook } = await import("../ops-upload.js?mock=" + Date.now());
   const p = await parseWorkbook(await (await fetch(MOCK, { cache: "no-store" })).blob());
   META = { sites: p.sites, lastDate: p.dates.at(-1) }; SITE_ORDER = p.sites; PLAN = p.plan; BULANAN = p.bulanan; STOKCAP = p.stokcap || [];
-  Object.assign(DAYS, p.days); loadedYears.add(META.lastDate.slice(0, 4)); state.date = META.lastDate;
+  Object.values(p.days).forEach(canonDay); Object.assign(DAYS, p.days); loadedYears.add(META.lastDate.slice(0, 4)); state.date = META.lastDate;
   showData();
 } else onAuthStateChanged(auth, async user => {
   if (!user) { showEmpty("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor."); $("src-text").textContent = "Belum login"; return; }
