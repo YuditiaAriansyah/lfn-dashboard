@@ -1,6 +1,7 @@
 // Upload Excel "Template Input Operasional" -> Firestore (khusus admin).
 // Struktur Firestore:
-//   opsDaily/{YYYY-MM-DD} : { date, ritase[], job[], catatan[], alat[], breakdown[], updatedAt, updatedBy }
+//   opsDaily/{YYYY-MM-DD} : { date, ritase[], job[], catatan[], alat[], breakdown[], stok[], updatedAt, updatedBy }
+//   opsMeta/stokcap       : { rows[] kapasitas & batas warna stockpile per site }
 //   opsMeta/plan          : { rows[], updatedAt, updatedBy }
 //   opsMeta/bulanan       : { rows[], updatedAt, updatedBy }
 //   opsMeta/master        : { sites[], lastDate, updatedAt, updatedBy, fileName }
@@ -18,8 +19,11 @@ const SPEC = {
   breakdown: { sheet: "Breakdown", cols: [["Tanggal","d","date"],["Shift","sh","text"],["Site","s","text"],["Kode unit","u","text"],["Jenis alat","ja","text"],["Mulai","m","datetime"],["Selesai","e","datetime"],["Penyebab","p","text"]] },
   plan:      { sheet: "Plan", cols: [["Tahun","y","num"],["Bulan","m","num"],["Site","s","text"],["Plan ritase per hari","pr","num"],["Plan tonase per hari","pt","num"]] },
   bulanan:   { sheet: "Bulanan", cols: [["Tahun","y","num"],["Bulan","m","num"],["Site","s","text"],["Ritase","r","num"],["Tonase","t","num"]] },
+  // sheet stockpile opsional: file template lama tanpa sheet ini tetap bisa diunggah
+  stok:      { sheet: "Stockpile", optional: true, cols: [["Tanggal","d","date"],["Site","s","text"],["Coal ROM","rom","num"],["Barging","bg","num"],["Stok akhir","st","num"]] },
+  stokcap:   { sheet: "Kapasitas Stockpile", optional: true, cols: [["Site","s","text"],["Kapasitas","cap","num"],["Batas kuning %","lo","num"],["Batas hijau %","hi","num"]] },
 };
-const DAILY_KEYS = ["ritase","job","catatan","alat","breakdown"];
+const DAILY_KEYS = ["ritase","job","catatan","alat","breakdown","stok"];
 
 const pad = n => String(n).padStart(2, "0");
 function serialToDate(v){ return new Date(Math.round((v - 25569) * 86400000)); } // Excel serial -> UTC Date
@@ -60,7 +64,11 @@ export async function parseWorkbook(file){
 
   for (const [key, spec] of Object.entries(SPEC)) {
     const ws = wb.Sheets[spec.sheet];
-    if (!ws) { errors.push(`Sheet '${spec.sheet}' tidak ditemukan.`); continue; }
+    if (!ws) {
+      if (spec.optional) warnings.push(`Sheet '${spec.sheet}' tidak ada; data ${spec.sheet.toLowerCase()} tidak diubah.`);
+      else errors.push(`Sheet '${spec.sheet}' tidak ditemukan.`);
+      continue;
+    }
     const rows = XLSX.utils.sheet_to_json(ws, { range: HEADER_ROW - 1, defval: null, raw: true });
     const headers = (XLSX.utils.sheet_to_json(ws, { header: 1, range: HEADER_ROW - 1 })[0] || []).map(h => String(h || "").trim());
     const missing = spec.cols.map(c => c[0]).filter(c => !headers.includes(c));
@@ -87,10 +95,12 @@ export async function parseWorkbook(file){
   const days = {};
   DAILY_KEYS.forEach(k => (out[k] || []).forEach(r => {
     const { d, ...rest } = r;
-    (days[d] ||= { ritase: [], job: [], catatan: [], alat: [], breakdown: [] })[k].push(rest);
+    (days[d] ||= { ritase: [], job: [], catatan: [], alat: [], breakdown: [], stok: [] })[k].push(rest);
   }));
   const dates = Object.keys(days).sort();
-  return { sites, fleets, days, dates, plan: out.plan || [], bulanan: out.bulanan || [], counts: Object.fromEntries(Object.keys(SPEC).map(k => [k, (out[k] || []).length])), errors, warnings };
+  // batas warna boleh ditulis 50 atau 50% (0,5)
+  const stokcap = out.stokcap ? out.stokcap.map(r => ({ ...r, lo: r.lo != null && r.lo <= 1 ? r.lo * 100 : r.lo, hi: r.hi != null && r.hi <= 1 ? r.hi * 100 : r.hi })) : null;
+  return { sites, fleets, days, dates, plan: out.plan || [], bulanan: out.bulanan || [], stokcap, counts: Object.fromEntries(Object.keys(SPEC).map(k => [k, (out[k] || []).length])), errors, warnings };
 }
 
 export async function saveParsed(db, parsed, userEmail, fileName){
@@ -103,6 +113,7 @@ export async function saveParsed(db, parsed, userEmail, fileName){
   const ops = parsed.dates.map(d => [doc(db, "opsDaily", d), { date: d, ...parsed.days[d], ...stamp }]);
   ops.push([doc(db, "opsMeta", "plan"), { rows: parsed.plan, ...stamp }]);
   ops.push([doc(db, "opsMeta", "bulanan"), { rows: parsed.bulanan, ...stamp }]);
+  if (parsed.stokcap) ops.push([doc(db, "opsMeta", "stokcap"), { rows: parsed.stokcap, ...stamp }]);
   ops.push([metaRef, { sites: parsed.sites, fleets: parsed.fleets || [], lastDate, fileName: fileName || null, ...stamp }]);
   for (let i = 0; i < ops.length; i += 400) {
     const batch = writeBatch(db);

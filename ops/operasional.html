@@ -107,6 +107,26 @@
   .chart .nodata{min-height:220px;}
   td .nodata{min-height:110px;}
   .donut-wrap.is-empty{grid-template-columns:1fr;}
+  /* stockpile piramida */
+  .stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;}
+  .stock{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .stock-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .stock-h .nm{display:flex;align-items:center;gap:8px;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;}
+  .pyr{position:relative;}
+  .pyr svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto;overflow:visible;}
+  .pyr text{font:11px 'Inter',sans-serif;fill:var(--ink-3);}
+  .stock-val{text-align:center;}
+  .stock-val .v{font-family:'Sora',sans-serif;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .stock-val .v small{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:4px;}
+  .stock-val .p{font-size:12px;color:var(--ink-2);margin-top:2px;}
+  .stock-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;border-top:1px solid var(--line);padding-top:10px;}
+  .stock-stats div{text-align:center;min-width:0;}
+  .stock-stats span{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);}
+  .stock-stats b{display:block;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap;}
+  .stock-stats b.up{color:var(--ink);} .stock-stats b.dn{color:var(--ink);}
+  .stock-note{font-size:11.5px;color:var(--warning);text-align:center;}
+  .zone-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-2);margin-bottom:12px;}
+  .zone-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;}
   .donut-wrap.is-empty .donut-legend{display:none;}
   .chart svg{display:block;width:100%;height:auto;overflow:visible;}
   .chart text{fill:var(--ink-3);font:11px 'Inter',sans-serif;}
@@ -262,6 +282,16 @@
       <ul class="donut-legend" id="share-legend"></ul>
     </div>
   </div>
+</section>
+
+<!-- Stockpile -->
+<section class="card" style="margin-bottom:14px" aria-labelledby="stock-title">
+  <div class="card-h">
+    <h2 id="stock-title">Stockpile per site · port inventory</h2>
+    <span class="sub" id="stock-sub">-</span>
+  </div>
+  <div class="zone-legend" id="stock-legend"></div>
+  <div class="stock-grid" id="stock"></div>
 </section>
 
 <!-- Tren -->
@@ -434,7 +464,7 @@ const BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov"
 const BULAN_PANJANG = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 
 /* ================= state & data ================= */
-let META = null, SITE_ORDER = [], PLAN = [], BULANAN = [];
+let META = null, SITE_ORDER = [], PLAN = [], BULANAN = [], STOKCAP = [];
 const DAYS = {};                 // "YYYY-MM-DD" -> dokumen opsDaily
 const loadedYears = new Set();
 const state = { date: null, shift: "all" };
@@ -489,7 +519,8 @@ async function loadAll(){
     return;
   }
   META = meta.data(); SITE_ORDER = META.sites || [];
-  const [p, b] = await Promise.all([getDoc(doc(db, "opsMeta", "plan")), getDoc(doc(db, "opsMeta", "bulanan"))]);
+  const [p, b, sc] = await Promise.all([getDoc(doc(db, "opsMeta", "plan")), getDoc(doc(db, "opsMeta", "bulanan")), getDoc(doc(db, "opsMeta", "stokcap"))]);
+  STOKCAP = sc.exists() ? (sc.data().rows || []) : [];
   PLAN = p.exists() ? (p.data().rows || []) : [];
   BULANAN = b.exists() ? (b.data().rows || []) : [];
   state.date = META.lastDate;
@@ -892,12 +923,91 @@ function renderDown(md){
   }).join("") : `<li class="nodata-li" style="display:block;border:0">${noData("Tidak ada unit breakdown tercatat.", "sm")}</li>`;
 }
 
+/* ================= stockpile (piramida) ================= */
+const STOCK_LABEL = { crit: "Rendah", warn: "Sedang", good: "Tinggi", none: "No data" };
+// stok terakhir per site sampai tanggal terpilih (stok = posisi, jadi hari tanpa input memakai data terakhir)
+function stockOf(site, date){
+  const ds = Object.keys(DAYS).filter(d => d <= date && (DAYS[d].stok || []).some(r => r.s === site)).sort();
+  const at = i => { const d = ds[i]; return d ? { d, ...DAYS[d].stok.find(r => r.s === site) } : null; };
+  return { cur: at(ds.length - 1), prev: at(ds.length - 2) };
+}
+function pyramidSvg(x){
+  const W = 240, cx = 120, top = 18, base = 172, H = base - top, half = 100;
+  const yAt = f => base - f*H, hw = f => half*(1 - f);
+  const band = (f0, f1) => `${cx-hw(f0)},${yAt(f0)} ${cx+hw(f0)},${yAt(f0)} ${cx+hw(f1)},${yAt(f1)} ${cx-hw(f1)},${yAt(f1)}`;
+  const lo = x.lo/100, hi = x.hi/100, has = x.pct != null, lvl = has ? Math.max(0, Math.min(x.pct/100, 1)) : 0;
+  let s = `<svg viewBox="0 0 ${W} 186" role="img" aria-label="Stockpile ${esc(x.site)}: ${has ? fmt1(x.pct) + "% dari kapasitas, status " + STOCK_LABEL[x.st] : "kapasitas belum diisi"}">`;
+  // zona: merah (bawah) - kuning - hijau (atas)
+  [[0, lo, "var(--critical)"], [lo, hi, "var(--warning)"], [hi, 1, "var(--good)"]].forEach(([a, b, c]) =>
+    s += `<polygon points="${band(a, b)}" fill="${has ? c : "var(--grid)"}" opacity="${has ? .16 : .5}"/>`);
+  // isi stok sampai level saat ini (warna mengikuti status)
+  if (has && lvl > 0) s += `<polygon points="${band(0, lvl)}" fill="${STATUS_COLOR[x.st]}" opacity=".92"/>`;
+  // batas zona
+  [[lo, x.lo], [hi, x.hi]].forEach(([f, v]) => {
+    s += `<line x1="${cx-hw(f)}" x2="${cx+hw(f)}" y1="${yAt(f)}" y2="${yAt(f)}" stroke="var(--page)" stroke-width="2"/>`;
+    s += `<line x1="${cx+hw(f)+3}" x2="${cx+hw(f)+12}" y1="${yAt(f)}" y2="${yAt(f)}" stroke="var(--ink-3)"/><text x="${cx+hw(f)+15}" y="${yAt(f)+4}">${v}%</text>`;
+  });
+  s += `<polygon points="${cx},${top} ${cx+half},${base} ${cx-half},${base}" fill="none" stroke="var(--axis)" stroke-width="1.5" stroke-linejoin="round"/>`;
+  if (has) {
+    const y = yAt(lvl);
+    s += `<line x1="${cx-hw(lvl)-14}" x2="${cx+hw(lvl)}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>`;
+    s += `<text x="${cx-hw(lvl)-17}" y="${y+4}" text-anchor="end" style="fill:var(--ink);font-weight:600">${fmt(x.pct)}%</text>`;
+  } else s += `<text x="${cx}" y="${yAt(.28)}" text-anchor="middle" style="fill:var(--ink-2);font:600 13px Sora,sans-serif">No data</text>
+              <text x="${cx}" y="${yAt(.28)+16}" text-anchor="middle">isi kapasitas</text>`;
+  return s + `</svg>`;
+}
+function renderStock(){
+  const capOf = Object.fromEntries(STOKCAP.filter(r => r.s).map(r => [r.s, r]));
+  const withData = new Set(Object.values(DAYS).flatMap(d => (d.stok || []).map(r => r.s)));
+  const sites = [...new Set([...Object.keys(capOf), ...withData])]
+    .sort((a, b) => { const ia = SITE_ORDER.indexOf(a), ib = SITE_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  const box = $("stock");
+  const L0 = capOf[sites[0]] || {}, LO = L0.lo ?? 50, HI = L0.hi ?? 80;
+  $("stock-legend").innerHTML = `<span><i style="background:var(--critical)"></i>Rendah &lt; ${LO}%</span><span><i style="background:var(--warning)"></i>Sedang ${LO}–${HI}%</span><span><i style="background:var(--good)"></i>Tinggi ≥ ${HI}%</span><span style="color:var(--ink-3)">% stok terhadap kapasitas stockpile</span>`;
+  if (!sites.length) { box.innerHTML = noData("Isi sheet Stockpile dan Kapasitas Stockpile di template Excel."); $("stock-sub").textContent = "-"; return; }
+  let total = 0;
+  const items = sites.map(site => {
+    const c = capOf[site] || {}, { cur, prev } = stockOf(site, state.date);
+    const lo = c.lo ?? 50, hi = c.hi ?? 80, cap = c.cap > 0 ? c.cap : null;
+    const pct = cur && cap ? cur.st / cap * 100 : null;
+    const st = pct == null ? "none" : pct < lo ? "crit" : pct < hi ? "warn" : "good";
+    if (cur) total += cur.st || 0;
+    return { site, lo, hi, cap, pct, st, cur, prev };
+  });
+  $("stock-sub").textContent = `per ${tglPanjang(state.date)} · total ${fmt(total)} t · ${items.length} site`;
+  box.innerHTML = items.map((x, i) => {
+    const d = x.cur && x.prev ? x.cur.st - x.prev.st : null;
+    return `<article class="stock" data-i="${i}">
+      <div class="stock-h"><span class="nm"><span class="site-dot" style="background:${siteColor(x.site)}"></span>${esc(x.site)}</span>${pill(x.st, STOCK_LABEL[x.st])}</div>
+      ${x.cur ? `<div class="pyr" data-i="${i}">${pyramidSvg(x)}</div>
+        <div class="stock-val"><div class="v">${fmt(x.cur.st)}<small>t</small></div>
+          <div class="p">${x.cap ? `${fmt1(x.pct)}% dari kapasitas ${fmt(x.cap)} t` : "Kapasitas belum diisi"}</div></div>
+        ${x.pct > 100 ? `<div class="stock-note">${ICON.warn.replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-2px;margin-right:4px"')}Melebihi kapasitas ${fmt(x.cur.st - x.cap)} t</div>` : ""}
+        ${x.cur.d < state.date ? `<div class="stock-note">Data terakhir ${tglPanjang(x.cur.d)}</div>` : ""}
+        <div class="stock-stats">
+          <div><span>Coal ROM</span><b>${fmt(x.cur.rom)}</b></div>
+          <div><span>Barging</span><b>${fmt(x.cur.bg)}</b></div>
+          <div><span>Δ stok</span><b>${d == null ? "—" : (d > 0 ? "▲ +" : d < 0 ? "▼ −" : "") + fmt(Math.abs(d))}</b></div>
+        </div>`
+      : noData("Belum ada data stok sampai tanggal ini.", "sm")}
+    </article>`;
+  }).join("");
+  bindTip(box, ".pyr", i => {
+    const x = items[i];
+    return `<div class="t">${esc(x.site)} · ${tglPanjang(x.cur.d)}</div>
+      <div class="r"><span>Stok akhir</span><b class="num">${fmt(x.cur.st)} t</b></div>
+      ${x.cap ? `<div class="r"><span>Kapasitas</span><span class="num">${fmt(x.cap)} t</span></div><div class="r"><span>Terisi</span><span class="num">${fmt1(x.pct)}%</span></div>` : ""}
+      <div class="r"><span>Coal ROM</span><span class="num">${fmt(x.cur.rom)} t</span></div>
+      <div class="r"><span>Barging</span><span class="num">${fmt(x.cur.bg)} t</span></div>`;
+  });
+}
+
 /* ================= render ================= */
 function render(){
   const md = build();
   if (!md.hasDay) $("src-text").innerHTML = `<b>${tglPanjang(state.date)}</b>: belum ada data harian`;
   else if (META) $("src-text").innerHTML = `Data <b>${tglPanjang(state.date)}</b> · terakhir s.d. ${tglPanjang(META.lastDate)}`;
-  renderKpis(md); renderHaul(md); renderShare(md); renderTrend(md); renderCumul(md); renderMonthly(md);
+  renderKpis(md); renderHaul(md); renderShare(md); renderStock(); renderTrend(md); renderCumul(md); renderMonthly(md);
   renderJobs(md); renderCrew(md); renderNotes(md); renderAvail(md); renderFleet(md); renderDown(md);
 }
 
@@ -915,9 +1025,9 @@ showEmpty("Memuat data…", "");
 // Mode uji lokal: http://localhost:5500/ops/operasional.html?mock=<file.xlsx> (hanya di localhost, tanpa Firestore)
 const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
 if (MOCK) {
-  const { parseWorkbook } = await import("../ops-upload.js");
-  const p = await parseWorkbook(await (await fetch(MOCK)).blob());
-  META = { sites: p.sites, lastDate: p.dates.at(-1) }; SITE_ORDER = p.sites; PLAN = p.plan; BULANAN = p.bulanan;
+  const { parseWorkbook } = await import("../ops-upload.js?mock=" + Date.now());
+  const p = await parseWorkbook(await (await fetch(MOCK, { cache: "no-store" })).blob());
+  META = { sites: p.sites, lastDate: p.dates.at(-1) }; SITE_ORDER = p.sites; PLAN = p.plan; BULANAN = p.bulanan; STOKCAP = p.stokcap || [];
   Object.assign(DAYS, p.days); loadedYears.add(META.lastDate.slice(0, 4)); state.date = META.lastDate;
   showData();
 } else onAuthStateChanged(auth, async user => {
