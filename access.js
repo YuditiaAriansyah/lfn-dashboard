@@ -7,7 +7,7 @@
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Ubah daftar ini bersama fungsi isAdmin() di firestore.rules.
-export const ADMIN_EMAILS = ["yuditia.ariansyah@lfn-id.com", "muhammad.sandy@lfn-id.com"];
+export const ADMIN_EMAILS = ["yuditia.ariansyah@lfn-id.com", "muhammad.sandy@lfn-id.com", "ilham.kurniawan@lfn-id.com"];
 export const isAdminEmail = (email) => ADMIN_EMAILS.includes((email || "").toLowerCase());
 export const DEFAULT_ROLE = "viewer";
 

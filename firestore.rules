@@ -46,7 +46,7 @@ service cloud.firestore {
     function isAdmin() {
       // Samakan dengan ADMIN_EMAILS di access.js
       return isAuthenticated() && isVerified() &&
-             userEmail() in ["yuditia.ariansyah@lfn-id.com", "muhammad.sandy@lfn-id.com"];
+             userEmail() in ["yuditia.ariansyah@lfn-id.com", "muhammad.sandy@lfn-id.com", "ilham.kurniawan@lfn-id.com"];
     }
 
     function isLfnEmail() {
