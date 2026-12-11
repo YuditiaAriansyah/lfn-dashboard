@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Input &amp; Data Operasional — LFN</title>
+<link rel="icon" type="image/png" href="../assets/logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator_midnight.min.css" rel="stylesheet" />
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --page:#071527; --surface:#0F2440; --surface-2:#132B4C; --line:rgba(255,255,255,.08); --grid:#1E3658; --axis:#3A5273;
+    --ink:#EEF2F7; --ink-2:#9AA9C0; --ink-3:#6B7E99; --brand:#FC4700;
+    --good:#0aac23; --good-text:#53c556; --warning:#fbb315; --critical:#dc3c3d; --crit-text:#f06b6c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--page);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  body{min-height:100vh;padding:20px 24px 28px;}
+  button,input,select{font:inherit;}
+  .num{font-variant-numeric:tabular-nums;}
+  [hidden]{display:none !important;}
+
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+  .head-left{display:flex;align-items:center;gap:14px;}
+  .head-left img{width:30px;height:30px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);}
+  h1{font-family:'Sora',sans-serif;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:2px;}
+  .head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;color:var(--ink-2);}
+  .chip b{color:var(--ink);font-weight:600;}
+  .chip select{background:transparent;border:0;color:var(--ink);font-weight:600;color-scheme:dark;cursor:pointer;}
+  .chip.role-admin{border-color:rgba(83,197,86,.35);color:var(--good-text);}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0;}
+  .card h2{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;}
+  .card .sub{font-size:12px;color:var(--ink-3);margin-top:4px;line-height:1.5;}
+  .tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-bottom:14px;}
+  .tile-ic{width:34px;height:34px;border-radius:9px;background:rgba(252,71,0,.12);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px;}
+  .tile-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--axis);background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap;}
+  .btn:hover{border-color:var(--ink-3);}
+  .btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;}
+  .btn.primary:hover{background:#e13f00;}
+  .btn.danger{color:var(--crit-text);border-color:rgba(220,60,61,.45);background:transparent;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn:focus-visible,.tab:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+
+  .drop{display:block;margin-top:12px;border:1.5px dashed var(--axis);border-radius:10px;padding:16px;text-align:center;font-size:13px;color:var(--ink-2);cursor:pointer;transition:border-color .15s,background .15s;}
+  .drop:hover,.drop.over{border-color:var(--brand);background:rgba(252,71,0,.06);}
+  .drop b{color:var(--ink);}
+  .summary{margin-top:10px;font-size:12.5px;line-height:1.6;color:var(--ink-2);}
+  .summary b{color:var(--ink);}
+  .summary ul{margin:4px 0 0 18px;}
+  .summary .err{color:var(--crit-text);} .summary .warn{color:var(--warning);}
+  .stat-list{list-style:none;margin-top:10px;font-size:13px;}
+  .stat-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);}
+  .stat-list li:first-child{border-top:0;}
+  .stat-list span:first-child{color:var(--ink-3);}
+
+  .grid-card{padding:0;overflow:hidden;}
+  .tabs{display:flex;gap:2px;padding:10px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto;}
+  .tab{background:transparent;border:0;color:var(--ink-2);padding:10px 14px;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}
+  .tab .n{display:inline-block;margin-left:6px;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--grid);color:var(--ink-2);}
+  .tab.on{color:var(--ink);border-bottom-color:var(--brand);}
+  .tab.dirty::after{content:"•";color:var(--warning);margin-left:4px;}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);}
+  .toolbar label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);}
+  .toolbar input,.toolbar select{height:32px;border:1px solid var(--axis);background:var(--page);color:var(--ink);border-radius:7px;padding:0 9px;font-size:13px;color-scheme:dark;}
+  .toolbar input[type=search]{width:200px;}
+  .toolbar .sp{flex:1;}
+  .dirty-note{font-size:12px;color:var(--warning);font-weight:600;}
+  .hint{font-size:12px;color:var(--ink-3);padding:8px 14px;border-top:1px solid var(--line);}
+
+  /* Tabulator - disesuaikan dengan tema LFN */
+  .tabulator{background:var(--surface);border:0;font-size:13px;}
+  .tabulator .tabulator-header{background:#0B1F3A;border-bottom:1px solid var(--axis);color:var(--ink-2);}
+  .tabulator .tabulator-header .tabulator-col{background:#0B1F3A;border-right:1px solid var(--line);}
+  .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title{font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;}
+  .tabulator .tabulator-header .tabulator-col input,.tabulator .tabulator-header .tabulator-col select{background:var(--page);border:1px solid var(--axis);color:var(--ink);border-radius:5px;padding:3px 5px;}
+  .tabulator .tabulator-tableholder{background:var(--surface);}
+  .tabulator-row{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);}
+  .tabulator-row.tabulator-row-even{background:#11284A;}
+  .tabulator-row .tabulator-cell{border-right:1px solid var(--line);padding:7px 9px;}
+  .tabulator-row.tabulator-selectable:hover{background:#18345C;}
+  .tabulator-row.tabulator-selected{background:#2A3F66 !important;}
+  .tabulator-row .tabulator-cell.tabulator-editing{border:1px solid var(--brand);background:var(--page);}
+  .tabulator-row .tabulator-cell.tabulator-editing input,.tabulator-row .tabulator-cell.tabulator-editing textarea{color:var(--ink);background:var(--page);color-scheme:dark;}
+  .tabulator-row .tabulator-cell.tabulator-validation-fail{border:1px solid var(--critical);}
+  .tabulator .tabulator-footer{background:#0B1F3A;border-top:1px solid var(--axis);color:var(--ink-2);}
+  .tabulator .tabulator-footer .tabulator-calcs-holder{background:#0B1F3A;border-bottom:1px solid var(--axis);}
+  .tabulator .tabulator-footer .tabulator-calcs-holder .tabulator-row{background:#0B1F3A;font-weight:600;}
+  .tabulator .tabulator-footer .tabulator-page{background:var(--surface-2);border:1px solid var(--axis);color:var(--ink);border-radius:6px;}
+  .tabulator .tabulator-footer .tabulator-page.active{border-color:var(--brand);color:var(--brand);}
+  .tabulator .tabulator-footer .tabulator-page-size{background:var(--page);color:var(--ink);border:1px solid var(--axis);border-radius:5px;}
+  .tabulator-edit-list{background:#0B1F3A;border:1px solid var(--axis);color:var(--ink);}
+  .tabulator-edit-list .tabulator-edit-list-item{color:var(--ink);}
+  .tabulator-edit-list .tabulator-edit-list-item:hover,.tabulator-edit-list .tabulator-edit-list-item.focused{background:var(--surface-2);color:var(--ink);}
+  .cell-calc{color:var(--ink-2);}
+  .cell-dirty{box-shadow:inset 3px 0 0 var(--warning);}
+
+  .toast{position:fixed;right:20px;bottom:20px;background:#06101F;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(8px);transition:all .2s;z-index:20;max-width:420px;}
+  .toast.show{opacity:1;transform:none;}
+  .toast.ok{border-color:rgba(83,197,86,.5);color:var(--good-text);}
+  .toast.err{border-color:rgba(220,60,61,.5);color:var(--crit-text);}
+  .empty{max-width:640px;margin:60px auto;text-align:center;}
+  .empty p{color:var(--ink-2);margin-top:8px;font-size:14px;}
+
+  @media (max-width:1100px){ .tiles{grid-template-columns:1fr;} }
+  @media (max-width:640px){ body{padding:14px 12px;} .toolbar input[type=search]{width:100%;} }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="head-left">
+    <img src="../assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" />
+    <div>
+      <div class="eyebrow">Operasional · Input data</div>
+      <h1>Input &amp; Data Operasional</h1>
+    </div>
+  </div>
+  <div class="head-right">
+    <span class="chip" id="role-chip">Memuat…</span>
+    <label class="chip">Tahun <select id="year-pick" aria-label="Tahun data"></select></label>
+  </div>
+</header>
+
+<div class="card empty" id="gate" hidden><h2 id="gate-title"></h2><p id="gate-text"></p></div>
+
+<main id="main" hidden>
+<section class="tiles">
+  <div class="card">
+    <span class="tile-ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+    <h2>Template Excel</h2>
+    <p class="sub">Isi data harian di template, lalu unggah. Atau unduh data yang sudah ada dalam format template untuk diedit di Excel.</p>
+    <div class="btns">
+      <a class="btn primary" href="../assets/template-input-operasional.xlsx?v=20261211c" download="Template Input Operasional LFN.xlsx">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Template kosong</a>
+      <button class="btn" id="dl-data" type="button"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Data tahun ini (format template)</button>
+    </div>
+  </div>
+
+  <div class="card" id="upload-card">
+    <span class="tile-ic"><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></span>
+    <h2>Upload Excel</h2>
+    <p class="sub">Tanggal yang ada di file menggantikan data tanggal yang sama. Sheet Plan &amp; Bulanan diganti seluruhnya.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".xlsx" hidden />
+      <span id="drop-text"><b>Pilih file</b> atau tarik file .xlsx ke sini</span>
+    </label>
+    <div class="summary" id="summary" hidden></div>
+    <div class="btns"><button class="btn primary" id="up-save" type="button" disabled>Simpan ke dashboard</button></div>
+  </div>
+
+  <div class="card">
+    <span class="tile-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <h2>Status data</h2>
+    <ul class="stat-list" id="stats"></ul>
+  </div>
+</section>
+
+<section class="card grid-card">
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="toolbar">
+    <label>Dari <input type="date" id="f-from" /></label>
+    <label>s.d. <input type="date" id="f-to" /></label>
+    <label>Site <select id="f-site"><option value="">Semua</option></select></label>
+    <label>Shift <select id="f-shift"><option value="">Semua</option><option>Siang</option><option>Malam</option><option>Harian</option></select></label>
+    <input type="search" id="f-q" placeholder="Cari teks…" aria-label="Cari" />
+    <button class="btn" id="f-reset" type="button">Reset filter</button>
+    <span class="sp"></span>
+    <span class="dirty-note" id="dirty-note"></span>
+    <button class="btn" id="b-add" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Tambah baris</button>
+    <button class="btn danger" id="b-del" type="button" disabled>Hapus terpilih</button>
+    <button class="btn" id="b-export" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export tampilan</button>
+    <button class="btn" id="b-undo" type="button" disabled>Batalkan</button>
+    <button class="btn primary" id="b-save" type="button" disabled>Simpan perubahan</button>
+  </div>
+  <div id="grid"></div>
+  <div class="hint" id="hint"></div>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { TabulatorFull as Tabulator } from "https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator_esm.min.mjs";
+import { parseWorkbook, saveParsed, SPEC } from "../ops-upload.js?v=20261211c";
+import { loadAccess, canSee, canEditOps } from "../access.js?v=20261211c";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
+  authDomain: "lfn-dashboard.firebaseapp.com",
+  projectId: "lfn-dashboard",
+  storageBucket: "lfn-dashboard.firebasestorage.app",
+  messagingSenderId: "292342633999",
+  appId: "1:292342633999:web:a2aee7ea9f4fe809d8f57a"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const fmtN = (v, dec = 0) => v == null || v === "" || isNaN(v) ? "" : Number(v).toLocaleString("id-ID", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
+
+/* ================= definisi tabel ================= */
+const KATEGORI = ["Hujan","Stop loading","Breakdown alat","Fleet terkondisi","Port / hopper","Jalan","Driver / unit","Lembur","Lainnya"];
+const SHIFTS = ["Siang","Malam","Harian"];
+const TABLES = [
+  { key:"ritase", label:"Ritase", daily:true },
+  { key:"job", label:"Job / Kehadiran", daily:true },
+  { key:"catatan", label:"Catatan", daily:true },
+  { key:"alat", label:"Ketersediaan Alat", daily:true },
+  { key:"breakdown", label:"Breakdown", daily:true },
+  { key:"plan", label:"Plan", daily:false },
+  { key:"bulanan", label:"Bulanan", daily:false },
+];
+// kolom hitung per tabel (hanya tampilan)
+const CALC = {
+  ritase: [{ title:"Ton/rit", f: r => r.r ? r.t / r.r : null, dec:1 }],
+  catatan: [{ title:"Durasi jam", f: r => { if (!r.m || !r.e) return null; const [a,b] = r.m.split(":").map(Number), [c,d] = r.e.split(":").map(Number); return ((c*60+d) - (a*60+b) + 1440) % 1440 / 60; }, dec:2 }],
+  alat: [
+    { title:"PA", f: r => { const t = (+r.w||0)+(+r.st||0)+(+r.rr||0); return t ? ((+r.w||0)+(+r.st||0))/t*100 : null; }, dec:1, pct:true },
+    { title:"MA", f: r => { const t = (+r.w||0)+(+r.rr||0); return t ? (+r.w||0)/t*100 : null; }, dec:1, pct:true },
+    { title:"UA", f: r => { const t = (+r.w||0)+(+r.st||0); return t ? (+r.w||0)/t*100 : null; }, dec:1, pct:true },
+  ],
+  breakdown: [{ title:"Durasi jam", f: r => r.m && r.e ? (new Date(r.e.replace(" ","T")) - new Date(r.m.replace(" ","T"))) / 36e5 : null, dec:1 }],
+};
+
+/* ================= state ================= */
+let IS_ADMIN = false, USER = null, META = {}, SITES = [], FLEETS = [];
+let YEAR = null, uid = 0, table = null, current = "ritase";
+const FLAT = Object.fromEntries(TABLES.map(t => [t.key, []]));
+let SNAPSHOT = null;                      // salinan untuk "Batalkan"
+const dirtyDates = new Set(); const dirtyMeta = new Set();
+
+function toast(msg, cls = ""){ const t = $("toast"); t.textContent = msg; t.className = "toast show " + cls; clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", 4200); }
+function gate(title, text){ $("main").hidden = true; $("gate").hidden = false; $("gate-title").textContent = title; $("gate-text").textContent = text; }
+const isDirty = () => dirtyDates.size + dirtyMeta.size > 0;
+function markDirty(key, row, oldDate){
+  if (TABLES.find(t => t.key === key).daily) { if (row?.d) dirtyDates.add(row.d); if (oldDate) dirtyDates.add(oldDate); }
+  else dirtyMeta.add(key);
+  updateDirtyUi();
+}
+function updateDirtyUi(){
+  const n = dirtyDates.size + dirtyMeta.size;
+  $("dirty-note").textContent = n ? `${n} perubahan belum disimpan` : "";
+  $("b-save").disabled = !IS_ADMIN || !n; $("b-undo").disabled = !n;
+  document.querySelectorAll(".tab").forEach(b => {
+    const k = b.dataset.key, t = TABLES.find(x => x.key === k);
+    b.classList.toggle("dirty", t.daily ? FLAT[k].some(r => dirtyDates.has(r.d)) && dirtyDates.size > 0 : dirtyMeta.has(k));
+  });
+}
+window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ================= load ================= */
+function ingestDays(days){
+  TABLES.filter(t => t.daily).forEach(t => FLAT[t.key] = []);
+  Object.entries(days).sort(([a],[b]) => a.localeCompare(b)).forEach(([d, docData]) =>
+    TABLES.filter(t => t.daily).forEach(t => (docData[t.key] || []).forEach(r => FLAT[t.key].push({ _id: ++uid, d, ...r }))));
+}
+async function loadYear(y){
+  YEAR = y;
+  const days = {};
+  if (!MOCK) {
+    const q = query(collection(db, "opsDaily"), where(documentId(), ">=", `${y}-01-01`), where(documentId(), "<=", `${y}-12-31`));
+    (await getDocs(q)).forEach(d => { days[d.id] = d.data(); });
+  } else Object.assign(days, MOCK_DAYS);
+  ingestDays(days);
+  dirtyDates.clear(); dirtyMeta.clear();
+  SNAPSHOT = JSON.stringify(FLAT);
+  renderStats(); renderTabs(); showTable(current); updateDirtyUi();
+}
+async function loadMeta(){
+  if (MOCK) return;
+  const [m, p, b] = await Promise.all(["master","plan","bulanan"].map(id => getDoc(doc(db, "opsMeta", id))));
+  META = m.exists() ? m.data() : {};
+  SITES = META.sites || []; FLEETS = META.fleets || [];
+  FLAT.plan = (p.exists() ? p.data().rows || [] : []).map(r => ({ _id: ++uid, ...r }));
+  FLAT.bulanan = (b.exists() ? b.data().rows || [] : []).map(r => ({ _id: ++uid, ...r }));
+}
+function fillYears(){
+  const now = new Date().getFullYear(), last = META.lastDate ? +META.lastDate.slice(0,4) : now;
+  const ys = new Set([now, last, last - 1]); const sel = $("year-pick");
+  sel.innerHTML = [...ys].sort((a,b) => b - a).map(y => `<option ${y === last ? "selected" : ""}>${y}</option>`).join("");
+}
+function renderStats(){
+  const t = META.updatedAt?.toDate ? META.updatedAt.toDate() : null;
+  const dates = [...new Set(FLAT.ritase.map(r => r.d).concat(FLAT.job.map(r => r.d)))].sort();
+  const items = [
+    ["Data terakhir", META.lastDate || "-"],
+    ["Hari terisi (" + YEAR + ")", dates.length],
+    ["Baris ritase", FLAT.ritase.length.toLocaleString("id-ID")],
+    ["Baris plan", FLAT.plan.length],
+    ["Update terakhir", t ? t.toLocaleString("id-ID", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : "-"],
+    ["Oleh", META.updatedBy || "-"],
+  ];
+  $("stats").innerHTML = items.map(([a,b]) => `<li><span>${a}</span><b class="num">${esc(b)}</b></li>`).join("");
+  $("f-site").innerHTML = `<option value="">Semua</option>` + SITES.map(s => `<option>${esc(s)}</option>`).join("");
+}
+function renderTabs(){
+  $("tabs").innerHTML = TABLES.map(t => `<button class="tab ${t.key === current ? "on" : ""}" role="tab" aria-selected="${t.key === current}" data-key="${t.key}" type="button">${t.label}<span class="n">${FLAT[t.key].length.toLocaleString("id-ID")}</span></button>`).join("");
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { current = b.dataset.key; renderTabs(); showTable(current); updateDirtyUi(); }));
+}
+
+/* ================= grid ================= */
+function colDefs(key){
+  const spec = SPEC[key].cols;
+  const edit = IS_ADMIN;
+  const cols = [];
+  if (IS_ADMIN) cols.push({ formatter:"rowSelection", titleFormatter:"rowSelection", hozAlign:"center", headerSort:false, width:42, frozen:true,
+    cellClick: (e, cell) => cell.getRow().toggleSelect() });
+  spec.forEach(([title, field, type]) => {
+    const c = { title, field, headerTooltip: title, minWidth: 90 };
+    if (field === "d") { c.field = "d"; }
+    if (type === "date") Object.assign(c, { editor: edit && "date", width: 125, sorter: "string", formatter: cell => { const v = cell.getValue(); if (!v) return ""; const [y,m,d] = v.split("-"); return `${d}-${["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"][+m-1]}-${y}`; } });
+    else if (field === "sh") Object.assign(c, { editor: edit && "list", editorParams: { values: SHIFTS }, width: 95, headerFilter: "list", headerFilterParams: { values: ["", ...SHIFTS], clearable: true } });
+    else if (field === "s") Object.assign(c, { editor: edit && "list", editorParams: { values: SITES, autocomplete: true, freetext: true, allowEmpty: false }, minWidth: 140, headerFilter: "list", headerFilterParams: { values: ["", ...SITES], clearable: true } });
+    else if (field === "f") Object.assign(c, { editor: edit && "list", editorParams: { values: FLEETS, autocomplete: true, freetext: true }, width: 110, headerFilter: "input" });
+    else if (key === "catatan" && field === "k") Object.assign(c, { editor: edit && "list", editorParams: { values: KATEGORI, autocomplete: true, freetext: true }, minWidth: 140, headerFilter: "list", headerFilterParams: { values: ["", ...KATEGORI], clearable: true } });
+    else if (type === "num") Object.assign(c, { editor: edit && "number", hozAlign: "right", width: 110, sorter: "number",
+      formatter: cell => fmtN(cell.getValue(), Number.isInteger(+cell.getValue()) ? 0 : 1),
+      bottomCalc: ["y","m"].includes(field) ? undefined : "sum", bottomCalcFormatter: cell => fmtN(cell.getValue()),
+      mutatorEdit: v => v === "" || v == null ? null : Number(v) });
+    else if (type === "time") Object.assign(c, { editor: edit && "input", width: 95, hozAlign: "center", validator: ["regex:^([01]\\d|2[0-3]):[0-5]\\d$"], editorParams: { elementAttributes: { placeholder: "HH:MM" } }, mutatorEdit: v => v || null });
+    else if (type === "datetime") Object.assign(c, { editor: edit && "input", width: 150, validator: ["regex:^\\d{4}-\\d{2}-\\d{2} ([01]\\d|2[0-3]):[0-5]\\d$"], editorParams: { elementAttributes: { placeholder: "YYYY-MM-DD HH:MM" } }, mutatorEdit: v => v || null });
+    else if (field === "x" || field === "p") Object.assign(c, { editor: edit && "textarea", formatter: "textarea", minWidth: 280, widthGrow: 3, headerFilter: "input", mutatorEdit: v => v || null });
+    else Object.assign(c, { editor: edit && "input", headerFilter: "input", minWidth: 130, widthGrow: 1, mutatorEdit: v => v || null });
+    if (!edit) delete c.editor;
+    cols.push(c);
+  });
+  (CALC[key] || []).forEach(cc => cols.push({ title: cc.title, field: "_c_" + cc.title, headerSort: true, hozAlign: "right", width: 95, cssClass: "cell-calc",
+    sorter: (a, b, ra, rb) => (cc.f(ra.getData()) ?? -1) - (cc.f(rb.getData()) ?? -1),
+    formatter: cell => { const v = cc.f(cell.getRow().getData()); return v == null ? "" : fmtN(v, cc.dec) + (cc.pct ? "%" : ""); } }));
+  return cols;
+}
+function applyFilters(){
+  if (!table) return;
+  const from = $("f-from").value, to = $("f-to").value, site = $("f-site").value, sh = $("f-shift").value, q = $("f-q").value.trim().toLowerCase();
+  const daily = TABLES.find(t => t.key === current).daily;
+  table.setFilter(r => {
+    if (daily && from && r.d < from) return false;
+    if (daily && to && r.d > to) return false;
+    if (!daily && (from || to)) { const ym = `${r.y}-${String(r.m).padStart(2,"0")}`; if (from && ym < from.slice(0,7)) return false; if (to && ym > to.slice(0,7)) return false; }
+    if (site && r.s !== site) return false;
+    if (sh && daily && r.sh !== sh) return false;
+    if (q && !Object.entries(r).some(([k, v]) => !k.startsWith("_") && v != null && String(v).toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function showTable(key){
+  const daily = TABLES.find(t => t.key === key).daily;
+  $("f-shift").disabled = !daily;
+  const data = FLAT[key];
+  const opts = {
+    data, index: "_id", layout: "fitColumns", height: "560px", reactiveData: false,
+    pagination: true, paginationSize: 50, paginationSizeSelector: [25, 50, 100, 250], paginationCounter: "rows",
+    movableColumns: true, columns: colDefs(key), placeholder: "Belum ada data untuk filter ini",
+    initialSort: daily ? [{ column: "d", dir: "desc" }] : [{ column: "m", dir: "desc" }, { column: "y", dir: "desc" }],
+    selectableRows: IS_ADMIN ? true : false, selectableRowsRangeMode: "click",
+    locale: true, langs: { default: { pagination: { page_size: "Baris", first: "«", last: "»", prev: "‹", next: "›", counter: { showing: "Menampilkan", of: "dari", rows: "baris", pages: "halaman" } } } },
+  };
+  if (table) table.destroy();
+  $("grid").innerHTML = "";
+  table = new Tabulator("#grid", opts);
+  table.on("tableBuilt", applyFilters);
+  table.on("cellEdited", cell => {
+    const r = cell.getRow().getData();
+    const obj = FLAT[current].find(x => x._id === r._id); if (obj) Object.assign(obj, r);
+    cell.getElement().classList.add("cell-dirty");
+    markDirty(current, r, cell.getField() === "d" ? cell.getOldValue() : null);
+    if (CALC[current]) cell.getRow().reformat();
+  });
+  table.on("rowSelectionChanged", rows => { $("b-del").disabled = !IS_ADMIN || !rows.length; $("b-del").textContent = rows.length ? `Hapus ${rows.length} baris` : "Hapus terpilih"; });
+  $("hint").textContent = IS_ADMIN
+    ? "Klik sel untuk mengubah · centang baris untuk menghapus · filter di judul kolom atau toolbar · perubahan tersimpan setelah klik 'Simpan perubahan'."
+    : "Mode lihat saja. Hanya role dengan izin ubah data yang dapat mengubah atau mengunggah.";
+  $("b-add").disabled = !IS_ADMIN;
+}
+
+/* ================= aksi grid ================= */
+$("f-from").addEventListener("change", applyFilters); $("f-to").addEventListener("change", applyFilters);
+$("f-site").addEventListener("change", applyFilters); $("f-shift").addEventListener("change", applyFilters);
+$("f-q").addEventListener("input", () => { clearTimeout(applyFilters._h); applyFilters._h = setTimeout(applyFilters, 200); });
+$("f-reset").addEventListener("click", () => { ["f-from","f-to","f-q"].forEach(i => $(i).value = ""); $("f-site").value = ""; $("f-shift").value = ""; table?.clearHeaderFilter(); applyFilters(); });
+
+$("b-add").addEventListener("click", () => {
+  const daily = TABLES.find(t => t.key === current).daily;
+  const today = new Date(); const iso = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+  const lastD = $("f-to").value || META.lastDate || iso;
+  const r = daily ? { _id: ++uid, d: lastD.startsWith(String(YEAR)) ? lastD : `${YEAR}-01-01`, sh: $("f-shift").value || "Siang", s: $("f-site").value || SITES[0] || null }
+                  : { _id: ++uid, y: +YEAR, m: +(lastD.slice(5,7)) || 1, s: $("f-site").value || SITES[0] || null };
+  SPEC[current].cols.forEach(([, f]) => { if (!(f in r)) r[f] = null; });
+  FLAT[current].unshift(r);
+  table.addRow(r, true).then(row => { row.getElement().classList.add("cell-dirty"); table.scrollToRow(row, "top"); });
+  markDirty(current, r); renderTabs();
+});
+$("b-del").addEventListener("click", () => {
+  const sel = table.getSelectedData(); if (!sel.length) return;
+  if (!confirm(`Hapus ${sel.length} baris dari tabel ${TABLES.find(t => t.key === current).label}? Perubahan baru permanen setelah klik "Simpan perubahan".`)) return;
+  const ids = new Set(sel.map(r => r._id));
+  sel.forEach(r => markDirty(current, r));
+  FLAT[current] = FLAT[current].filter(r => !ids.has(r._id));
+  table.deleteRow([...ids]); renderTabs();
+});
+$("b-undo").addEventListener("click", () => {
+  if (!confirm("Batalkan semua perubahan yang belum disimpan?")) return;
+  Object.assign(FLAT, JSON.parse(SNAPSHOT)); dirtyDates.clear(); dirtyMeta.clear();
+  renderTabs(); showTable(current); updateDirtyUi(); toast("Perubahan dibatalkan.");
+});
+$("b-export").addEventListener("click", () => {
+  const label = TABLES.find(t => t.key === current).label;
+  table.download("xlsx", `LFN ${label} ${YEAR}.xlsx`, { sheetName: label.slice(0, 30) });
+});
+
+const strip = (key, r) => Object.fromEntries(SPEC[key].cols.filter(([, f]) => f !== "d").map(([, f]) => [f, r[f] ?? null]));
+$("b-save").addEventListener("click", async () => {
+  if (!IS_ADMIN || !isDirty()) return;
+  if (MOCK) { toast("Mode uji lokal: perubahan tidak dikirim ke server.", "ok"); return; }
+  $("b-save").disabled = true; $("b-save").textContent = "Menyimpan…";
+  try {
+    const stamp = { updatedAt: serverTimestamp(), updatedBy: USER };
+    const ops = [];
+    [...dirtyDates].forEach(d => {
+      const data = { date: d };
+      TABLES.filter(t => t.daily).forEach(t => data[t.key] = FLAT[t.key].filter(r => r.d === d).map(r => strip(t.key, r)));
+      const empty = TABLES.filter(t => t.daily).every(t => !data[t.key].length);
+      ops.push(empty ? ["del", doc(db, "opsDaily", d)] : ["set", doc(db, "opsDaily", d), { ...data, ...stamp }]);
+    });
+    dirtyMeta.forEach(k => ops.push(["set", doc(db, "opsMeta", k), { rows: FLAT[k].map(r => strip(k, r)), ...stamp }]));
+    const allDates = TABLES.filter(t => t.daily).flatMap(t => FLAT[t.key].map(r => r.d)).filter(Boolean).sort();
+    const yearMax = allDates.at(-1) || null;
+    let lastDate = META.lastDate || null;
+    if (!lastDate || lastDate.startsWith(String(YEAR)) || (yearMax && yearMax > lastDate)) lastDate = yearMax || lastDate;
+    ops.push(["merge", doc(db, "opsMeta", "master"), { lastDate, sites: SITES, fleets: FLEETS, ...stamp }]);
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = writeBatch(db);
+      ops.slice(i, i + 400).forEach(([op, ref, data]) => op === "del" ? b.delete(ref) : b.set(ref, data, op === "merge" ? { merge: true } : undefined));
+      await b.commit();
+    }
+    toast(`Tersimpan: ${dirtyDates.size} hari${dirtyMeta.size ? " + " + [...dirtyMeta].join(", ") : ""}.`, "ok");
+    await loadMeta(); await loadYear(YEAR);
+  } catch (e) {
+    console.error(e); toast("Gagal menyimpan: " + (e.code === "permission-denied" ? "akun tidak punya izin." : e.message), "err");
+  } finally { $("b-save").textContent = "Simpan perubahan"; updateDirtyUi(); }
+});
+
+/* ================= download data format template ================= */
+$("dl-data").addEventListener("click", () => {
+  const XL = window.XLSX, wb = XL.utils.book_new();
+  const toDate = s => { if (!s) return null; const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+  const master = [["Master data"], ["Daftar pilihan untuk dropdown."], [], ["Site", "", "Fleet"]];
+  for (let i = 0; i < Math.max(SITES.length, FLEETS.length); i++) master.push([SITES[i] || null, null, FLEETS[i] || null]);
+  XL.utils.book_append_sheet(wb, XL.utils.aoa_to_sheet(master), "Master");
+  Object.entries(SPEC).forEach(([key, spec]) => {
+    const rows = FLAT[key].slice().sort((a, b) => String(a.d || a.y + "-" + a.m).localeCompare(String(b.d || b.y + "-" + b.m)));
+    const aoa = [[spec.sheet + " - LFN " + YEAR], ["Diunduh dari dashboard " + new Date().toLocaleString("id-ID")], [], spec.cols.map(c => c[0])];
+    rows.forEach(r => aoa.push(spec.cols.map(([, f, type]) => type === "date" ? toDate(r[f]) : (r[f] ?? null))));
+    const ws = XL.utils.aoa_to_sheet(aoa, { cellDates: true, dateNF: "dd-mmm-yyyy" });
+    ws["!cols"] = spec.cols.map(([, f]) => ({ wch: f === "x" || f === "p" ? 60 : f === "j" ? 24 : 14 }));
+    XL.utils.book_append_sheet(wb, ws, spec.sheet);
+  });
+  XL.writeFile(wb, `Data Operasional LFN ${YEAR}.xlsx`);
+});
+
+/* ================= upload ================= */
+let parsed = null, parsedName = null;
+const drop = $("drop");
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+$("file").addEventListener("change", () => { const f = $("file").files[0]; if (f) handleFile(f); });
+async function handleFile(file){
+  parsed = null; $("up-save").disabled = true; parsedName = file.name;
+  $("drop-text").innerHTML = `<b>${esc(file.name)}</b> · membaca…`;
+  try {
+    const p = await parseWorkbook(file), c = p.counts;
+    const range = p.dates.length ? (p.dates.length === 1 ? p.dates[0] : `${p.dates[0]} s.d. ${p.dates.at(-1)}`) : "-";
+    let h = `<b>${p.dates.length}</b> hari (${range}) · Ritase ${c.ritase} · Job ${c.job} · Catatan ${c.catatan} · Alat ${c.alat} · Breakdown ${c.breakdown} · Plan ${c.plan} · Bulanan ${c.bulanan}`;
+    if (p.errors.length) h += `<ul class="err">${p.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul>`;
+    if (p.warnings.length) h += `<ul class="warn">${p.warnings.slice(0, 8).map(e => `<li>${esc(e)}</li>`).join("")}${p.warnings.length > 8 ? `<li>… ${p.warnings.length - 8} peringatan lain</li>` : ""}</ul>`;
+    $("summary").innerHTML = h; $("summary").hidden = false;
+    $("drop-text").innerHTML = `<b>${esc(file.name)}</b> · klik untuk ganti file`;
+    if (!p.errors.length && p.dates.length) { parsed = p; $("up-save").disabled = false; }
+  } catch (e) { console.error(e); $("summary").innerHTML = `<span class="err">Gagal membaca file. Pastikan memakai Template Input Operasional (.xlsx).</span>`; $("summary").hidden = false; }
+}
+$("up-save").addEventListener("click", async () => {
+  if (!parsed) return;
+  if (isDirty() && !confirm("Ada perubahan di grid yang belum disimpan dan akan hilang. Lanjutkan upload?")) return;
+  if (MOCK) { toast("Mode uji lokal: upload tidak dikirim ke server.", "ok"); return; }
+  $("up-save").disabled = true; $("up-save").textContent = "Menyimpan…";
+  try {
+    const r = await saveParsed(db, parsed, USER, parsedName);
+    toast(`Upload tersimpan: ${r.written} hari. Data terakhir ${r.lastDate}.`, "ok");
+    parsed = null; $("file").value = ""; $("summary").hidden = true; $("drop-text").innerHTML = `<b>Pilih file</b> atau tarik file .xlsx ke sini`;
+    await loadMeta(); fillYears(); await loadYear(+r.lastDate.slice(0,4));
+  } catch (e) { console.error(e); toast("Gagal menyimpan upload: " + (e.code || e.message), "err"); $("up-save").disabled = false; }
+  finally { $("up-save").textContent = "Simpan ke dashboard"; }
+});
+
+$("year-pick").addEventListener("change", async e => {
+  if (isDirty() && !confirm("Perubahan yang belum disimpan akan hilang. Ganti tahun?")) { e.target.value = YEAR; return; }
+  await loadYear(+e.target.value);
+});
+
+/* ================= start ================= */
+let MOCK_DAYS = {};
+async function start(){
+  $("role-chip").textContent = IS_ADMIN ? "Editor · bisa mengubah" : "Lihat saja";
+  $("role-chip").classList.toggle("role-admin", IS_ADMIN);
+  $("upload-card").hidden = !IS_ADMIN;
+  document.querySelector(".tiles").style.gridTemplateColumns = IS_ADMIN ? "" : "minmax(0,1fr) minmax(0,1fr)";
+  ["b-add","b-del","b-save","b-undo"].forEach(id => $(id).hidden = !IS_ADMIN);
+  fillYears();
+  $("gate").hidden = true; $("main").hidden = false;
+  await loadYear(META.lastDate ? +META.lastDate.slice(0,4) : new Date().getFullYear());
+}
+if (MOCK) {
+  const p = await parseWorkbook(await (await fetch(MOCK)).blob());
+  META = { lastDate: p.dates.at(-1), updatedBy: "mode uji lokal" }; SITES = p.sites; FLEETS = p.fleets;
+  FLAT.plan = p.plan.map(r => ({ _id: ++uid, ...r })); FLAT.bulanan = p.bulanan.map(r => ({ _id: ++uid, ...r }));
+  MOCK_DAYS = p.days; IS_ADMIN = true; USER = "mock";
+  await start();
+} else {
+  gate("Memuat…", "");
+  onAuthStateChanged(auth, async user => {
+    if (!user) return gate("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor.");
+    USER = (user.email || "").toLowerCase();
+    try {
+      const acc = await loadAccess(db, USER);
+      if (!canSee(acc, "ops-data")) return gate("Tidak ada akses", "Role Anda tidak memiliki akses ke menu Input & Data. Hubungi admin.");
+      IS_ADMIN = canEditOps(acc);   // IS_ADMIN di halaman ini = boleh ubah & upload
+      await loadMeta(); await start();
+    }
+    catch (e) { console.error(e); gate("Data tidak bisa dimuat", e.code === "permission-denied" ? "Akun Anda belum diizinkan membaca data operasional. Hubungi admin." : "Coba muat ulang halaman."); }
+  });
+}
+</script>
+</body>
+</html>

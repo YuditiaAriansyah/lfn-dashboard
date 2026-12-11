@@ -3,8 +3,9 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, orderBy, query, serverTimestamp
+  getFirestore, doc, setDoc, updateDoc, deleteDoc, collection, getDocs, orderBy, query, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { ADMIN_EMAIL, DEFAULT_ROLE, DEFAULT_ROLES, loadAccess, canSee } from "./access.js?v=20261211c";
 
 // 1) GANTI object ini dengan Firebase config project Anda sendiri
 //    (Firebase Console -> Project settings -> General -> Your apps -> SDK setup)
@@ -18,7 +19,6 @@ const firebaseConfig = {
 };
 
 const ALLOWED_DOMAIN = "lfn-id.com";
-const ADMIN_EMAIL = "yuditia.ariansyah@lfn-id.com";
 
 // 2) DAFTAR LAPORAN POWER BI
 //    Tambah laporan baru cukup dengan menambah satu object di sini.
@@ -49,10 +49,19 @@ const REPORTS = [
     id: "operasional",
     group: "Operasional",
     title: "Hauling & Ketersediaan Alat",
-    pages: "Data contoh",
-    mode: "demo",
-    src: "ops/operasional.html?v=20261210c",
-    openUrl: "ops/operasional.html?v=20261210c"
+    pages: "Data Excel",
+    mode: "internal",
+    src: "ops/operasional.html?v=20261211c",
+    openUrl: "ops/operasional.html?v=20261211c"
+  },
+  {
+    id: "ops-data",
+    group: "Operasional",
+    title: "Input & Data",
+    pages: "Template · Upload · Grid",
+    mode: "internal",
+    src: "ops/data.html?v=20261211c",
+    openUrl: "ops/data.html?v=20261211c"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
@@ -84,6 +93,9 @@ const adminUserList = document.getElementById("admin-user-list");
 const adminUserEmpty = document.getElementById("admin-user-empty");
 
 let currentUserEmail = null;
+let ACCESS = null;        // hasil loadAccess() untuk user yang login
+let VISIBLE = [];         // menu yang boleh dibuka user ini
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
 function showView(view){
   [viewLoading, viewLogin, viewDashboard, viewAdmin].forEach(v => v.classList.remove("active"));
@@ -126,9 +138,137 @@ adminSignoutBtn.addEventListener("click", () => signOut(auth));
 
 adminBtn.addEventListener("click", () => {
   showView(viewAdmin);
-  loadAllowedUsers();
+  loadAdminData();
 });
 adminBackBtn.addEventListener("click", () => showView(viewDashboard));
+
+// ================= ADMIN: user & role =================
+const adminAddRole = document.getElementById("admin-add-role");
+const adminUserSearch = document.getElementById("admin-user-search");
+const adminRoleFilter = document.getElementById("admin-role-filter");
+const roleMatrix = document.getElementById("role-matrix");
+const roleAddBtn = document.getElementById("role-add");
+const roleSaveBtn = document.getElementById("role-save");
+const roleResetBtn = document.getElementById("role-reset");
+const roleDirtyLabel = document.getElementById("role-dirty");
+
+let ADMIN_USERS = [];          // [{email, role}]
+let ROLES = {};                // id -> {name, menus, editOps} (versi tersimpan)
+let ROLE_DRAFT = {};           // salinan yang sedang diedit
+const deletedRoles = new Set();
+
+const roleName = (id) => (ROLE_DRAFT[id] || ROLES[id] || DEFAULT_ROLES[id] || { name: id }).name;
+const usersOf = (id) => ADMIN_USERS.filter(u => (u.role || DEFAULT_ROLE) === id).length;
+
+async function ensureDefaultRoles(){
+  const snap = await getDocs(collection(db, "roles"));
+  if(!snap.empty) return;
+  const b = writeBatch(db);
+  Object.entries(DEFAULT_ROLES).forEach(([id, r]) => b.set(doc(db, "roles", id), { ...r, updatedBy: currentUserEmail, updatedAt: serverTimestamp() }));
+  await b.commit();
+}
+
+async function loadAdminData(){
+  clearAdminError();
+  adminUserList.innerHTML = '<li class="admin-user-empty">Memuat...</li>';
+  try{
+    await ensureDefaultRoles();
+    const [rs, us] = await Promise.all([
+      getDocs(collection(db, "roles")),
+      getDocs(query(collection(db, "allowedUsers"), orderBy("email")))
+    ]);
+    ROLES = {};
+    rs.forEach(d => { const x = d.data(); ROLES[d.id] = { name: x.name || d.id, menus: Array.isArray(x.menus) ? x.menus : [], editOps: x.editOps === true }; });
+    ADMIN_USERS = [];
+    us.forEach(d => ADMIN_USERS.push({ email: d.data().email || d.id, role: d.data().role || DEFAULT_ROLE }));
+    ROLE_DRAFT = JSON.parse(JSON.stringify(ROLES)); deletedRoles.clear();
+    renderRoleOptions(); renderUsers(); renderMatrix();
+  } catch(err){
+    console.error(err);
+    adminUserList.innerHTML = '<li class="admin-user-empty">Gagal memuat data user/role.</li>';
+  }
+}
+
+function roleIdsSorted(src = ROLES){
+  return Object.keys(src).sort((a, b) => src[a].name.localeCompare(src[b].name, "id"));
+}
+function renderRoleOptions(){
+  const opts = roleIdsSorted().map(id => `<option value="${esc(id)}">${esc(ROLES[id].name)}</option>`).join("");
+  const keep = adminAddRole.value;
+  adminAddRole.innerHTML = opts;
+  adminAddRole.value = ROLES[keep] ? keep : (ROLES[DEFAULT_ROLE] ? DEFAULT_ROLE : roleIdsSorted()[0] || "");
+  const f = adminRoleFilter.value;
+  adminRoleFilter.innerHTML = '<option value="">Semua role</option>' + opts;
+  adminRoleFilter.value = ROLES[f] ? f : "";
+  document.getElementById("cnt-users").textContent = ADMIN_USERS.length;
+  document.getElementById("cnt-roles").textContent = Object.keys(ROLES).length;
+}
+
+function renderUsers(){
+  const q = adminUserSearch.value.trim().toLowerCase(), rf = adminRoleFilter.value;
+  const rows = ADMIN_USERS.filter(u => (!q || u.email.includes(q)) && (!rf || u.role === rf));
+  adminUserList.innerHTML = "";
+  const head = document.createElement("li");
+  head.className = "admin-user-row head";
+  head.innerHTML = `<span>Email</span><span>Role</span><span></span>`;
+  adminUserList.appendChild(head);
+  const me = document.createElement("li");
+  me.className = "admin-user-row";
+  me.innerHTML = `<span class="u-email">${esc(ADMIN_EMAIL)}</span><span class="role-pill admin">Admin · akses penuh</span><span></span>`;
+  if(!q && !rf) adminUserList.appendChild(me);
+  if(!rows.length){
+    const li = document.createElement("li");
+    li.className = "admin-user-empty";
+    li.textContent = ADMIN_USERS.length ? "Tidak ada user yang cocok dengan filter." : "Belum ada user tambahan yang diizinkan.";
+    adminUserList.appendChild(li);
+    return;
+  }
+  rows.forEach(u => {
+    const li = document.createElement("li");
+    li.className = "admin-user-row";
+    const span = document.createElement("span");
+    span.className = "u-email";
+    span.textContent = u.email;
+    const sel = document.createElement("select");
+    sel.className = "admin-select";
+    sel.setAttribute("aria-label", "Role untuk " + u.email);
+    sel.innerHTML = roleIdsSorted().map(id => `<option value="${esc(id)}">${esc(ROLES[id].name)}</option>`).join("")
+      + (ROLES[u.role] ? "" : `<option value="${esc(u.role)}">${esc(u.role)} (tidak ada)</option>`);
+    sel.value = u.role;
+    sel.addEventListener("change", async () => {
+      sel.disabled = true; clearAdminError();
+      try{
+        await updateDoc(doc(db, "allowedUsers", u.email), { role: sel.value });
+        u.role = sel.value; renderMatrix(); flash(li);
+      } catch(err){
+        console.error(err); sel.value = u.role;
+        showAdminError("Gagal mengubah role " + u.email + ".");
+      } finally { sel.disabled = false; }
+    });
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "admin-del-btn";
+    delBtn.textContent = "Hapus";
+    delBtn.addEventListener("click", async () => {
+      if(!confirm("Hapus akses " + u.email + "? User ini tidak bisa masuk lagi sampai ditambahkan kembali.")) return;
+      delBtn.disabled = true;
+      try{
+        await deleteDoc(doc(db, "allowedUsers", u.email));
+        ADMIN_USERS = ADMIN_USERS.filter(x => x !== u);
+        renderRoleOptions(); renderUsers(); renderMatrix();
+      } catch(err){
+        console.error(err);
+        showAdminError("Gagal menghapus user. Coba lagi.");
+        delBtn.disabled = false;
+      }
+    });
+    li.append(span, sel, delBtn);
+    adminUserList.appendChild(li);
+  });
+}
+function flash(el){ el.classList.add("saved"); setTimeout(() => el.classList.remove("saved"), 1200); }
+adminUserSearch.addEventListener("input", renderUsers);
+adminRoleFilter.addEventListener("change", renderUsers);
 
 adminAddForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -138,15 +278,18 @@ adminAddForm.addEventListener("submit", async (e) => {
     showAdminError("Email harus menggunakan domain @" + ALLOWED_DOMAIN);
     return;
   }
+  if(email === ADMIN_EMAIL || ADMIN_USERS.some(u => u.email === email)){
+    showAdminError(email + " sudah terdaftar. Ubah role-nya di daftar.");
+    return;
+  }
   adminAddBtn.disabled = true;
   try{
-    await setDoc(doc(db, "allowedUsers", email), {
-      email,
-      addedBy: currentUserEmail,
-      addedAt: serverTimestamp()
-    });
+    const role = adminAddRole.value || DEFAULT_ROLE;
+    await setDoc(doc(db, "allowedUsers", email), { email, role, addedBy: currentUserEmail, addedAt: serverTimestamp() });
     adminAddInput.value = "";
-    await loadAllowedUsers();
+    ADMIN_USERS.push({ email, role });
+    ADMIN_USERS.sort((a, b) => a.email.localeCompare(b.email));
+    renderRoleOptions(); renderUsers(); renderMatrix();
   } catch(err){
     console.error(err);
     showAdminError("Gagal menambahkan user. Coba lagi.");
@@ -155,57 +298,93 @@ adminAddForm.addEventListener("submit", async (e) => {
   }
 });
 
-async function loadAllowedUsers(){
-  adminUserList.innerHTML = "";
-  const emptyLi = document.createElement("li");
-  emptyLi.className = "admin-user-empty";
-  emptyLi.textContent = "Memuat...";
-  adminUserList.appendChild(emptyLi);
+// ---------- matriks role x menu ----------
+const roleDirty = () => deletedRoles.size > 0 || JSON.stringify(ROLE_DRAFT) !== JSON.stringify(Object.fromEntries(Object.keys(ROLE_DRAFT).map(k => [k, ROLES[k]])));
+function updateRoleDirty(){
+  const d = roleDirty();
+  roleSaveBtn.disabled = !d; roleResetBtn.disabled = !d;
+  roleDirtyLabel.textContent = d ? "Ada perubahan belum disimpan" : "";
+}
+function renderMatrix(){
+  const ids = Object.keys(ROLE_DRAFT).sort((a, b) => (ROLES[a] ? 0 : 1) - (ROLES[b] ? 0 : 1) || ROLE_DRAFT[a].name.localeCompare(ROLE_DRAFT[b].name, "id"));
+  let h = "<thead><tr><th class='m-menu'>Menu</th>";
+  ids.forEach(id => {
+    const n = usersOf(id);
+    h += `<th class="m-role"><input class="m-name" data-role="${esc(id)}" value="${esc(ROLE_DRAFT[id].name)}" maxlength="40" aria-label="Nama role" />
+      <div class="m-meta"><span>${n} user</span>${id === DEFAULT_ROLE ? '<span class="m-def" title="Dipakai user yang belum diberi role">default</span>' : `<button type="button" class="m-del" data-role="${esc(id)}" ${n ? "disabled title='Masih dipakai user'" : ""} aria-label="Hapus role">Hapus</button>`}</div></th>`;
+  });
+  h += "</tr></thead><tbody>";
+  let lastGroup = null;
+  REPORTS.forEach(r => {
+    if(r.group !== lastGroup){ h += `<tr class="m-group"><td colspan="${ids.length + 1}">${esc(r.group || "Lainnya")}</td></tr>`; lastGroup = r.group; }
+    h += `<tr><td class="m-menu"><b>${esc(r.title)}</b>${r.pages ? `<small>${esc(r.pages)}</small>` : ""}</td>`;
+    ids.forEach(id => h += `<td><input type="checkbox" class="m-chk" data-role="${esc(id)}" data-menu="${esc(r.id)}" ${ROLE_DRAFT[id].menus.includes(r.id) ? "checked" : ""} aria-label="${esc(ROLE_DRAFT[id].name)} — ${esc(r.title)}" /></td>`);
+    h += "</tr>";
+  });
+  h += `<tr class="m-group"><td colspan="${ids.length + 1}">Izin tambahan</td></tr><tr><td class="m-menu"><b>Ubah &amp; upload data operasional</b><small>Perlu akses menu Input &amp; Data</small></td>`;
+  ids.forEach(id => h += `<td><input type="checkbox" class="m-edit" data-role="${esc(id)}" ${ROLE_DRAFT[id].editOps ? "checked" : ""} aria-label="${esc(ROLE_DRAFT[id].name)} boleh ubah data operasional" /></td>`);
+  h += "</tr></tbody>";
+  roleMatrix.innerHTML = h;
+  roleMatrix.querySelectorAll(".m-chk").forEach(c => c.addEventListener("change", () => {
+    const r = ROLE_DRAFT[c.dataset.role], m = c.dataset.menu;
+    r.menus = c.checked ? [...new Set([...r.menus, m])] : r.menus.filter(x => x !== m);
+    updateRoleDirty();
+  }));
+  roleMatrix.querySelectorAll(".m-edit").forEach(c => c.addEventListener("change", () => { ROLE_DRAFT[c.dataset.role].editOps = c.checked; updateRoleDirty(); }));
+  roleMatrix.querySelectorAll(".m-name").forEach(i => i.addEventListener("input", () => { ROLE_DRAFT[i.dataset.role].name = i.value; updateRoleDirty(); }));
+  roleMatrix.querySelectorAll(".m-del").forEach(b => b.addEventListener("click", () => {
+    const id = b.dataset.role;
+    if(!confirm(`Hapus role "${ROLE_DRAFT[id].name}"? Berlaku setelah klik Simpan perubahan.`)) return;
+    delete ROLE_DRAFT[id]; if(ROLES[id]) deletedRoles.add(id);
+    renderMatrix(); updateRoleDirty();
+  }));
+  updateRoleDirty();
+}
+roleAddBtn.addEventListener("click", () => {
+  const name = (prompt("Nama role baru (misal: Manajemen, HSE, Site Sebamban):") || "").trim();
+  if(!name) return;
+  let id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "role";
+  while(ROLE_DRAFT[id] || ROLES[id]) id = id.replace(/-\d+$/, "") + "-" + Math.floor(Math.random() * 900 + 100);
+  ROLE_DRAFT[id] = { name: name.slice(0, 40), menus: [], editOps: false };
+  renderMatrix();
+  roleMatrix.querySelector(`.m-name[data-role="${id}"]`)?.focus();
+});
+roleResetBtn.addEventListener("click", () => {
+  ROLE_DRAFT = JSON.parse(JSON.stringify(ROLES)); deletedRoles.clear(); renderMatrix();
+});
+roleSaveBtn.addEventListener("click", async () => {
+  clearAdminError();
+  const bad = Object.values(ROLE_DRAFT).find(r => !r.name.trim());
+  if(bad){ showAdminError("Nama role tidak boleh kosong."); return; }
+  const inUse = [...deletedRoles].find(id => usersOf(id));
+  if(inUse){ showAdminError(`Role "${roleName(inUse)}" masih dipakai user. Pindahkan user ke role lain dulu.`); return; }
+  roleSaveBtn.disabled = true; roleSaveBtn.textContent = "Menyimpan...";
   try{
-    const q = query(collection(db, "allowedUsers"), orderBy("email"));
-    const snap = await getDocs(q);
-    adminUserList.innerHTML = "";
-    if(snap.empty){
-      const li = document.createElement("li");
-      li.className = "admin-user-empty";
-      li.textContent = "Belum ada user tambahan yang diizinkan.";
-      adminUserList.appendChild(li);
-      return;
-    }
-    snap.forEach((docSnap) => {
-      const data = docSnap.data();
-      const li = document.createElement("li");
-      li.className = "admin-user-row";
-      const span = document.createElement("span");
-      span.textContent = data.email;
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "admin-del-btn";
-      delBtn.textContent = "Hapus";
-      delBtn.addEventListener("click", async () => {
-        delBtn.disabled = true;
-        try{
-          await deleteDoc(doc(db, "allowedUsers", docSnap.id));
-          await loadAllowedUsers();
-        } catch(err){
-          console.error(err);
-          showAdminError("Gagal menghapus user. Coba lagi.");
-          delBtn.disabled = false;
-        }
-      });
-      li.appendChild(span);
-      li.appendChild(delBtn);
-      adminUserList.appendChild(li);
+    const b = writeBatch(db);
+    Object.entries(ROLE_DRAFT).forEach(([id, r]) => {
+      if(JSON.stringify(r) === JSON.stringify(ROLES[id])) return;
+      b.set(doc(db, "roles", id), { name: r.name.trim(), menus: r.menus, editOps: r.editOps, updatedBy: currentUserEmail, updatedAt: serverTimestamp() });
     });
+    deletedRoles.forEach(id => b.delete(doc(db, "roles", id)));
+    await b.commit();
+    Object.values(ROLE_DRAFT).forEach(r => r.name = r.name.trim());
+    ROLES = JSON.parse(JSON.stringify(ROLE_DRAFT)); deletedRoles.clear();
+    renderRoleOptions(); renderUsers(); renderMatrix();
+    roleDirtyLabel.textContent = "Tersimpan ✓";
   } catch(err){
     console.error(err);
-    adminUserList.innerHTML = "";
-    const li = document.createElement("li");
-    li.className = "admin-user-empty";
-    li.textContent = "Gagal memuat daftar user.";
-    adminUserList.appendChild(li);
+    showAdminError("Gagal menyimpan role. Coba lagi.");
+  } finally {
+    roleSaveBtn.textContent = "Simpan perubahan"; updateRoleDirty();
+    if(!roleDirty() && !adminAlert.classList.contains("show")) roleDirtyLabel.textContent = "Tersimpan ✓";
   }
-}
+});
+
+document.querySelectorAll(".admin-tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".admin-tab").forEach(x => { const on = x === t; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
+  document.querySelectorAll(".admin-pane").forEach(p => p.hidden = p.id !== t.dataset.pane);
+}));
+window.addEventListener("beforeunload", (e) => { if(viewAdmin.classList.contains("active") && roleDirty()){ e.preventDefault(); e.returnValue = ""; } });
 
 onAuthStateChanged(auth, async (user) => {
   if(!user){
@@ -222,30 +401,49 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
-  const isAdmin = email === ADMIN_EMAIL;
-  if(!isAdmin){
-    try{
-      const allowedSnap = await getDoc(doc(db, "allowedUsers", email));
-      if(!allowedSnap.exists()){
-        showError("Akun " + email + " belum diizinkan mengakses dashboard. Hubungi admin untuk ditambahkan.");
-        signOut(auth);
-        return;
-      }
-    } catch(err){
-      console.error(err);
-      showError("Gagal memeriksa akses. Coba lagi.");
-      signOut(auth);
-      return;
-    }
+  let acc;
+  try{
+    acc = await loadAccess(db, email);
+  } catch(err){
+    console.error(err);
+    showError("Gagal memeriksa akses. Coba lagi.");
+    signOut(auth);
+    return;
+  }
+  if(!acc.allowed){
+    showError("Akun " + email + " belum diizinkan mengakses dashboard. Hubungi admin untuk ditambahkan.");
+    signOut(auth);
+    return;
+  }
+  currentUserEmail = email;
+  if(acc.isAdmin){
+    try{ await ensureDefaultRoles(); } catch(err){ console.warn("role bawaan belum dibuat", err); }
   }
 
-  currentUserEmail = email;
+  ACCESS = acc;
+  VISIBLE = REPORTS.filter(r => canSee(acc, r.id));
   userEmailLabel.textContent = email;
+  userEmailLabel.title = "Role: " + acc.roleName;
   avatarInitial.textContent = email.charAt(0).toUpperCase();
-  adminBtn.hidden = !isAdmin;
+  adminBtn.hidden = !acc.isAdmin;
   showView(viewDashboard);
-  openReport(reportFromHash() || localStorage.getItem(LAST_REPORT_KEY) || REPORTS[0].id);
+  renderReportList();
+  if(!VISIBLE.length){ showNoAccess(acc); return; }
+  openReport(reportFromHash() || localStorage.getItem(LAST_REPORT_KEY) || VISIBLE[0].id);
 });
+
+function showNoAccess(acc){
+  activeReportId = null;
+  Object.values(frames).forEach(f => f.classList.remove("active"));
+  embedLoading.classList.remove("show");
+  reportGroup.textContent = "Role: " + acc.roleName;
+  reportTitle.textContent = "Belum ada menu untuk akun Anda";
+  reportBadge.textContent = "Tanpa akses"; reportBadge.className = "report-badge public";
+  let box = document.getElementById("no-access");
+  if(!box){ box = document.createElement("div"); box.id = "no-access"; box.className = "no-access"; embedWrap.appendChild(box); }
+  box.textContent = "Role Anda belum diberi akses ke menu mana pun. Hubungi admin untuk mengatur hak akses.";
+  box.hidden = false;
+}
 
 // ================= LAPORAN: navigasi & embed =================
 const reportList = document.getElementById("report-list");
@@ -269,13 +467,13 @@ const mobileQuery = window.matchMedia("(max-width: 900px)");
 
 function reportFromHash(){
   const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
-  return REPORTS.some(r => r.id === id) ? id : null;
+  return VISIBLE.some(r => r.id === id) ? id : null;
 }
 
 function renderReportList(){
   reportList.innerHTML = "";
   let lastGroup = null;
-  REPORTS.forEach((r) => {
+  VISIBLE.forEach((r) => {
     if(r.group && r.group !== lastGroup){
       const g = document.createElement("li");
       g.className = "report-group";
@@ -332,7 +530,9 @@ function getFrame(report){
 }
 
 function openReport(id){
-  const report = REPORTS.find(r => r.id === id) || REPORTS[0];
+  const report = VISIBLE.find(r => r.id === id) || VISIBLE[0];
+  if(!report) return;
+  const na = document.getElementById("no-access"); if(na) na.hidden = true;
   activeReportId = report.id;
   localStorage.setItem(LAST_REPORT_KEY, report.id);
   if(location.hash !== "#/" + report.id) history.replaceState(null, "", "#/" + report.id);
@@ -345,7 +545,7 @@ function openReport(id){
   reportGroup.textContent = report.pages ? (report.group + " · " + report.pages) : (report.group || "Laporan");
   reportTitle.textContent = report.title;
   document.title = report.title + " · LFN Dashboard";
-  const BADGE = { secure:"Login Microsoft", public:"Publik", demo:"Data contoh" };
+  const BADGE = { secure:"Login Microsoft", public:"Publik", demo:"Data contoh", internal:"Internal" };
   reportBadge.textContent = BADGE[report.mode] || "Publik";
   reportBadge.className = "report-badge " + (BADGE[report.mode] ? report.mode : "public");
   actOpen.href = report.openUrl || report.src;
@@ -387,5 +587,3 @@ window.addEventListener("hashchange", () => {
   const id = reportFromHash();
   if(id && id !== activeReportId && currentUserEmail) openReport(id);
 });
-
-renderReportList();

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=20261210c" />
+<link rel="stylesheet" href="styles.css?v=20261211c" />
 </head>
 <body>
 
@@ -78,7 +78,7 @@
       <img src="assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /><span>LFN Dashboard</span>
     </div>
     <div class="topbar-right">
-      <button id="admin-btn" class="admin-btn" hidden>Kelola User</button>
+      <button id="admin-btn" class="admin-btn" hidden>Kelola User &amp; Akses</button>
       <div class="user-chip">
         <div class="avatar" id="avatar-initial">-</div>
         <span class="user-email" id="user-email-label">-</span>
@@ -132,30 +132,52 @@
 <!-- ============ ADMIN: KELOLA USER ============ -->
 <div id="view-admin" class="view">
   <div class="topbar">
-    <div class="topbar-left"><img src="assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /><span>Kelola User</span></div>
+    <div class="topbar-left"><img src="assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /><span>Kelola User &amp; Akses</span></div>
     <div class="topbar-right">
       <button id="admin-back-btn" class="admin-btn">&larr; Kembali</button>
       <button id="admin-signout-btn" class="signout-btn">Keluar</button>
     </div>
   </div>
   <div class="admin-wrap">
-    <div class="admin-card">
-      <h2>Daftar user yang diizinkan</h2>
-      <p class="sub">Selain admin (Anda), hanya email di bawah ini yang bisa masuk ke dashboard. Akun lain dengan domain @lfn-id.com akan ditolak otomatis.</p>
+    <div class="admin-card admin-wide">
+      <h2>Kelola user &amp; hak akses</h2>
+      <p class="sub">Hanya email yang terdaftar di sini yang bisa masuk. Setiap user mendapat satu role, dan role menentukan menu yang bisa dibuka. Admin (Anda) selalu punya akses penuh.</p>
 
-      <form id="admin-add-form" class="admin-add-form">
-        <input id="admin-add-input" type="email" placeholder="nama@lfn-id.com" required />
-        <button type="submit" id="admin-add-btn">Tambah</button>
-      </form>
+      <div class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab on" data-pane="pane-users" role="tab" aria-selected="true">User <span class="n" id="cnt-users">0</span></button>
+        <button type="button" class="admin-tab" data-pane="pane-roles" role="tab" aria-selected="false">Role &amp; akses menu <span class="n" id="cnt-roles">0</span></button>
+      </div>
       <div id="admin-alert" class="alert"></div>
 
-      <ul id="admin-user-list" class="admin-user-list">
-        <li class="admin-user-empty" id="admin-user-empty">Memuat...</li>
-      </ul>
+      <section id="pane-users" class="admin-pane">
+        <form id="admin-add-form" class="admin-add-form">
+          <input id="admin-add-input" type="email" placeholder="nama@lfn-id.com" required aria-label="Email user baru" />
+          <select id="admin-add-role" class="admin-select" aria-label="Role user baru"></select>
+          <button type="submit" id="admin-add-btn">Tambah</button>
+        </form>
+        <div class="admin-filter">
+          <input id="admin-user-search" type="search" placeholder="Cari email…" aria-label="Cari user" />
+          <select id="admin-role-filter" class="admin-select" aria-label="Filter role"><option value="">Semua role</option></select>
+        </div>
+        <ul id="admin-user-list" class="admin-user-list">
+          <li class="admin-user-empty" id="admin-user-empty">Memuat...</li>
+        </ul>
+      </section>
+
+      <section id="pane-roles" class="admin-pane" hidden>
+        <div class="role-toolbar">
+          <button type="button" id="role-add" class="role-btn">+ Role baru</button>
+          <span class="role-dirty" id="role-dirty"></span>
+          <button type="button" id="role-reset" class="role-btn" disabled>Batalkan</button>
+          <button type="button" id="role-save" class="role-btn primary" disabled>Simpan perubahan</button>
+        </div>
+        <div class="matrix-wrap"><table id="role-matrix" class="role-matrix"></table></div>
+        <p class="role-note">Centang menu yang boleh dibuka tiap role. Laporan Power BI berlabel <b>Publik</b> memakai link &ldquo;Publish to web&rdquo;: menu disembunyikan dari role yang tidak berhak, tetapi siapa pun yang memegang linknya tetap bisa membuka laporan itu. Data operasional dilindungi di server sesuai role.</p>
+      </section>
     </div>
   </div>
 </div>
 
-<script type="module" src="app.js?v=20261210c"></script>
+<script type="module" src="app.js?v=20261211c"></script>
 </body>
 </html>
