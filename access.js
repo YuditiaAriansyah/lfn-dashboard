@@ -63,5 +63,5 @@ export async function loadAccess(db, rawEmail){
 
 export const canSee = (acc, menuId) => !!acc && acc.allowed && (acc.isAdmin || acc.menus.includes(menuId));
 export const canEditOps = (acc) => !!acc && (acc.isAdmin || (acc.editOps && acc.menus.includes("ops-data")));
-// Izin "ubah & upload data" (editOps) berlaku untuk SCM bila role juga punya menu Upload data SCM.
+// Izin "ubah & upload data" (editOps) berlaku untuk SCM bila role juga punya menu Input & Data SCM.
 export const canEditScm = (acc) => !!acc && (acc.isAdmin || (acc.editOps && acc.menus.includes("scm-data")));
