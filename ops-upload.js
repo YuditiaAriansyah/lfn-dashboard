@@ -21,7 +21,8 @@ const SPEC = {
   bulanan:   { sheet: "Bulanan", cols: [["Tahun","y","num"],["Bulan","m","num"],["Site","s","text"],["Ritase","r","num"],["Tonase","t","num"]] },
   // sheet stockpile opsional: file template lama tanpa sheet ini tetap bisa diunggah
   stok:      { sheet: "Stockpile", optional: true, cols: [["Tanggal","d","date"],["Site","s","text"],["Coal ROM","rom","num"],["Barging","bg","num"],["Stok akhir","st","num"]] },
-  stokcap:   { sheet: "Kapasitas Stockpile", optional: true, cols: [["Site","s","text"],["Kapasitas","cap","num"],["Batas kuning %","lo","num"],["Batas hijau %","hi","num"]] },
+  // batas stok dalam ton: < Kritis = merah, < Waspada = kuning, >= Hampir penuh = kuning, >= Kapasitas = merah
+  stokcap:   { sheet: "Kapasitas Stockpile", optional: true, cols: [["Site","s","text"],["Kapasitas","cap","num"],["Kritis","kr","num"],["Waspada","ws","num"],["Hampir penuh","hp","num"]] },
 };
 const DAILY_KEYS = ["ritase","job","catatan","alat","breakdown","stok"];
 
@@ -98,8 +99,7 @@ export async function parseWorkbook(file){
     (days[d] ||= { ritase: [], job: [], catatan: [], alat: [], breakdown: [], stok: [] })[k].push(rest);
   }));
   const dates = Object.keys(days).sort();
-  // batas warna boleh ditulis 50 atau 50% (0,5)
-  const stokcap = out.stokcap ? out.stokcap.map(r => ({ ...r, lo: r.lo != null && r.lo <= 1 ? r.lo * 100 : r.lo, hi: r.hi != null && r.hi <= 1 ? r.hi * 100 : r.hi })) : null;
+  const stokcap = out.stokcap || null;
   return { sites, fleets, days, dates, plan: out.plan || [], bulanan: out.bulanan || [], stokcap, counts: Object.fromEntries(Object.keys(SPEC).map(k => [k, (out[k] || []).length])), errors, warnings };
 }
 

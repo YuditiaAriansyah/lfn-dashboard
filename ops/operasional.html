@@ -108,14 +108,23 @@
   td .nodata{min-height:110px;}
   .donut-wrap.is-empty{grid-template-columns:1fr;}
   /* stockpile piramida */
-  .stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;}
+  .stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;}
   .stock{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;min-width:0;}
   .stock-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}
   .stock-h .nm{display:flex;align-items:center;gap:8px;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;}
-  .pyr{position:relative;}
-  .pyr svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto;overflow:visible;}
-  .pyr text{font:11px 'Inter',sans-serif;fill:var(--ink-3);}
-  .stock-val{text-align:center;}
+  .stock-body{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center;}
+  .tank svg{display:block;width:132px;height:auto;overflow:visible;}
+  .tank text,.stock-trend text{font:10.5px 'Inter',sans-serif;fill:var(--ink-2);}
+  .stock-info{display:flex;flex-direction:column;gap:12px;min-width:0;}
+  .cover{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .cover b{display:block;font-family:'Sora',sans-serif;font-size:24px;font-weight:600;line-height:1.1;}
+  .cover span{display:block;font-size:12px;color:var(--ink-2);margin-top:2px;}
+  .cover small{display:block;font-size:11px;color:var(--ink-3);margin-top:4px;}
+  .stock-trend{margin-top:8px;border-top:1px solid var(--line);padding-top:10px;}
+  .stock-trend-h{font-size:12px;font-weight:600;margin-bottom:4px;}
+  .stock-trend-h span{font-weight:400;color:var(--ink-3);margin-left:4px;}
+  .stock-trend svg{display:block;width:100%;height:auto;overflow:visible;}
+  .stock-val{text-align:left;}
   .stock-val .v{font-family:'Sora',sans-serif;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;}
   .stock-val .v small{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:4px;}
   .stock-val .p{font-size:12px;color:var(--ink-2);margin-top:2px;}
@@ -923,37 +932,67 @@ function renderDown(md){
   }).join("") : `<li class="nodata-li" style="display:block;border:0">${noData("Tidak ada unit breakdown tercatat.", "sm")}</li>`;
 }
 
-/* ================= stockpile (piramida) ================= */
-const STOCK_LABEL = { crit: "Rendah", warn: "Sedang", good: "Tinggi", none: "No data" };
-// stok terakhir per site sampai tanggal terpilih (stok = posisi, jadi hari tanpa input memakai data terakhir)
-function stockOf(site, date){
-  const ds = Object.keys(DAYS).filter(d => d <= date && (DAYS[d].stok || []).some(r => r.s === site)).sort();
-  const at = i => { const d = ds[i]; return d ? { d, ...DAYS[d].stok.find(r => r.s === site) } : null; };
-  return { cur: at(ds.length - 1), prev: at(ds.length - 2) };
+/* ================= stockpile (gauge tangki) ================= */
+// Batas dalam ton per site: < kritis = Kritis (merah), < waspada = Waspada (kuning),
+// waspada s.d. hampir penuh = Aman (hijau), >= hampir penuh = Hampir penuh (kuning), >= kapasitas = Penuh (merah)
+const STOCK_LABEL = { kritis: "Kritis", waspada: "Waspada", aman: "Aman", hampir: "Hampir penuh", penuh: "Penuh", none: "No data" };
+const STOCK_TONE = { kritis: "crit", waspada: "warn", aman: "good", hampir: "warn", penuh: "crit", none: "none" };
+const rb = v => fmt(v / 1000);
+function stockLevel(st, c){
+  if (st == null || !c) return "none";
+  if (c.cap > 0 && st >= c.cap) return "penuh";
+  if (c.hp > 0 && st >= c.hp) return "hampir";
+  if (c.kr > 0 && st < c.kr) return "kritis";
+  if (c.ws > 0 && st < c.ws) return "waspada";
+  return c.kr > 0 || c.ws > 0 || c.hp > 0 ? "aman" : "none";
 }
-function pyramidSvg(x){
-  const W = 240, cx = 120, top = 18, base = 172, H = base - top, half = 100;
-  const yAt = f => base - f*H, hw = f => half*(1 - f);
-  const band = (f0, f1) => `${cx-hw(f0)},${yAt(f0)} ${cx+hw(f0)},${yAt(f0)} ${cx+hw(f1)},${yAt(f1)} ${cx-hw(f1)},${yAt(f1)}`;
-  const lo = x.lo/100, hi = x.hi/100, has = x.pct != null, lvl = has ? Math.max(0, Math.min(x.pct/100, 1)) : 0;
-  let s = `<svg viewBox="0 0 ${W} 186" role="img" aria-label="Stockpile ${esc(x.site)}: ${has ? fmt1(x.pct) + "% dari kapasitas, status " + STOCK_LABEL[x.st] : "kapasitas belum diisi"}">`;
-  // zona: merah (bawah) - kuning - hijau (atas)
-  [[0, lo, "var(--critical)"], [lo, hi, "var(--warning)"], [hi, 1, "var(--good)"]].forEach(([a, b, c]) =>
-    s += `<polygon points="${band(a, b)}" fill="${has ? c : "var(--grid)"}" opacity="${has ? .16 : .5}"/>`);
-  // isi stok sampai level saat ini (warna mengikuti status)
-  if (has && lvl > 0) s += `<polygon points="${band(0, lvl)}" fill="${STATUS_COLOR[x.st]}" opacity=".92"/>`;
-  // batas zona
-  [[lo, x.lo], [hi, x.hi]].forEach(([f, v]) => {
-    s += `<line x1="${cx-hw(f)}" x2="${cx+hw(f)}" y1="${yAt(f)}" y2="${yAt(f)}" stroke="var(--page)" stroke-width="2"/>`;
-    s += `<line x1="${cx+hw(f)+3}" x2="${cx+hw(f)+12}" y1="${yAt(f)}" y2="${yAt(f)}" stroke="var(--ink-3)"/><text x="${cx+hw(f)+15}" y="${yAt(f)+4}">${v}%</text>`;
+// riwayat stok per site dalam bulan terpilih sampai tanggal terpilih
+function stockSeries(site, date){
+  const ym = date.slice(0, 7);
+  return Object.keys(DAYS).filter(d => d.startsWith(ym) && d <= date).sort()
+    .map(d => { const r = (DAYS[d].stok || []).find(x => x.s === site); return r ? { d, ...r } : null; }).filter(Boolean);
+}
+function tankSvg(x){
+  const W = 132, H = 214, tx = 14, tw = 44, top = 14, bot = 200, ih = bot - top;
+  const c = x.c, max = Math.max(c.cap || 0, x.cur.st || 0) || 1;
+  const y = v => bot - Math.min(v, max) / max * ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stok ${esc(x.site)} ${fmt(x.cur.st)} ton, ${STOCK_LABEL[x.lvl]}${c.cap ? ", kapasitas " + fmt(c.cap) + " ton" : ""}">`;
+  // zona latar
+  const zones = [[0, c.kr, "var(--critical)"], [c.kr, c.ws, "var(--warning)"], [c.ws, c.hp, "var(--good)"], [c.hp, c.cap, "var(--warning)"]];
+  if (c.cap) zones.forEach(([a, b, col]) => { if (a != null && b > a) s += `<rect x="${tx}" y="${y(b)}" width="${tw}" height="${y(a) - y(b)}" fill="${col}" opacity=".14"/>`; });
+  // isi stok
+  const lv = y(x.cur.st);
+  s += `<rect x="${tx}" y="${lv}" width="${tw}" height="${bot - lv}" fill="${STATUS_COLOR[STOCK_TONE[x.lvl]] || "var(--actual)"}" opacity=".9"/>`;
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="6" fill="none" stroke="var(--axis)" stroke-width="1.5"/>`;
+  // garis batas + label (ribu ton)
+  const ticks = [[c.cap, "kap."], [c.hp, "penuh"], [c.ws, "waspada"], [c.kr, "kritis"]].filter(([v]) => v > 0);
+  let lastY = -99;
+  ticks.forEach(([v, nm]) => {
+    const yy = y(v), ly = Math.max(yy + 4, lastY + 12); lastY = ly;
+    s += `<line x1="${tx}" x2="${tx + tw + 5}" y1="${yy}" y2="${yy}" stroke="var(--page)" stroke-width="1.5"/>`;
+    s += `<text x="${tx + tw + 8}" y="${ly}">${rb(v)} <tspan style="fill:var(--ink-3);opacity:.75">${nm}</tspan></text>`;
   });
-  s += `<polygon points="${cx},${top} ${cx+half},${base} ${cx-half},${base}" fill="none" stroke="var(--axis)" stroke-width="1.5" stroke-linejoin="round"/>`;
-  if (has) {
-    const y = yAt(lvl);
-    s += `<line x1="${cx-hw(lvl)-14}" x2="${cx+hw(lvl)}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>`;
-    s += `<text x="${cx-hw(lvl)-17}" y="${y+4}" text-anchor="end" style="fill:var(--ink);font-weight:600">${fmt(x.pct)}%</text>`;
-  } else s += `<text x="${cx}" y="${yAt(.28)}" text-anchor="middle" style="fill:var(--ink-2);font:600 13px Sora,sans-serif">No data</text>
-              <text x="${cx}" y="${yAt(.28)+16}" text-anchor="middle">isi kapasitas</text>`;
+  // penanda stok sekarang
+  s += `<path d="M${tx - 2},${lv} l-7,-5 v10 z" fill="var(--ink)"/>`;
+  return s + `</svg>`;
+}
+function trendSvg(x){
+  const ser = x.series, c = x.c, DD = +state.date.slice(8, 10);
+  const W = 300, H = 96, m = { t: 8, r: 8, b: 16, l: 30 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = niceMax(Math.max(c.cap || 0, ...ser.map(r => r.st)) * 1.02);
+  const xd = d => m.l + (DD > 1 ? (d - 1) / (DD - 1) * iw : iw / 2), y = v => m.t + ih - v / max * ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tren stok harian ${esc(x.site)} bulan ini">`;
+  [0, max / 2, max].forEach(v => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "var(--grid)" : "var(--axis)"}"/><text x="${m.l - 5}" y="${y(v) + 3}" text-anchor="end">${rb(v)}</text>`);
+  [[c.kr, "var(--critical)"], [c.hp, "var(--warning)"]].forEach(([v, col]) => { if (v > 0) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${col}" stroke-dasharray="4 3" opacity=".8"/>`; });
+  const pts = ser.map(r => [xd(+r.d.slice(8, 10)), y(r.st)]);
+  if (pts.length > 1) {
+    s += `<path d="M${pts[0][0]},${y(0)} ${pts.map(p => "L" + p.join(",")).join(" ")} L${pts.at(-1)[0]},${y(0)} Z" fill="var(--actual)" opacity=".12"/>`;
+    s += `<path d="${pts.map((p, i) => (i ? "L" : "M") + p.join(",")).join(" ")}" fill="none" stroke="var(--actual)" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  if (pts.length) s += `<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4" fill="var(--actual)" stroke="var(--surface-2)" stroke-width="2"/>`;
+  [1, DD].filter((v, i, a) => a.indexOf(v) === i).forEach(d => s += `<text x="${xd(d)}" y="${H - 3}" text-anchor="middle">${d}</text>`);
+  ser.forEach((r, i) => { const cx = xd(+r.d.slice(8, 10)), half = DD > 1 ? iw / (DD - 1) / 2 : iw / 2;
+    s += `<rect class="hs" data-i="${i}" x="${cx - half}" y="${m.t}" width="${half * 2}" height="${ih}" fill="transparent"/>`; });
   return s + `</svg>`;
 }
 function renderStock(){
@@ -962,43 +1001,60 @@ function renderStock(){
   const sites = [...new Set([...Object.keys(capOf), ...withData])]
     .sort((a, b) => { const ia = SITE_ORDER.indexOf(a), ib = SITE_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
   const box = $("stock");
-  const L0 = capOf[sites[0]] || {}, LO = L0.lo ?? 50, HI = L0.hi ?? 80;
-  $("stock-legend").innerHTML = `<span><i style="background:var(--critical)"></i>Rendah &lt; ${LO}%</span><span><i style="background:var(--warning)"></i>Sedang ${LO}–${HI}%</span><span><i style="background:var(--good)"></i>Tinggi ≥ ${HI}%</span><span style="color:var(--ink-3)">% stok terhadap kapasitas stockpile</span>`;
+  $("stock-legend").innerHTML = ["kritis", "waspada", "aman", "hampir", "penuh"].map(k =>
+    `<span><i style="background:${STATUS_COLOR[STOCK_TONE[k]]}"></i>${STOCK_LABEL[k]}</span>`).join("") +
+    `<span style="color:var(--ink-3)">angka batas dalam ribu ton · cadangan = stok ÷ rata-rata barging per hari bulan ini</span>`;
   if (!sites.length) { box.innerHTML = noData("Isi sheet Stockpile dan Kapasitas Stockpile di template Excel."); $("stock-sub").textContent = "-"; return; }
   let total = 0;
   const items = sites.map(site => {
-    const c = capOf[site] || {}, { cur, prev } = stockOf(site, state.date);
-    const lo = c.lo ?? 50, hi = c.hi ?? 80, cap = c.cap > 0 ? c.cap : null;
-    const pct = cur && cap ? cur.st / cap * 100 : null;
-    const st = pct == null ? "none" : pct < lo ? "crit" : pct < hi ? "warn" : "good";
+    const c = capOf[site] || {}, series = stockSeries(site, state.date);
+    const cur = series.at(-1) || null, prev = series.at(-2) || null;
+    const bgAvg = series.length ? sum(series, r => r.bg) / series.length : null;
+    const cover = cur && bgAvg > 0 ? cur.st / bgAvg : null;
     if (cur) total += cur.st || 0;
-    return { site, lo, hi, cap, pct, st, cur, prev };
+    return { site, c, series, cur, prev, bgAvg, cover, lvl: stockLevel(cur?.st, c) };
   });
   $("stock-sub").textContent = `per ${tglPanjang(state.date)} · total ${fmt(total)} t · ${items.length} site`;
   box.innerHTML = items.map((x, i) => {
-    const d = x.cur && x.prev ? x.cur.st - x.prev.st : null;
-    return `<article class="stock" data-i="${i}">
-      <div class="stock-h"><span class="nm"><span class="site-dot" style="background:${siteColor(x.site)}"></span>${esc(x.site)}</span>${pill(x.st, STOCK_LABEL[x.st])}</div>
-      ${x.cur ? `<div class="pyr" data-i="${i}">${pyramidSvg(x)}</div>
-        <div class="stock-val"><div class="v">${fmt(x.cur.st)}<small>t</small></div>
-          <div class="p">${x.cap ? `${fmt1(x.pct)}% dari kapasitas ${fmt(x.cap)} t` : "Kapasitas belum diisi"}</div></div>
-        ${x.pct > 100 ? `<div class="stock-note">${ICON.warn.replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-2px;margin-right:4px"')}Melebihi kapasitas ${fmt(x.cur.st - x.cap)} t</div>` : ""}
-        ${x.cur.d < state.date ? `<div class="stock-note">Data terakhir ${tglPanjang(x.cur.d)}</div>` : ""}
-        <div class="stock-stats">
-          <div><span>Coal ROM</span><b>${fmt(x.cur.rom)}</b></div>
-          <div><span>Barging</span><b>${fmt(x.cur.bg)}</b></div>
-          <div><span>Δ stok</span><b>${d == null ? "—" : (d > 0 ? "▲ +" : d < 0 ? "▼ −" : "") + fmt(Math.abs(d))}</b></div>
-        </div>`
-      : noData("Belum ada data stok sampai tanggal ini.", "sm")}
+    if (!x.cur) return `<article class="stock"><div class="stock-h"><span class="nm"><span class="site-dot" style="background:${siteColor(x.site)}"></span>${esc(x.site)}</span>${pill("none", "No data")}</div>${noData("Belum ada data stok bulan ini sampai tanggal terpilih.", "sm")}</article>`;
+    const d = x.prev ? x.cur.st - x.prev.st : null;
+    return `<article class="stock">
+      <div class="stock-h"><span class="nm"><span class="site-dot" style="background:${siteColor(x.site)}"></span>${esc(x.site)}</span>${pill(STOCK_TONE[x.lvl], STOCK_LABEL[x.lvl])}</div>
+      <div class="stock-body">
+        <div class="tank" data-i="${i}">${tankSvg(x)}</div>
+        <div class="stock-info">
+          <div class="stock-val"><div class="v">${fmt(x.cur.st)}<small>t</small></div>
+            <div class="p">${x.c.cap ? `${fmt1(x.cur.st / x.c.cap * 100)}% dari kapasitas ${fmt(x.c.cap)} t` : "Kapasitas belum diisi"}</div></div>
+          <div class="cover"><b class="num">${x.cover == null ? "—" : fmt1(x.cover)}</b><span>${x.cover == null ? "belum ada barging bulan ini" : "hari cadangan"}</span>
+            ${x.bgAvg ? `<small>rata-rata barging ${fmt(x.bgAvg)} t/hari</small>` : ""}</div>
+          ${x.cur.d < state.date ? `<div class="stock-note">Data terakhir ${tglPanjang(x.cur.d)}</div>` : ""}
+        </div>
+      </div>
+      <div class="stock-stats">
+        <div><span>Coal ROM</span><b>${fmt(x.cur.rom)}</b></div>
+        <div><span>Barging</span><b>${fmt(x.cur.bg)}</b></div>
+        <div><span>Δ stok</span><b>${d == null ? "—" : (d > 0 ? "▲ +" : d < 0 ? "▼ −" : "") + fmt(Math.abs(d))}</b></div>
+      </div>
+      <div class="stock-trend" data-i="${i}"><div class="stock-trend-h">Tren stok ${BULAN[+state.date.slice(5, 7) - 1]} <span>ribu ton · garis putus: kritis &amp; hampir penuh</span></div>${trendSvg(x)}</div>
     </article>`;
   }).join("");
-  bindTip(box, ".pyr", i => {
-    const x = items[i];
+  bindTip(box, ".tank", i => {
+    const x = items[i], c = x.c;
     return `<div class="t">${esc(x.site)} · ${tglPanjang(x.cur.d)}</div>
       <div class="r"><span>Stok akhir</span><b class="num">${fmt(x.cur.st)} t</b></div>
-      ${x.cap ? `<div class="r"><span>Kapasitas</span><span class="num">${fmt(x.cap)} t</span></div><div class="r"><span>Terisi</span><span class="num">${fmt1(x.pct)}%</span></div>` : ""}
-      <div class="r"><span>Coal ROM</span><span class="num">${fmt(x.cur.rom)} t</span></div>
-      <div class="r"><span>Barging</span><span class="num">${fmt(x.cur.bg)} t</span></div>`;
+      ${c.cap ? `<div class="r"><span>Kapasitas</span><span class="num">${fmt(c.cap)} t</span></div>` : ""}
+      ${c.hp ? `<div class="r"><span>Hampir penuh</span><span class="num">${fmt(c.hp)} t</span></div>` : ""}
+      ${c.ws ? `<div class="r"><span>Waspada</span><span class="num">${fmt(c.ws)} t</span></div>` : ""}
+      ${c.kr ? `<div class="r"><span>Kritis</span><span class="num">${fmt(c.kr)} t</span></div>` : ""}`;
+  });
+  box.querySelectorAll(".stock-trend").forEach(el => {
+    const x = items[+el.dataset.i];
+    bindTip(el, ".hs", j => { const r = x.series[j];
+      return `<div class="t">${esc(x.site)} · ${tglPanjang(r.d)}</div>
+        <div class="r"><span>Stok akhir</span><b class="num">${fmt(r.st)} t</b></div>
+        <div class="r"><span>Coal ROM</span><span class="num">${fmt(r.rom)} t</span></div>
+        <div class="r"><span>Barging</span><span class="num">${fmt(r.bg)} t</span></div>
+        <div class="r"><span>Status</span><span>${STOCK_LABEL[stockLevel(r.st, x.c)]}</span></div>`; });
   });
 }
 
