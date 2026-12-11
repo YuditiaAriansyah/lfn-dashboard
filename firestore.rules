@@ -38,14 +38,19 @@ service cloud.firestore {
       return request.auth.token.email;
     }
 
+    // email harus terverifikasi (akun Google selalu terverifikasi)
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
     function isAdmin() {
       // Samakan dengan ADMIN_EMAILS di access.js
-      return isAuthenticated() &&
+      return isAuthenticated() && isVerified() &&
              userEmail() in ["yuditia.ariansyah@lfn-id.com", "muhammad.sandy@lfn-id.com"];
     }
 
     function isLfnEmail() {
-      return isAuthenticated() && userEmail().matches("^[a-zA-Z0-9._%+-]+@lfn-id\\.com$");
+      return isAuthenticated() && isVerified() && userEmail().matches("^[a-zA-Z0-9._%+-]+@lfn-id\\.com$");
     }
 
     function isValidRoleId(id) {
