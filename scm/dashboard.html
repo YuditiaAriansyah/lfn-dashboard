@@ -33,6 +33,23 @@
   .chip b{color:var(--ink);font-weight:600;}
   .chip input,.chip select{background:transparent;border:0;color:var(--ink);font-weight:600;color-scheme:dark;cursor:pointer;}
   .live-dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18);}
+  /* navigasi laporan per tanggal */
+  .repnav{display:inline-flex;align-items:stretch;height:34px;border:1px solid var(--line);background:var(--surface);border-radius:8px;overflow:hidden;}
+  .repnav button{width:34px;background:transparent;border:0;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
+  .repnav button:hover:not(:disabled){background:rgba(255,255,255,.05);color:var(--ink);}
+  .repnav button:disabled{opacity:.35;cursor:not-allowed;}
+  .repnav button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .repnav select{background:transparent;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);color:var(--ink);font-weight:600;padding:0 8px;color-scheme:dark;cursor:pointer;max-width:220px;}
+  .repnav button:focus-visible,.repnav select:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;}
+  .chip.cal{padding:0 8px;} .chip.cal input{width:118px;font-weight:500;color:var(--ink-2);}
+  .rep-strip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px;}
+  .rep-strip .rt{font-family:'Sora',sans-serif;font-size:13px;font-weight:600;margin-right:6px;}
+  .rep-strip .rt small{display:block;font-family:'Inter',sans-serif;font-weight:400;font-size:11.5px;color:var(--ink-3);margin-top:2px;}
+  .rep-site{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 11px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;}
+  .rep-site>b{font-weight:600;}
+  .rep-k{display:inline-flex;align-items:center;gap:4px;color:var(--ink-3);white-space:nowrap;}
+  .rep-k svg{width:13px;height:13px;flex:none;}
+  .rep-k.on{color:var(--good-text);} .rep-k.old{color:var(--warning);}
   .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warning);background:rgba(251,179,21,.08);font-weight:600;}
 
   .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px;}
@@ -147,6 +164,7 @@
   @media (max-width:1280px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr));} }
   @media (max-width:1000px){ .row.a,.row.b,.row.c{grid-template-columns:1fr;} }
   @media (max-width:640px){
+    .repnav{height:44px;flex:1 1 auto;} .repnav button{width:44px;} .repnav select{flex:1;max-width:none;min-width:0;} .chip.cal{height:44px;}
     body{padding:14px 12px;} .kpis{grid-template-columns:1fr 1fr;} .kpi .val{font-size:21px;}
     .item{grid-template-columns:minmax(0,1fr);gap:6px;} .item .st{justify-self:start;grid-row:2;} .item .bb{grid-row:3;}
     .kpis .kpi:last-child{grid-column:1/-1;}
@@ -169,13 +187,19 @@
   <div class="head-right">
     <span class="chip" id="src-chip"><span class="live-dot"></span><span id="src-text">Memuat…</span></span>
     <label class="chip">Site <select id="site-pick" aria-label="Pilih site"><option value="">Semua site</option></select></label>
-    <label class="chip">Tanggal <input type="date" id="date-pick" aria-label="Tanggal data" /></label>
+    <div class="repnav" role="group" aria-label="Tanggal laporan">
+      <button type="button" id="rep-prev" aria-label="Laporan sebelumnya"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <select id="rep-pick" aria-label="Pilih tanggal laporan"></select>
+      <button type="button" id="rep-next" aria-label="Laporan berikutnya"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <label class="chip cal" title="Lompat ke tanggal lain"><input type="date" id="date-pick" aria-label="Lompat ke tanggal" /></label>
   </div>
 </header>
 
 <div class="card empty" id="empty" hidden><h2 id="empty-title"></h2><p id="empty-text"></p></div>
 
 <main id="content" hidden>
+  <section class="rep-strip" id="rep-strip" aria-label="Laporan yang tersedia"></section>
   <section class="kpis" id="kpis" aria-label="Ringkasan"></section>
 
   <div class="sec-title">Stok gudang</div>
@@ -337,12 +361,26 @@ function showEmpty(title, text){ $("content").hidden = true; $("empty").hidden =
 async function loadYear(y){
   if (loadedYears.has(y) || MOCK) return;
   const rng = (col, a, b) => getDocs(query(collection(db, col), where(documentId(), ">=", a), where(documentId(), "<=", b)));
-  const [s, c, o] = await Promise.all([rng("scmStock", `${y}-01-01`, `${y}-12-31~`), rng("scmCons", `${y}-01`, `${y}-12~`), rng("scmOut", `${y}-01-01`, `${y}-12-31`)]);
+  const [s, c, o] = await Promise.all([rng("scmStock", `${y}-01-01`, `${y}-12-31~`), rng("scmCons", `${y}-01-01`, `${y}-12-31~`), rng("scmOut", `${y}-01-01`, `${y}-12-31~`)]);
   s.forEach(d => STOCK[d.id] = d.data()); c.forEach(d => CONS[d.id] = d.data()); o.forEach(d => OUT[d.id] = d.data());
   loadedYears.add(y);
 }
 function sitesAll(){
-  return [...new Set([...(META.sites || []), ...Object.values(STOCK).map(d => d.site), ...Object.values(CONS).map(d => d.site)].filter(Boolean))].sort();
+  return [...new Set([...(META.sites || []), ...[STOCK, CONS, OUT].flatMap(m => Object.values(m).map(d => d.site))].filter(Boolean))].sort();
+}
+/* ---- indeks laporan: tanggal laporan -> site -> jenis (stock / cons / out) ---- */
+const hasRows = d => ["reorder", "tyre", "oil", "rows"].some(k => (d[k] || []).length);
+function reportIndex(){
+  const idx = {};
+  [[STOCK, "stock"], [CONS, "cons"], [OUT, "out"]].forEach(([m, kind]) => Object.values(m).forEach(d => {
+    if (!d.date || !d.site || !hasRows(d)) return;
+    ((idx[d.date] ||= {})[d.site] ||= new Set()).add(kind);
+  }));
+  return idx;
+}
+function reportDates(){
+  const idx = reportIndex();
+  return Object.keys(idx).filter(d => !state.site || idx[d][state.site]).sort().reverse();
 }
 
 /* ---- pilih data sesuai filter ---- */
@@ -357,13 +395,15 @@ function prevStockSnap(site, before){
   return Object.values(STOCK).filter(d => d.site === site && d.date < before).sort((a, b) => a.date.localeCompare(b.date)).at(-1) || null;
 }
 const ym = () => state.date.slice(0, 7);
+// consignment & pengeluaran: bulan berjalan s.d. tanggal laporan terpilih (bulan lalu: sampai tanggal yang sama)
 function consRows(month = ym()){
-  return Object.values(CONS).filter(d => d.month === month && (!state.site || d.site === state.site))
-    .flatMap(d => (d.rows || []).map(r => ({ ...r, site: d.site }))).filter(r => r.d <= state.date || month !== ym());
+  const upto = month === ym() ? state.date : `${month}-${state.date.slice(8)}`;
+  return Object.values(CONS).filter(d => d.date?.startsWith(month) && d.date <= upto && (!state.site || d.site === state.site))
+    .flatMap(d => (d.rows || []).map(r => ({ ...r, d: r.d || d.date, site: d.site })));
 }
 function outRows(month = ym()){
-  return Object.values(OUT).filter(d => d.date.startsWith(month) && d.date <= state.date)
-    .flatMap(d => (d.rows || []).map(r => ({ ...r, d: d.date }))).filter(r => !state.site || r.proj === state.site);
+  return Object.values(OUT).filter(d => d.date?.startsWith(month) && d.date <= state.date && (!state.site || d.site === state.site))
+    .flatMap(d => (d.rows || []).map(r => ({ ...r, d: d.date, proj: r.proj || d.site })));
 }
 function prevMonth(){ const [y, m] = ym().split("-").map(Number); return m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,"0")}`; }
 
@@ -377,8 +417,39 @@ function itemStatus(r){
 }
 
 /* ================= render ================= */
+const KIND_LABEL = { stock: "Stok", cons: "Consignment", out: "Pengeluaran" };
+const KIC_SM = { on: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  old: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  off: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' };
+function renderNav(){
+  const dates = reportDates(), idx = reportIndex(), sel = $("rep-pick");
+  const opts = dates.map(d => { const n = Object.keys(idx[d]).length; return [d, `${tglPanjang(d)}${state.site ? "" : ` · ${n} site`}`]; });
+  if (!dates.includes(state.date)) opts.push([state.date, `${tglPanjang(state.date)} · belum ada`]);
+  opts.sort((a, b) => b[0].localeCompare(a[0]));
+  sel.innerHTML = opts.map(([v, t]) => `<option value="${v}" ${v === state.date ? "selected" : ""}>${esc(t)}</option>`).join("");
+  $("rep-prev").disabled = !dates.some(d => d < state.date);
+  $("rep-next").disabled = !dates.some(d => d > state.date);
+  $("date-pick").value = state.date;
+}
+function renderStrip(snaps){
+  const idx = reportIndex()[state.date] || {};
+  const sites = state.site ? [state.site] : sitesAll();
+  const n = Object.keys(idx).filter(s => !state.site || s === state.site).length;
+  let h = `<div class="rt">Laporan ${tglPanjang(state.date)}<small>${n ? `${n} site melapor` : "Belum ada laporan untuk tanggal ini"} · tanggal sesuai isi laporan, bukan tanggal upload</small></div>`;
+  h += sites.map(site => {
+    const k = idx[site] || new Set(), snap = snaps.find(x => x.site === site);
+    const cell = kind => {
+      if (k.has(kind)) return `<span class="rep-k on">${KIC_SM.on}${KIND_LABEL[kind]}</span>`;
+      if (kind === "stock" && snap) return `<span class="rep-k old" title="Stok memakai laporan terakhir sebelum tanggal ini">${KIC_SM.old}Stok per ${tglPanjang(snap.date)}</span>`;
+      return `<span class="rep-k">${KIC_SM.off}${KIND_LABEL[kind]}</span>`;
+    };
+    return `<div class="rep-site"><b>${esc(site)}</b>${["stock", "cons", "out"].map(cell).join("")}</div>`;
+  }).join("");
+  $("rep-strip").innerHTML = h;
+}
 function render(){
   const snaps = stockSnap(), cons = consRows(), out = outRows();
+  renderNav(); renderStrip(snaps);
   renderKpis(snaps, cons, out);
   renderItems(snaps); renderOil(snaps); renderTyres(snaps);
   renderConsMix(cons); renderConsVendor(cons); renderConsDaily(cons); renderConsItems(cons); renderConsUnit(cons);
@@ -411,10 +482,10 @@ function renderKpis(snaps, cons, out){
   const tile = (ic, color, label, val, foot, extra = "") => `<div class="card kpi"><div class="label"><span class="ic" style="color:${color}">${KIC[ic]}</span>${label}</div><div class="val num">${val}</div>${extra}<div class="foot">${foot}</div></div>`;
   $("kpis").innerHTML = [
     tile("cons", "var(--t-part)", "Consignment bulan ini", cons.length ? rp(consTot) : "—",
-      cons.length ? `${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% vs bln lalu` : ""}` : ND_PILL,
+      cons.length ? `Tgl ${tglPanjang(state.date).replace(/ \d{4}$/, "")}: <b>${rp(sum(cons.filter(r => r.d === state.date), r => r.tot))}</b> · ${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% vs bln lalu` : ""}` : ND_PILL,
       cons.length ? `<div class="mix" aria-hidden="true">${mix.filter(m => m[1] > 0).map(([t, v]) => `<i style="width:${v / consTot * 100}%;background:${TIPE_COLOR[t]}"></i>`).join("")}</div>` : ""),
     tile("out", "var(--brand)", "Pengeluaran gudang bulan ini", out.length ? rp(outTot) : "—",
-      out.length ? `${fmt(out.length)} item keluar · ${new Set(out.map(r => r.d)).size} hari` : ND_PILL,
+      out.length ? `Tgl ${tglPanjang(state.date).replace(/ \d{4}$/, "")}: <b>${rp(sum(out.filter(r => r.d === state.date), r => r.tot))}</b> · ${fmt(out.length)} item keluar · ${new Set(out.map(r => r.d)).size} hari` : ND_PILL,
       out.length ? `<div class="spark">${sparkSvg(dailySeries(out), "var(--brand)")}</div>` : ""),
     tile("alert", nCrit ? "var(--crit-text)" : nWarn ? "var(--warning)" : "var(--good-text)", "Item perlu reorder", items.length ? `${nCrit}<small>dari ${items.length} item</small>` : "—",
       items.length ? (nCrit ? pill("crit", `${nCrit} di bawah MIN / habis`) : nWarn ? pill("warn", `${nWarn} dekat reorder`) : pill("good", "Semua aman")) : ND_PILL),
@@ -429,7 +500,7 @@ function renderKpis(snaps, cons, out){
 function renderItems(snaps){
   const box = $("items");
   const items = snaps.flatMap(s => (s.reorder || []).map(r => ({ ...r, site: s.site, date: s.date })));
-  $("items-sub").textContent = snaps.length ? `per ${snaps.map(s => `${s.site} ${tglPanjang(s.date)}`).join(" · ")}` : "-";
+  $("items-sub").textContent = snaps.length ? `per ${snaps.map(s => `${s.site} ${tglPanjang(s.date)}${s.date < state.date ? " (laporan terakhir)" : ""}`).join(" · ")}` : "-";
   $("items-legend").innerHTML = items.length ? `<span><i class="key" style="background:rgba(255,255,255,.12)"></i>Rentang MIN–MAX</span><span><i class="key" style="width:2px;height:12px;background:var(--ink-2)"></i>Titik reorder</span><span>Batang = SOH, warna = status</span>` : "";
   if (!items.length) { box.innerHTML = noData("Unggah Laporan Stock Harian lewat menu SCM › Input &amp; Data, atau isi lewat form input.", "", "bullet"); return; }
   const rank = { crit: 0, warn: 1, good: 2, none: 3 };
@@ -590,26 +661,26 @@ function renderOutItems(out){
 function showData(){
   $("empty").hidden = true; $("content").hidden = false;
   const sp = $("site-pick"); sp.innerHTML = `<option value="">Semua site</option>` + sitesAll().map(s => `<option ${s === state.site ? "selected" : ""}>${esc(s)}</option>`).join("");
-  const dp = $("date-pick"); dp.value = state.date; if (META.lastDate) dp.max = META.lastDate > state.date ? META.lastDate : state.date;
   render();
 }
 $("site-pick").addEventListener("change", e => { state.site = e.target.value; render(); });
-$("date-pick").addEventListener("change", async e => { if (!e.target.value) return; state.date = e.target.value; await loadYear(state.date.slice(0, 4)); render(); });
+async function goDate(d){ if (!d) return; state.date = d; await loadYear(d.slice(0, 4)); render(); }
+$("date-pick").addEventListener("change", e => goDate(e.target.value));
+$("rep-pick").addEventListener("change", e => goDate(e.target.value));
+$("rep-prev").addEventListener("click", () => goDate(reportDates().find(d => d < state.date)));
+$("rep-next").addEventListener("click", () => goDate([...reportDates()].reverse().find(d => d > state.date)));
 
 showEmpty("Memuat data…", "");
 // Mode uji lokal: http://localhost:5500/scm/dashboard.html?mock=1 (hanya di localhost, data contoh fiktif)
 const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
 if (MOCK) {
-  const { parseScmFile } = await import("../scm-upload.js?mock=" + Date.now());
+  const { parseScmFile, scmDocsOf } = await import("../scm-upload.js?mock=" + Date.now());
   const files = MOCK === "empty" ? [] : ["_mock_stock_sd_10", "_mock_stock_sd_11", "_mock_stock_sb_11", "_mock_consignment", "_mock_keluar_9", "_mock_keluar_10", "_mock_keluar_11"];
-  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-");
   for (const f of files) {
     const p = await parseScmFile(new File([await (await fetch(f + ".xlsx", { cache: "no-store" })).blob()], f + ".xlsx"));
-    if (p.kind === "stock") STOCK[`${p.date}_${slug(p.site)}`] = p;
-    if (p.kind === "cons") p.months.forEach(m => CONS[`${m}_${slug(p.site)}`] = { month: m, site: p.site, rows: p.rows.filter(r => r.d.startsWith(m)) });
-    if (p.kind === "out") OUT[p.date] = p;
+    scmDocsOf(p).forEach(x => ({ scmStock: STOCK, scmCons: CONS, scmOut: OUT })[x.col][x.id] = x.data);
   }
-  const dates = [...Object.values(STOCK).map(d => d.date), ...Object.keys(OUT)].sort();
+  const dates = Object.keys(reportIndex()).sort();
   META = { lastDate: dates.at(-1), sites: [] }; state.date = META.lastDate || todayYmd();
   $("src-chip").classList.add("demo");
   showData();
