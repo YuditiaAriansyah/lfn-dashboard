@@ -1,9 +1,11 @@
 // Parser & penyimpan data SCM dari tiga template Excel SCM (dipakai apa adanya, tanpa ubah format):
-//   1. TEMPLATE LAPORAN STOCK HARIAN       -> scmStock/{YYYY-MM-DD}_{site}  (snapshot per tanggal & site)
-//   2. TEMPLATE CONSIGNMENT (13 sheet)     -> scmCons/{YYYY-MM}_{site}      (pemakaian consignment per bulan & site)
-//   3. TEMPLATE PENGELUARAN ITEM STOCK     -> scmOut/{YYYY-MM-DD}           (pengeluaran gudang per tanggal)
-//   scmMeta/master = { lastDate, sites, updatedAt, updatedBy }
-import { doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// Semua laporan disimpan menurut TANGGAL LAPORAN di file (bukan tanggal upload), per site:
+//   1. TEMPLATE LAPORAN STOCK HARIAN       -> scmStock/{YYYY-MM-DD}_{site}  (snapshot stok per tanggal & site)
+//   2. TEMPLATE CONSIGNMENT (13 sheet)     -> scmCons/{YYYY-MM-DD}_{site}   (pemakaian per tanggal di kolom TANGGAL & site)
+//   3. TEMPLATE PENGELUARAN ITEM STOCK     -> scmOut/{YYYY-MM-DD}_{site}    (pengeluaran per tanggal & nama proyek/site)
+//   Upload ulang hanya mengganti tanggal + site yang ada di file; laporan tanggal lain tetap tersimpan.
+//   scmMeta/master = { lastDate, sites, reports: { "YYYY-MM-DD": { site: ["stock","cons","out"] } }, updatedAt, updatedBy }
+import { doc, getDoc, writeBatch, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const XLSX_URL = "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs";
 let XLSX = null;
@@ -175,45 +177,58 @@ export async function parseScmFile(file){
 }
 
 /* ---------------- simpan ---------------- */
-export async function saveScm(db, parsedList, userEmail){
-  const stamp = { updatedAt: serverTimestamp(), updatedBy: userEmail };
-  const ops = []; const dates = [], sites = new Set();
-  for (const p of parsedList) {
-    if (p.errors?.length) continue;
-    if (p.kind === "stock") {
-      ops.push([doc(db, "scmStock", `${p.date}_${slug(p.site)}`), { date: p.date, site: p.site, reorder: p.reorder, tyre: p.tyre, oil: p.oil, fileName: p.fileName, ...stamp }]);
-      dates.push(p.date); sites.add(p.site);
-    } else if (p.kind === "cons") {
-      // isi bulan yang ada di file menggantikan data consignment bulan itu untuk site yang sama
-      for (const m of p.months) ops.push([doc(db, "scmCons", `${m}_${slug(p.site)}`), { month: m, site: p.site, rows: p.rows.filter(r => r.d.startsWith(m)), fileName: p.fileName, ...stamp }]);
-      dates.push(p.date); sites.add(p.site);
-    } else if (p.kind === "out") {
-      ops.push([doc(db, "scmOut", p.date), { date: p.date, rows: p.rows, fileName: p.fileName, ...stamp }]);
-      dates.push(p.date);
-    }
+// Pecah hasil parse menjadi dokumen per tanggal & site: [{ col, id, date, site, kind, data }]
+export function scmDocsOf(p){
+  const out = [];
+  if (p.errors?.length || !p.kind) return out;
+  if (p.kind === "stock")
+    out.push({ col: "scmStock", id: `${p.date}_${slug(p.site)}`, date: p.date, site: p.site, kind: "stock",
+      data: { date: p.date, site: p.site, reorder: p.reorder, tyre: p.tyre, oil: p.oil, fileName: p.fileName } });
+  else if (p.kind === "cons") {
+    const byDay = new Map();
+    p.rows.forEach(r => { if (!byDay.has(r.d)) byDay.set(r.d, []); byDay.get(r.d).push(r); });
+    for (const [d, rows] of [...byDay].sort()) out.push({ col: "scmCons", id: `${d}_${slug(p.site)}`, date: d, site: p.site, kind: "cons",
+      data: { date: d, site: p.site, reportDate: p.date, rows, fileName: p.fileName } });
+  } else if (p.kind === "out") {
+    const bySite = new Map();
+    p.rows.forEach(r => { const s = r.proj || "Tanpa site"; if (!bySite.has(s)) bySite.set(s, []); bySite.get(s).push({ ...r, proj: s }); });
+    for (const [site, rows] of bySite) out.push({ col: "scmOut", id: `${p.date}_${slug(site)}`, date: p.date, site, kind: "out",
+      data: { date: p.date, site, rows, fileName: p.fileName } });
   }
+  return out;
+}
+const hasRows = d => ["reorder", "tyre", "oil", "rows"].some(k => (d[k] || []).length);
+// indeks laporan di scmMeta/master: tanggal -> site -> jenis laporan
+function metaPatch(pm, docs, stamp){
+  const reports = {};
+  docs.forEach(x => { (reports[x.date] ||= {})[x.site] ||= []; reports[x.date][x.site].push(x); });
+  const r = {};
+  for (const [d, bySite] of Object.entries(reports)) { r[d] = {};
+    for (const [site, list] of Object.entries(bySite)) {
+      const add = [...new Set(list.filter(x => hasRows(x.data)).map(x => x.kind))], rem = [...new Set(list.filter(x => !hasRows(x.data)).map(x => x.kind))];
+      if (add.length) r[d][site] = arrayUnion(...add); else if (rem.length) r[d][site] = arrayRemove(...rem);
+    } }
+  const dates = docs.filter(x => hasRows(x.data)).map(x => x.date);
+  return { lastDate: [pm.lastDate, ...dates].filter(Boolean).sort().at(-1) || null,
+    sites: [...new Set([...(pm.sites || []), ...docs.filter(x => hasRows(x.data)).map(x => x.site)])], reports: r, ...stamp };
+}
+async function writeDocs(db, docs, userEmail){
+  const stamp = { updatedAt: serverTimestamp(), updatedBy: userEmail };
   const metaRef = doc(db, "scmMeta", "master");
   const prev = await getDoc(metaRef); const pm = prev.exists() ? prev.data() : {};
-  const lastDate = [pm.lastDate, ...dates].filter(Boolean).sort().at(-1) || null;
-  ops.push([metaRef, { lastDate, sites: [...new Set([...(pm.sites || []), ...sites])], ...stamp }]);
-  for (let i = 0; i < ops.length; i += 400) {
+  for (let i = 0; i < docs.length; i += 400) {
     const b = writeBatch(db);
-    ops.slice(i, i + 400).forEach(([ref, data]) => b.set(ref, data));
+    docs.slice(i, i + 400).forEach(x => b.set(doc(db, x.col, x.id), { ...x.data, ...stamp }));
+    if (i + 400 >= docs.length) b.set(metaRef, metaPatch(pm, docs, stamp), { merge: true });
     await b.commit();
   }
-  return { written: ops.length - 1, lastDate };
+  return { written: docs.length, lastDate: metaPatch(pm, docs, {}).lastDate };
 }
-
-/* ---------------- simpan satu dokumen (grid / form input) ---------------- */
-// col: scmStock | scmCons | scmOut; meta: { date: tanggal data terakhir, site } untuk scmMeta/master
-export async function saveScmDoc(db, col, id, data, userEmail, meta = {}){
-  const stamp = { updatedAt: serverTimestamp(), updatedBy: userEmail };
-  const metaRef = doc(db, "scmMeta", "master");
-  const prev = await getDoc(metaRef); const pm = prev.exists() ? prev.data() : {};
-  const b = writeBatch(db);
-  b.set(doc(db, col, id), { ...data, ...stamp });
-  b.set(metaRef, {
-    lastDate: [pm.lastDate, meta.date].filter(Boolean).sort().at(-1) || null,
-    sites: [...new Set([...(pm.sites || []), ...(meta.site ? [meta.site] : [])])], ...stamp });
-  await b.commit();
+export async function saveScm(db, parsedList, userEmail){
+  return writeDocs(db, parsedList.flatMap(scmDocsOf), userEmail);
+}
+// satu dokumen dari grid / form input
+export async function saveScmDoc(db, col, id, data, userEmail){
+  const kind = { scmStock: "stock", scmCons: "cons", scmOut: "out" }[col];
+  return writeDocs(db, [{ col, id, date: data.date, site: data.site, kind, data }], userEmail);
 }
