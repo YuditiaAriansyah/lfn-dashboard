@@ -152,6 +152,16 @@
   @media (max-width:1200px){ .tiles{grid-template-columns:1fr 1fr;} }
   @media (max-width:700px){ .tiles{grid-template-columns:1fr;} .fld.wide{grid-column:1/-1;} }
   @media (max-width:640px){ body{padding:14px 12px;} .toolbar input[type=search]{width:100%;} .fhead,.fsheets,.fbody,.ffoot{padding-left:14px;padding-right:14px;} .ffoot .btn{flex:1;justify-content:center;} }
+  .hist-h{font-family:'Sora',sans-serif;font-size:12.5px;font-weight:600;color:var(--ink-2);margin:14px 0 6px;}
+  .hist{display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto;padding-right:2px;}
+  .hrow{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:start;font-size:12.5px;}
+  .hd{color:var(--ink-2);padding-top:6px;white-space:nowrap;}
+  .hs{display:flex;flex-wrap:wrap;gap:5px;}
+  .hsite{font:inherit;font-size:12px;color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;min-height:28px;cursor:pointer;text-align:left;}
+  .hsite b{color:var(--ink);font-weight:600;margin-right:3px;}
+  .hsite:hover{border-color:var(--brand);} .hsite:focus-visible{outline:2px solid var(--brand);outline-offset:1px;}
+  .hmore{font-size:12px;color:var(--ink-3);margin:4px 0 0;}
+  @media (max-width:640px){ .hsite{min-height:36px;} }
 </style>
 </head>
 <body>
@@ -189,7 +199,7 @@
   <div class="card">
     <span class="tile-ic"><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></span>
     <h2>Upload Excel</h2>
-    <p class="sub">Jenis template, tanggal dan site dibaca otomatis. Bisa beberapa file sekaligus. Data dengan tanggal &amp; site yang sama akan diganti.</p>
+    <p class="sub">Laporan disimpan menurut <b>tanggal di dalam laporan</b>, bukan tanggal upload. Upload ulang hanya mengganti tanggal &amp; site yang sama; laporan hari lain tetap tersimpan.</p>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Pilih file Excel untuk diunggah">
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden />
       <b>Pilih file</b> atau tarik file .xlsx ke sini
@@ -202,14 +212,15 @@
     <span class="tile-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
     <h2>Status data</h2>
     <ul class="stat-list" id="stats"></ul>
+    <h3 class="hist-h">Laporan per tanggal</h3>
+    <div class="hist" id="hist" aria-label="Riwayat laporan per tanggal dan site"></div>
   </div>
 </section>
 
-<section class="card grid-card">
+<section class="card grid-card" id="grid-card">
   <div class="tabs" id="tabs" role="tablist" aria-label="Jenis data"></div>
   <div class="toolbar">
     <label id="l-date">Tanggal <input type="date" id="g-date" /></label>
-    <label id="l-month" hidden>Bulan <input type="month" id="g-month" /></label>
     <label id="l-site">Site <input list="dl-site" id="g-site" placeholder="Pilih site" autocomplete="off" style="width:150px" /></label>
     <input type="search" id="g-q" placeholder="Cari teks…" aria-label="Cari di tabel" />
     <span class="doc-note" id="doc-note"></span>
@@ -249,7 +260,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { TabulatorFull as Tabulator } from "https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator_esm.min.mjs";
-import { parseScmFile, saveScm, saveScmDoc, titleSite, slug } from "../scm-upload.js?v=20261211l";
+import { parseScmFile, saveScm, saveScmDoc, scmDocsOf, titleSite, slug } from "../scm-upload.js?v=20261212a";
 import { loadAccess, canSee, canEditScm } from "../access.js?v=20261211m";
 
 const app = initializeApp({
@@ -275,13 +286,13 @@ const ICON = {
 };
 
 /* ================= definisi data =================
-   Tiga dokumen: stok (per tanggal & site, berisi 3 tabel), consignment (per bulan & site), pengeluaran (per tanggal). */
+   Semua laporan per TANGGAL LAPORAN & site: stok (3 tabel), consignment, pengeluaran. */
 const TIPE_LIST = ["Sparepart", "Oil & coolant", "Tyre"];
 const VENDORS = ["MPM", "ISI", "AKM", "APU", "SANY", "MTP", "DGSE", "IPW", "NATLAS", "ABE", "KJP"];
 const DOCS = {
   stock: { col: "scmStock", period: "date", site: true,  empty: () => ({ reorder: [], tyre: [], oil: [] }) },
-  cons:  { col: "scmCons",  period: "month", site: true, empty: () => ({ rows: [] }) },
-  out:   { col: "scmOut",   period: "date", site: false, empty: () => ({ rows: [] }) },
+  cons:  { col: "scmCons",  period: "date", site: true,  empty: () => ({ rows: [] }) },
+  out:   { col: "scmOut",   period: "date", site: true,  empty: () => ({ rows: [] }) },
 };
 // [label, field, tipe, wajib, opsi]
 const KINDS = {
@@ -296,11 +307,11 @@ const KINDS = {
     desc: "Stok oli, pelumas dan coolant dalam kemasan (drum / pail).",
     fields: [["Kode", "k", "text", true], ["Part number", "pn", "text"], ["Deskripsi", "ds", "text", true, { wide: true }], ["Actual", "act", "num", true]] },
   cons: { label: "Consignment", color: "var(--t-oil)", doc: "cons", arr: "rows",
-    desc: "Pemakaian barang consignment. Total kosong = qty × harga.",
-    fields: [["Tanggal", "d", "date", true], ["Tipe", "tipe", "list", true, { values: TIPE_LIST }], ["Vendor", "vendor", "text", true, { list: "dl-vendor" }], ["Kode barang", "k", "text"], ["Part number", "pn", "text"], ["Nama barang", "nm", "text", true, { wide: true }], ["Qty", "q", "num", true], ["Satuan", "uom", "text", false, { list: "dl-uom" }], ["Harga", "h", "num"], ["Total harga", "tot", "num"], ["Unit", "unit", "text"], ["Kategori", "kat", "text", false, { list: "dl-kat" }]] },
+    desc: "Pemakaian barang consignment pada tanggal & site ini. Total kosong = qty × harga.",
+    fields: [["Tipe", "tipe", "list", true, { values: TIPE_LIST }], ["Vendor", "vendor", "text", true, { list: "dl-vendor" }], ["Kode barang", "k", "text"], ["Part number", "pn", "text"], ["Nama barang", "nm", "text", true, { wide: true }], ["Qty", "q", "num", true], ["Satuan", "uom", "text", false, { list: "dl-uom" }], ["Harga", "h", "num"], ["Total harga", "tot", "num"], ["Unit", "unit", "text"], ["Kategori", "kat", "text", false, { list: "dl-kat" }]] },
   out: { label: "Pengeluaran", color: "var(--brand)", doc: "out", arr: "rows",
-    desc: "Barang keluar gudang pada tanggal ini.",
-    fields: [["Kode barang", "k", "text"], ["Part number", "pn", "text"], ["Nama barang", "nm", "text", true, { wide: true }], ["Satuan", "uom", "text", false, { list: "dl-uom" }], ["Nama proyek / site", "proj", "text", true, { list: "dl-site" }], ["Kategori", "kat", "text", false, { list: "dl-kat" }], ["Jumlah", "q", "num", true], ["Total harga", "tot", "num"]] },
+    desc: "Barang keluar gudang pada tanggal & site ini.",
+    fields: [["Kode barang", "k", "text"], ["Part number", "pn", "text"], ["Nama barang", "nm", "text", true, { wide: true }], ["Satuan", "uom", "text", false, { list: "dl-uom" }], ["Kategori", "kat", "text", false, { list: "dl-kat" }], ["Jumlah", "q", "num", true], ["Total harga", "tot", "num"]] },
 };
 const ORDER = ["reorder", "tyre", "oil", "cons", "out"];
 
@@ -311,18 +322,21 @@ async function sGet(col, id){
   if (MOCK) return MEM[col + "/" + id] ? structuredClone(MEM[col + "/" + id]) : null;
   const s = await getDoc(doc(db, col, id)); return s.exists() ? s.data() : null;
 }
-async function sSave(col, id, data, meta){
-  if (MOCK) {
-    MEM[col + "/" + id] = { ...structuredClone(data), updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } };
-    if (meta.date && (!META.lastDate || meta.date > META.lastDate)) META.lastDate = meta.date;
-    if (meta.site && !META.sites.includes(meta.site)) META.sites.push(meta.site);
-    return;
-  }
-  await saveScmDoc(db, col, id, data, USER, meta);
-  if (meta.date && (!META.lastDate || meta.date > META.lastDate)) META.lastDate = meta.date;
-  if (meta.site && !META.sites.includes(meta.site)) META.sites.push(meta.site);
+const KIND_OF = { scmStock: "stock", scmCons: "cons", scmOut: "out" };
+const filledDoc = d => ["reorder", "tyre", "oil", "rows"].some(k => (d[k] || []).length);
+// indeks laporan lokal (mode uji) sama seperti scmMeta/master.reports di server
+function memIndex(col, data){
+  const kind = KIND_OF[col], rep = ((META.reports ||= {})[data.date] ||= {}), list = new Set(rep[data.site] || []);
+  if (filledDoc(data)) list.add(kind); else list.delete(kind);
+  rep[data.site] = [...list];
+  if (filledDoc(data)) { if (!META.lastDate || data.date > META.lastDate) META.lastDate = data.date; if (!META.sites.includes(data.site)) META.sites.push(data.site); }
 }
-const docId = (dk, period, site) => dk === "out" ? period : `${period}_${slug(site)}`;
+async function refreshMeta(){ if (MOCK) return; const m = await getDoc(doc(db, "scmMeta", "master")); META = m.exists() ? { sites: [], ...m.data() } : { sites: [] }; }
+async function sSave(col, id, data){
+  if (MOCK) { MEM[col + "/" + id] = { ...structuredClone(data), updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } }; memIndex(col, data); return; }
+  await saveScmDoc(db, col, id, data, USER); await refreshMeta();
+}
+const docId = (dk, date, site) => `${date}_${slug(site)}`;
 
 /* ---- normalisasi baris sebelum disimpan ---- */
 const numOrNull = v => v === "" || v == null || isNaN(+v) ? null : +v;
@@ -332,7 +346,6 @@ function cleanRow(kind, r){
   if (kind === "reorder") { if (o.ro == null) o.ro = o.min; if (o.rf == null && o.max != null && o.soh != null) o.rf = Math.max(0, o.max - o.soh); }
   if (kind === "tyre") o.soh = (o.act || 0) + (o.rk || 0);
   if (kind === "cons" && o.tot == null && o.q != null && o.h != null) o.tot = o.q * o.h;
-  if (kind === "out" && o.proj) o.proj = titleSite(o.proj);
   return o;
 }
 const isBlank = (kind, r) => KINDS[kind].fields.every(([, f]) => r[f] == null || r[f] === "");
@@ -345,7 +358,6 @@ function rowErrors(kind, r, ctx = {}){
     else if (t === "num" && v != null && v !== "" && isNaN(+v)) e.push(`${label} harus angka`);
     else if (t === "num" && v != null && v !== "" && +v < 0) e.push(`${label} tidak boleh negatif`);
   });
-  if (kind === "cons" && r.d && ctx.month && !String(r.d).startsWith(ctx.month)) e.push(`Tanggal harus di bulan ${tgl(ctx.month)}`);
   if (kind === "cons" && r.tipe && !TIPE_LIST.includes(r.tipe)) e.push("Tipe harus Sparepart, Oil & coolant, atau Tyre");
   return e;
 }
@@ -363,7 +375,8 @@ function fillLists(){
 
 /* ================= grid ================= */
 let tab = "reorder", table = null;
-const SEL = { stock: { date: null, site: "" }, cons: { month: null, site: "" }, out: { date: null } };
+// satu pilihan tanggal laporan & site untuk semua tab
+const S = { date: null, site: "" }, SEL = { stock: S, cons: S, out: S };
 let CUR = null;   // { dk, id, period, site, data, orig, exists, info }
 const isDirty = () => !!CUR && JSON.stringify(CUR.data) !== CUR.orig;
 
@@ -383,26 +396,24 @@ async function switchTab(k){
 }
 function syncToolbar(){
   const dk = KINDS[tab].doc, d = DOCS[dk], s = SEL[dk];
-  $("l-date").hidden = d.period !== "date"; $("l-month").hidden = d.period !== "month"; $("l-site").hidden = !d.site;
-  if (d.period === "date") $("g-date").value = s.date; else $("g-month").value = s.month;
+  $("l-site").hidden = !d.site; $("g-date").value = s.date;
   if (d.site) $("g-site").value = s.site || "";
 }
 async function changePeriod(){
   const dk = KINDS[tab].doc, d = DOCS[dk], s = SEL[dk];
-  const nd = $("g-date").value, nm = $("g-month").value, ns = titleSite($("g-site").value) || "";
-  if (d.period === "date" && !nd) { $("g-date").value = s.date; return; }
-  if (d.period === "month" && !nm) { $("g-month").value = s.month; return; }
+  const nd = $("g-date").value, ns = titleSite($("g-site").value) || "";
+  if (!nd) { $("g-date").value = s.date; return; }
   if (isDirty() && !confirm("Ada perubahan yang belum disimpan. Tinggalkan tanpa menyimpan?")) { syncToolbar(); return; }
-  if (d.period === "date") s.date = nd; else s.month = nm;
+  s.date = nd;
   if (d.site) s.site = ns;
   await loadCur();
 }
-["g-date", "g-month"].forEach(i => $(i).addEventListener("change", changePeriod));
+$("g-date").addEventListener("change", changePeriod);
 $("g-site").addEventListener("change", changePeriod);
 
 async function loadCur(){
   const dk = KINDS[tab].doc, d = DOCS[dk], s = SEL[dk];
-  const period = d.period === "date" ? s.date : s.month;
+  const period = s.date;
   if (d.site && !s.site) { CUR = { dk, id: null, period, site: "", data: d.empty(), orig: JSON.stringify(d.empty()), exists: false }; renderTabs(); showTable(); return; }
   const id = docId(dk, period, s.site);
   $("doc-note").textContent = "Memuat…";
@@ -484,15 +495,14 @@ function updateDirty(){
 }
 $("b-add").onclick = () => {
   const r = { _id: ++uid };
-  if (tab === "cons") { r.d = CUR.period + (todayYmd().startsWith(CUR.period) ? todayYmd().slice(7) : "-01"); r.tipe = "Sparepart"; }
-  if (tab === "out" && SEL.stock.site) r.proj = SEL.stock.site;
+  if (tab === "cons") r.tipe = "Sparepart";
   table.addRow(r, true).then(row => { row.getElement().classList.add("cell-dirty"); table.scrollToRow(row, "top"); });
 };
 $("b-del").onclick = () => { const sel = table.getSelectedRows(); if (!sel.length) return; if (!confirm(`Hapus ${sel.length} baris dari tabel? Perubahan baru tersimpan setelah klik 'Simpan perubahan'.`)) return; sel.forEach(r => r.delete()); };
 $("b-undo").onclick = () => { CUR.data = JSON.parse(CUR.orig); showTable(); };
 $("b-export").onclick = () => { const k = KINDS[tab]; table.download("xlsx", `LFN SCM ${k.label.replace("·", "-")} ${CUR.period}${CUR.site ? " " + CUR.site : ""}.xlsx`, { sheetName: k.label.replace(/[^A-Za-z ]/g, "").slice(0, 30) }); };
 $("b-save").onclick = async () => {
-  const dk = CUR.dk, ctx = { month: dk === "cons" ? CUR.period : null };
+  const dk = CUR.dk, ctx = {};
   const errs = [], out = {};
   for (const kind of ORDER.filter(x => KINDS[x].doc === dk)) {
     const arr = (CUR.data[KINDS[kind].arr] || []).filter(r => !isBlank(kind, r));
@@ -500,11 +510,12 @@ $("b-save").onclick = async () => {
     out[KINDS[kind].arr] = arr.map(r => cleanRow(kind, r));
   }
   if (errs.length) { toast(errs.slice(0, 2).join(" · ") + (errs.length > 2 ? ` (+${errs.length - 2} lagi)` : ""), "err"); return; }
-  const d = DOCS[dk], extra = dk === "stock" ? { date: CUR.period, site: CUR.site } : dk === "cons" ? { month: CUR.period, site: CUR.site } : { date: CUR.period };
-  const lastDate = dk === "cons" ? (out.rows.map(r => r.d).sort().at(-1) || null) : CUR.period;
+  const d = DOCS[dk], extra = { date: CUR.period, site: CUR.site };
+  if (dk === "cons") out.rows.forEach(r => r.d = CUR.period);
+  if (dk === "out") out.rows.forEach(r => r.proj = CUR.site);
   $("b-save").disabled = true; $("b-save").textContent = "Menyimpan…";
   try {
-    await sSave(d.col, CUR.id, { ...extra, ...out, fileName: "Input grid" }, { date: lastDate, site: CUR.site || null });
+    await sSave(d.col, CUR.id, { ...extra, ...out, fileName: "Input grid" });
     toast(MOCK ? "Tersimpan (mode uji lokal, tidak dikirim ke server)." : "Perubahan tersimpan. Dashboard SCM sudah memakai data terbaru.", "ok");
     fillLists(); await loadCur(); renderStats();
   } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "Ditolak: akun Anda tidak punya izin menyimpan data SCM." : "Gagal menyimpan. Coba lagi.", "err"); }
@@ -517,7 +528,7 @@ let parsed = [];
 const KIND_LABEL = { stock: "Laporan Stock Harian", cons: "Consignment", out: "Pengeluaran Item Stock" };
 function describe(p){
   if (p.kind === "stock") return `${esc(p.site)} · ${tgl(p.date)} · ${p.reorder.length} item reorder, ${p.tyre.length} tipe ban, ${p.oil.length} item oli`;
-  if (p.kind === "cons") return `${esc(p.site)} · ${p.months.map(tgl).join(", ")} · ${p.rows.length} baris dari ${p.counts.sheets} sheet · ${rp(p.rows.reduce((a, r) => a + (r.tot || 0), 0))}`;
+  if (p.kind === "cons") { const ds = [...new Set(p.rows.map(r => r.d))].sort(); return `${esc(p.site)} · ${ds.length > 1 ? `${tgl(ds[0])} – ${tgl(ds.at(-1))} (${ds.length} tanggal)` : tgl(ds[0])} · ${p.rows.length} baris dari ${p.counts.sheets} sheet · ${rp(p.rows.reduce((a, r) => a + (r.tot || 0), 0))}`; }
   if (p.kind === "out") return `${tgl(p.date)} · ${p.rows.length} item keluar · ${rp(p.rows.reduce((a, r) => a + (r.tot || 0), 0))}`;
   return "";
 }
@@ -550,14 +561,9 @@ input.onchange = () => { addFiles([...input.files]); input.value = ""; };
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
 drop.addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
 $("up-clear").onclick = () => { parsed = []; renderFiles(); };
+// mode uji: simpan ke memori dengan kunci yang sama seperti di server
 function memFromParsed(list){
-  for (const p of list) {
-    if (p.kind === "stock") MEM[`scmStock/${p.date}_${slug(p.site)}`] = { date: p.date, site: p.site, reorder: p.reorder, tyre: p.tyre, oil: p.oil, fileName: p.fileName, updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } };
-    if (p.kind === "cons") p.months.forEach(m => MEM[`scmCons/${m}_${slug(p.site)}`] = { month: m, site: p.site, rows: p.rows.filter(r => r.d.startsWith(m)), fileName: p.fileName, updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } });
-    if (p.kind === "out") MEM[`scmOut/${p.date}`] = { date: p.date, rows: p.rows, fileName: p.fileName, updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } };
-    if (p.date && (!META.lastDate || p.date > META.lastDate)) META.lastDate = p.date;
-    if (p.site && !META.sites.includes(p.site)) META.sites.push(p.site);
-  }
+  list.flatMap(scmDocsOf).forEach(x => { MEM[`${x.col}/${x.id}`] = { ...x.data, updatedBy: "uji-lokal", updatedAt: { seconds: Date.now() / 1000 } }; memIndex(x.col, x.data); });
 }
 $("up-save").onclick = async () => {
   const ok = parsed.filter(p => !p.errors.length); if (!ok.length || !CAN_EDIT) return;
@@ -565,8 +571,12 @@ $("up-save").onclick = async () => {
   $("up-save").disabled = true; $("up-save").textContent = "Menyimpan…";
   try {
     if (MOCK) memFromParsed(ok);
-    else { const r = await saveScm(db, ok, USER); META.lastDate = r.lastDate; ok.forEach(p => { if (p.site && !META.sites.includes(p.site)) META.sites.push(p.site); }); }
-    toast(`${ok.length} file tersimpan${MOCK ? " (mode uji lokal)" : ". Dashboard SCM sudah memakai data terbaru"}.`, "ok");
+    else { await saveScm(db, ok, USER); await refreshMeta(); }
+    const nRep = ok.flatMap(scmDocsOf).length;
+    // grid ikut ke laporan pertama dari file yang baru disimpan
+    const first = ok.flatMap(scmDocsOf).sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (first) { S.date = first.date; S.site = first.site; syncToolbar(); }
+    toast(`${ok.length} file → ${nRep} laporan per tanggal & site tersimpan${MOCK ? " (mode uji lokal)" : ". Dashboard SCM sudah memakai data terbaru"}.`, "ok");
     parsed = parsed.filter(p => p.errors.length); renderFiles(); fillLists(); renderStats(); await loadCur();
   } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "Ditolak: akun Anda tidak punya izin menyimpan data SCM." : "Gagal menyimpan. Coba lagi.", "err"); renderFiles(); }
 };
@@ -585,9 +595,24 @@ async function renderStats(){
   } catch (e) { console.warn("riwayat tidak terbaca", e); }
   last.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
   const name = { scmStock: "Stok", scmCons: "Consignment", scmOut: "Pengeluaran" };
-  $("stats").innerHTML = li("Data s.d.", META.lastDate ? `<b>${tgl(META.lastDate)}</b>` : "Belum ada data")
+  $("stats").innerHTML = li("Laporan terakhir", META.lastDate ? `<b>${tgl(META.lastDate)}</b>` : "Belum ada data")
     + li("Site", (META.sites || []).length ? esc(META.sites.join(", ")) : "—")
-    + (last.length ? last.slice(0, 4).map(r => li(`${name[r.col]} ${tgl(r.date || r.month)}${r.site ? " · " + esc(r.site) : ""}`, esc((r.updatedBy || "").split("@")[0]))).join("") : li("Riwayat", "Belum ada data tersimpan"));
+    + (last.length ? last.slice(0, 1).map(r => li(`Upload terakhir: ${name[r.col]} ${tgl(r.date || r.month)}${r.site ? " · " + esc(r.site) : ""}`, esc((r.updatedBy || "").split("@")[0]))).join("") : li("Riwayat", "Belum ada data tersimpan"));
+  renderHistory();
+}
+// riwayat laporan per tanggal laporan & site; klik untuk membuka di tabel
+const KSHORT = { stock: "Stok", cons: "Consignment", out: "Pengeluaran" };
+function renderHistory(){
+  const rep = META.reports || {}, dates = Object.keys(rep).filter(d => Object.values(rep[d]).some(a => a?.length)).sort().reverse();
+  $("hist").innerHTML = dates.length ? dates.slice(0, 14).map(d => `<div class="hrow"><span class="hd">${tgl(d)}</span><span class="hs">${
+    Object.entries(rep[d]).filter(([, a]) => a?.length).sort().map(([site, a]) => `<button type="button" class="hsite" data-d="${d}" data-s="${esc(site)}" data-k="${a.includes("stock") ? "reorder" : a.includes("cons") ? "cons" : "out"}" title="${esc(a.map(k => KSHORT[k]).join(", "))}"><b>${esc(site)}</b> ${a.map(k => KSHORT[k]).join(" · ")}</button>`).join("")
+  }</span></div>`).join("") + (dates.length > 14 ? `<p class="hmore">+${dates.length - 14} tanggal lebih lama — pilih lewat tanggal di tabel</p>` : "")
+    : `<p class="hmore">Belum ada laporan tersimpan.</p>`;
+  $("hist").querySelectorAll(".hsite").forEach(b => b.onclick = async () => {
+    if (isDirty() && !confirm("Ada perubahan yang belum disimpan. Tinggalkan tanpa menyimpan?")) return;
+    S.date = b.dataset.d; S.site = b.dataset.s; tab = b.dataset.k; syncToolbar(); await loadCur();
+    $("grid-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
 
 /* ================= form input ================= */
@@ -602,7 +627,7 @@ function fieldHtml([label, f, type, req, o = {}], val, name){
 }
 function newLine(kind){
   const r = {};
-  if (kind === "cons") { r.d = todayYmd(); r.tipe = "Sparepart"; }
+  if (kind === "cons") r.tipe = "Sparepart";
   return r;
 }
 function readHead(){ const g = id => $(id) ? $(id).value : ""; return { date: g("fh-date"), month: g("fh-date").slice(0, 7), site: titleSite(g("fh-site")) || "" }; }
@@ -612,9 +637,8 @@ function renderForm(keepHead){
   $("f-sheets").innerHTML = ORDER.map(x => `<button type="button" class="${x === fKind ? "on" : ""}" data-k="${x}">${KINDS[x].label}</button>`).join("");
   $("f-sheets").querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.k === fKind) return; fKind = b.dataset.k; fLines = [newLine(fKind)]; renderForm(true); });
   $("f-desc").textContent = k.desc;
-  let h = `<div class="fsec">${dk === "cons" ? "Site" : "Tanggal" + (DOCS[dk].site ? " &amp; site" : "")}</div><div class="fgrid">`;
-  if (dk !== "cons") h += fieldHtml(["Tanggal", "date", "date", true], head.date, "fh").replace('id="fh-date" data-f="date"', 'id="fh-date"');
-  else h += `<input type="hidden" id="fh-date" value="${esc(head.date)}" />`;
+  let h = `<div class="fsec">Tanggal laporan &amp; site</div><div class="fgrid">`;
+  h += fieldHtml(["Tanggal laporan", "date", "date", true, { help: "Tanggal isi laporan, bukan tanggal upload" }], head.date, "fh").replace('id="fh-date" data-f="date"', 'id="fh-date"');
   if (DOCS[dk].site) h += fieldHtml(["Site", "site", "text", true, { list: "dl-site" }], head.site, "fh").replace('id="fh-site" data-f="site"', 'id="fh-site"');
   h += `</div><div class="fexist" id="f-exist" hidden></div><div class="fsec">Item</div>`;
   fLines.forEach((r, i) => {
@@ -631,13 +655,13 @@ function renderForm(keepHead){
 async function checkExist(){
   const k = KINDS[fKind], dk = k.doc, h = readHead(), box = $("f-exist");
   box.hidden = true;
-  if (dk === "cons" || !h.date || (DOCS[dk].site && !h.site)) return;
+  if (!h.date || !h.site) return;
   try {
     const got = await sGet(DOCS[dk].col, docId(dk, h.date, h.site));
     const n = got ? (got[k.arr] || []).length : 0;
     if (n) { box.hidden = false; box.textContent = dk === "stock"
       ? `Sudah ada ${n} baris ${k.label.toLowerCase()} untuk ${h.site} ${tgl(h.date)}. Item dengan kode yang sama akan diperbarui, item baru ditambahkan.`
-      : `Sudah ada ${n} item pengeluaran pada ${tgl(h.date)}. Item dari form ini akan ditambahkan.`; }
+      : `Sudah ada ${n} baris ${k.label.toLowerCase()} untuk ${h.site} ${tgl(h.date)}. Item dari form ini akan ditambahkan.`; }
   } catch (e) { /* abaikan */ }
 }
 function markErr(el, msg){ const f = el.closest(".fld"); f.classList.add("bad"); f.querySelector(".errm").textContent = msg; }
@@ -645,12 +669,12 @@ async function submitForm(){
   const k = KINDS[fKind], dk = k.doc, d = DOCS[dk], h = readHead();
   $("f-body").querySelectorAll(".fld.bad").forEach(f => { f.classList.remove("bad"); f.querySelector(".errm").textContent = ""; });
   let bad = false;
-  if (dk !== "cons" && !h.date) { markErr($("fh-date"), "Tanggal wajib diisi"); bad = true; }
+  if (!h.date) { markErr($("fh-date"), "Tanggal laporan wajib diisi"); bad = true; }
   if (d.site && !h.site) { markErr($("fh-site"), "Site wajib diisi"); bad = true; }
   const lines = readLines(), els = [...$("f-body").querySelectorAll(".fline")];
   const filled = [];
   lines.forEach((r, i) => {
-    if (isBlank(fKind, r) || (fKind === "cons" && KINDS.cons.fields.every(([, f]) => ["d", "tipe"].includes(f) || !r[f]))) return;
+    if (isBlank(fKind, r) || (fKind === "cons" && KINDS.cons.fields.every(([, f]) => f === "tipe" || !r[f]))) return;
     KINDS[fKind].fields.forEach(([label, f, type, req]) => {
       const v = r[f], el = els[i].querySelector(`[data-f="${f}"]`);
       if (req && !String(v ?? "").trim()) { markErr(el, `${label} wajib diisi`); bad = true; }
@@ -666,9 +690,8 @@ async function submitForm(){
   }
   if (bad) { $("f-body").querySelector(".fld.bad input, .fld.bad select")?.focus(); toast("Periksa isian yang ditandai merah.", "err"); return; }
   if (!CAN_EDIT) return;
-  // kelompokkan per dokumen (consignment: per bulan dari tanggal tiap item)
-  const groups = new Map();
-  filled.forEach(r => { const period = dk === "cons" ? r.d.slice(0, 7) : h.date; const id = docId(dk, period, h.site); if (!groups.has(id)) groups.set(id, { period, rows: [] }); groups.get(id).rows.push(r); });
+  // satu dokumen: tanggal laporan + site
+  const groups = new Map([[docId(dk, h.date, h.site), { period: h.date, rows: filled.map(r => dk === "cons" ? { ...r, d: h.date } : dk === "out" ? { ...r, proj: h.site } : r) }]]);
   $("f-submit").disabled = true; $("f-submit").textContent = "Menyimpan…";
   try {
     for (const [id, g] of groups) {
@@ -688,15 +711,12 @@ async function submitForm(){
           arr[i] = cleanRow(fKind, { ...old, ...filledIn });
         });
       } else data[k.arr].push(...g.rows.map(r => cleanRow(fKind, r)));
-      const extra = dk === "stock" ? { date: g.period, site: h.site } : dk === "cons" ? { month: g.period, site: h.site } : { date: g.period };
-      const last = dk === "cons" ? data.rows.map(r => r.d).sort().at(-1) : g.period;
-      await sSave(d.col, id, { ...extra, ...data, fileName: got?.fileName && got.fileName !== "Form input" ? got.fileName : "Form input" }, { date: last, site: h.site || null });
+      await sSave(d.col, id, { date: g.period, site: h.site, ...data, fileName: got?.fileName && got.fileName !== "Form input" ? got.fileName : "Form input" });
     }
     toast(`${filled.length} item tersimpan${MOCK ? " (mode uji lokal)" : ""}.`, "ok");
     fillLists(); renderStats();
     // tampilkan hasilnya di grid
-    if (dk === "cons") SEL.cons = { month: [...groups.values()][0].period, site: h.site };
-    else SEL[dk] = { ...SEL[dk], date: h.date, ...(d.site ? { site: h.site } : {}) };
+    S.date = h.date; S.site = h.site;
     if (!isDirty()) { tab = fKind; syncToolbar(); await loadCur(); }
     if ($("f-keep").checked) { fLines = [newLine(fKind)]; renderForm(true); }
     else fdlg.close();
@@ -717,7 +737,7 @@ async function start(){
   else chip.textContent = "Lihat saja";
   $("open-form").disabled = !CAN_EDIT;
   const base = META.lastDate || todayYmd(), site0 = (META.sites || [])[0] || "";
-  SEL.stock = { date: base, site: site0 }; SEL.cons = { month: base.slice(0, 7), site: site0 }; SEL.out = { date: base };
+  S.date = base; S.site = site0;
   fillLists(); syncToolbar(); renderFiles(); renderStats(); await loadCur();
 }
 

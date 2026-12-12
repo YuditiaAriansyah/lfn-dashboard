@@ -159,8 +159,10 @@ service cloud.firestore {
 
     // ---------------------------------------------------------
     // Data SCM (template Excel stok harian, consignment, pengeluaran)
-    //   scmStock/{YYYY-MM-DD}_{site}, scmCons/{YYYY-MM}_{site},
-    //   scmOut/{YYYY-MM-DD}, scmMeta/master
+    //   scmStock/{YYYY-MM-DD}_{site}, scmCons/{YYYY-MM-DD}_{site},
+    //   scmOut/{YYYY-MM-DD}_{site}, scmMeta/master
+    // Kunci = tanggal laporan (isi file, bukan tanggal upload) + site, jadi
+    // laporan hari lain tidak pernah tertimpa.
     // Dibaca role yang punya menu SCM atau Upload data SCM;
     // ditulis admin atau role dengan izin editOps + menu Upload data SCM.
     // Tidak ada hapus dari aplikasi; tiap tulisan mencatat penulisnya.
@@ -188,12 +190,12 @@ service cloud.firestore {
 
     match /scmCons/{id} {
       allow read: if canViewScm();
-      allow create, update: if scmWrite() && id.matches("^[0-9]{4}-[0-9]{2}_[a-z0-9-]{1,60}$");
+      allow create, update: if scmWrite() && id.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9-]{1,60}$");
     }
 
-    match /scmOut/{day} {
+    match /scmOut/{id} {
       allow read: if canViewScm();
-      allow create, update: if scmWrite() && day.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+      allow create, update: if scmWrite() && id.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9-]{1,60}$");
     }
 
     match /scmMeta/{id} {

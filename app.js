@@ -69,8 +69,8 @@ const REPORTS = [
     title: "Stok, Consignment & Pengeluaran",
     pages: "Stok gudang · Consignment · Pengeluaran",
     mode: "internal",
-    src: "scm/dashboard.html?v=20261211l",
-    openUrl: "scm/dashboard.html?v=20261211l"
+    src: "scm/dashboard.html?v=20261212a",
+    openUrl: "scm/dashboard.html?v=20261212a"
   },
   {
     id: "scm-data",
@@ -78,8 +78,8 @@ const REPORTS = [
     title: "Input & Data SCM",
     pages: "Template · Upload · Form · Grid",
     mode: "internal",
-    src: "scm/data.html?v=20261211m",
-    openUrl: "scm/data.html?v=20261211m"
+    src: "scm/data.html?v=20261212a",
+    openUrl: "scm/data.html?v=20261212a"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";
