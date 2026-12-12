@@ -390,7 +390,21 @@ function updateRoleDirty(){
   roleSaveBtn.disabled = !d; roleResetBtn.disabled = !d;
   roleDirtyLabel.textContent = d ? "Ada perubahan belum disimpan" : "";
 }
+// Role bawaan yang belum ada di database (mis. role SCM yang ditambahkan setelah role awal dibuat)
+const roleDefaultsBtn = document.getElementById("role-defaults");
+function missingDefaults(){ return Object.keys(DEFAULT_ROLES).filter(id => !ROLES[id] && !ROLE_DRAFT[id]); }
+function updateDefaultsBtn(){
+  const miss = missingDefaults();
+  roleDefaultsBtn.hidden = !miss.length;
+  roleDefaultsBtn.className = "role-btn suggest";
+  roleDefaultsBtn.textContent = `+ Role bawaan: ${miss.map(id => DEFAULT_ROLES[id].name).join(", ")}`;
+}
+roleDefaultsBtn.addEventListener("click", () => {
+  missingDefaults().forEach(id => { const r = DEFAULT_ROLES[id]; ROLE_DRAFT[id] = { name: r.name, menus: [...r.menus], editOps: r.editOps }; });
+  renderMatrix();
+});
 function renderMatrix(){
+  updateDefaultsBtn();
   const ids = Object.keys(ROLE_DRAFT).sort((a, b) => (ROLES[a] ? 0 : 1) - (ROLES[b] ? 0 : 1) || ROLE_DRAFT[a].name.localeCompare(ROLE_DRAFT[b].name, "id"));
   let h = "<thead><tr><th class='m-menu'>Menu</th>";
   ids.forEach(id => {
