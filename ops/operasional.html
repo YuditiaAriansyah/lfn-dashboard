@@ -8,24 +8,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="../theme.js?v=20261213b"></script>
 <style>
   :root{
-    --page:#071527;
-    --surface:#0F2440;
-    --surface-2:#132B4C;
-    --line:rgba(255,255,255,.08);
-    --grid:#1E3658;
-    --axis:#3A5273;
-    --ink:#EEF2F7;
-    --ink-2:#9AA9C0;
-    --ink-3:#6B7E99;
-    --brand:#FC4700;
-    --actual:#f47230;      /* seri aktual (validasi: lolos di surface #0F2440) */
-    --plan:#9AA9C0;        /* garis plan = referensi netral */
-    --good:#0aac23;
-    --warning:#fbb315;
-    --critical:#dc3c3d;
-    --good-text:#53c556;
+    --page:#F3F6FA; --surface:#FFFFFF; --surface-2:#F6F8FB; --surface-3:#EEF2F7; --line:#E2E8F0; --grid:#E6EBF2; --axis:#B6C2D2;
+    --ink:#0E1E3A; --ink-2:#44587A; --ink-3:#64748B; --brand:#FC4700; --brand-text:#C93800;
+    --good:#0aac23; --good-text:#0B7A1F; --warning:#fbb315; --warn-text:#8A5D00; --critical:#dc3c3d; --crit-text:#B42324;
+    --track:#E3E9F2; --standby:#8D9BB2; --pop:#FFFFFF; --pop-shadow:0 8px 24px rgba(11,31,58,.14);
+    --hover:rgba(11,31,58,.03); --tint-1:rgba(11,31,58,.05); --tint-2:rgba(11,31,58,.10); --veil:rgba(255,255,255,.92);
+    --row-alt:#F8FAFC; --row-hover:#EEF3FA; --row-sel:#DCE7F7;
+    --tag-bg:#E6EEFA; --tag-ink:#1F4B85; --tag-night-bg:#ECEAFB; --tag-night-ink:#4A3FA0;
+    --ghost:#E3E9F2; --ghost-2:#D5DEEA; --ghost-3:#DCE4EF;
+    color-scheme:light;
+    --actual:#f47230; --plan:#64748B;
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --page:#071527; --surface:#0F2440; --surface-2:#132B4C; --surface-3:#0B1F3A; --line:rgba(255,255,255,.08); --grid:#1E3658; --axis:#3A5273;
+    --ink:#EEF2F7; --ink-2:#9AA9C0; --ink-3:#6B7E99; --brand-text:#FC4700;
+    --good-text:#53c556; --warn-text:#fbb315; --crit-text:#f06b6c;
+    --track:#2A3B57; --standby:#5B7194; --pop:#06101F; --pop-shadow:0 8px 24px rgba(0,0,0,.35);
+    --hover:rgba(255,255,255,.025); --tint-1:rgba(255,255,255,.05); --tint-2:rgba(255,255,255,.12); --veil:rgba(15,36,64,.88);
+    --row-alt:#11284A; --row-hover:#18345C; --row-sel:#2A3F66;
+    --tag-bg:#22406A; --tag-ink:#CFE0F7; --tag-night-bg:#2B2A52; --tag-night-ink:#D6D2FA;
+    --ghost:#22406A; --ghost-2:#2E5080; --ghost-3:#284A78;
+    
+    --plan:#9AA9C0;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html,body{background:var(--page);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
@@ -36,12 +44,12 @@
   .head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;}
   .head-left{display:flex;align-items:center;gap:14px;}
   .head-left img{width:30px;height:30px;}
-  .head-title .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);}
+  .head-title .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text);}
   .head-title h1{font-family:'Sora',sans-serif;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:2px;}
   .head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;}
   .chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;color:var(--ink-2);}
   .chip b{color:var(--ink);font-weight:600;}
-  .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warning);background:rgba(251,179,21,.08);font-weight:600;}
+  .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warn-text);background:rgba(251,179,21,.08);font-weight:600;}
   .live-dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18);}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);}
   .seg button{height:32px;padding:0 14px;background:transparent;border:0;color:var(--ink-2);font:500 13px 'Inter',sans-serif;cursor:pointer;}
@@ -70,14 +78,14 @@
   /* ---------- Status pill ---------- */
   .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;}
   .st svg{width:13px;height:13px;flex-shrink:0;}
-  .st.good{color:var(--good-text);} .st.warn{color:var(--warning);} .st.crit{color:#f06b6c;}
+  .st.good{color:var(--good-text);} .st.warn{color:var(--warn-text);} .st.crit{color:var(--crit-text);}
 
   /* ---------- Table ---------- */
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th{font-weight:500;color:var(--ink-3);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:right;padding:0 8px 10px;white-space:nowrap;}
   th:first-child,td:first-child{text-align:left;padding-left:0;}
   td{padding:11px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;}
-  tbody tr:hover td{background:rgba(255,255,255,.025);}
+  tbody tr:hover td{background:var(--hover);}
   tfoot td{font-weight:600;border-top:1px solid var(--axis);}
   .site{font-weight:600;}
   .site small{display:block;font-weight:400;color:var(--ink-3);font-size:11px;margin-top:2px;}
@@ -130,7 +138,7 @@
   .tip .sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle;}
   .tv-link{text-decoration:none;color:var(--ink);gap:6px;cursor:pointer;}
   .tv-link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
-  .tv-link:hover{border-color:var(--brand);}
+  .tv-link:hover{border-color:var(--brand-text);}
   .stock-val{text-align:left;}
   .stock-val .v{font-family:'Sora',sans-serif;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;}
   .stock-val .v small{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:4px;}
@@ -140,13 +148,13 @@
   .stock-stats span{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);}
   .stock-stats b{display:block;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap;}
   .stock-stats b.up{color:var(--ink);} .stock-stats b.dn{color:var(--ink);}
-  .stock-note{font-size:11.5px;color:var(--warning);text-align:center;}
+  .stock-note{font-size:11.5px;color:var(--warn-text);text-align:center;}
   .zone-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-2);margin-bottom:12px;}
   .zone-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;}
   .donut-wrap.is-empty .donut-legend{display:none;}
   .chart svg{display:block;width:100%;height:auto;overflow:visible;}
   .chart text{fill:var(--ink-3);font:11px 'Inter',sans-serif;}
-  .tip{position:absolute;pointer-events:none;background:#06101F;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .1s;z-index:3;}
+  .tip{position:absolute;pointer-events:none;background:var(--pop);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;box-shadow:var(--pop-shadow);opacity:0;transition:opacity .1s;z-index:3;}
   .tip .t{color:var(--ink-2);margin-bottom:4px;}
   .tip .r{display:flex;justify-content:space-between;gap:16px;}
 
@@ -205,15 +213,15 @@
   .muted{color:var(--ink-3);}
   .small{font-size:12px;}
   .st.none{color:var(--ink-3);}
-  .chip input[type=date]{background:transparent;border:0;color:var(--ink);font:600 13px 'Inter',sans-serif;color-scheme:dark;}
+  .chip input[type=date]{background:transparent;border:0;color:var(--ink);font:600 13px 'Inter',sans-serif;}
   .chip input[type=date]:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px;}
   .empty{max-width:640px;margin:60px auto;text-align:center;padding:36px 28px;}
   .empty h2{font-family:'Sora',sans-serif;font-size:18px;margin-bottom:8px;}
   .empty p{color:var(--ink-2);font-size:14px;line-height:1.6;}
   tr.grp td{border-top:1px solid var(--axis);}
-  .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;background:#22406A;color:#CFE0F7;white-space:nowrap;}
-  .tag.night{background:#2B2A52;color:#D6D2FA;}
-  .tag.cat-tag{background:rgba(255,255,255,.06);color:var(--ink-2);}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--tag-bg);color:var(--tag-ink);white-space:nowrap;}
+  .tag.night{background:var(--tag-night-bg);color:var(--tag-night-ink);}
+  .tag.cat-tag{background:var(--tint-1);color:var(--ink-2);}
   .cat-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
   .cat{font-size:12px;color:var(--ink-2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--surface-2);}
   .cat b{color:var(--ink);font-weight:600;}
@@ -222,7 +230,7 @@
   .note-h{font-weight:600;font-size:13px;margin-bottom:6px;}
   .note-site ul{list-style:none;display:flex;flex-direction:column;gap:7px;}
   .note-site li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:13px;line-height:1.45;}
-  .note-site .time{font-size:12px;color:var(--warning);}
+  .note-site .time{font-size:12px;color:var(--warn-text);}
   .note-site .txt{color:var(--ink-2);flex-basis:100%;}
   .down .dur{white-space:nowrap;}
   #job-table th:nth-child(2),#job-table th:nth-child(3),#job-table td:nth-child(2),#job-table td:nth-child(3){text-align:left;}
@@ -248,7 +256,7 @@
       <button type="button" data-shift="Malam">Malam</button>
     </div>
     <label class="chip">Tanggal <input type="date" id="date-pick" aria-label="Tanggal laporan" /></label>
-    <a class="chip tv-link" href="tv.html" target="_blank" rel="noopener" title="Buka tampilan layar TV di tab baru"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Layar TV</a>
+    <a class="chip tv-link" href="tv.html?v=20261213b" target="_blank" rel="noopener" title="Buka tampilan layar TV di tab baru"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Layar TV</a>
   </div>
 </header>
 
@@ -266,7 +274,7 @@
   <div class="card">
     <div class="card-h">
       <h2>Hauling per site</h2>
-      <span class="sub" id="haul-sub">ton · aktual vs plan · garis putih = plan</span>
+      <span class="sub" id="haul-sub">ton · aktual vs plan · garis tegak = plan</span>
     </div>
     <div class="scroll">
       <table id="haul-table" aria-label="Hauling per site">
@@ -640,10 +648,10 @@ function gaugeSvg(g){
   const zones = g.zones.map(([a,b,st],i) =>
     `<path d="${arc(rZ, a + (i?gap:0), b - (i<g.zones.length-1?gap:0))}" fill="none" stroke="${has ? STATUS_COLOR[st] : "var(--grid)"}" stroke-width="${wZ}"/>`).join("");
   const [t0x,t0y] = P(rB - wB/2 - 3, g.target), [t1x,t1y] = P(rZ + wZ/2 + 2, g.target);
-  const col = g.st==='good'?'var(--good-text)':g.st==='warn'?'var(--warning)':g.st==='crit'?'#f06b6c':'var(--ink-3)';
+  const col = g.st==='good'?'var(--good-text)':g.st==='warn'?'var(--warning)':g.st==='crit'?'var(--crit-text)':'var(--ink-3)';
   return `<svg class="gauge-svg" viewBox="0 0 200 118" role="img" aria-label="${g.label} ${has ? g.pc.toFixed(1)+'%' : 'belum ada data'}, ${g.sub}">
     ${zones}
-    <path d="${arc(rB,0,g.max)}" fill="none" stroke="#2A3B57" stroke-width="${wB}"/>
+    <path d="${arc(rB,0,g.max)}" fill="none" stroke="var(--track)" stroke-width="${wB}"/>
     ${has ? `<path d="${arc(rB,0,Math.max(g.pc, g.max*0.01))}" fill="none" stroke="${STATUS_COLOR[g.st]}" stroke-width="${wB}"/>` : ""}
     ${has ? `<line x1="${t0x}" y1="${t0y}" x2="${t1x}" y2="${t1y}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>` : ""}
     <text x="${cx}" y="${cy-12}" text-anchor="middle" style="fill:${col};font-size:${has?26:18}px;font-weight:600${has ? "" : ";font-family:Sora,sans-serif"}">${has ? g.pc.toFixed(1)+'%' : 'No data'}</text>
@@ -688,7 +696,7 @@ function renderHaul(md){
   const R = md.rows;
   const max = Math.max(1, ...R.map(s => Math.max(s.actual, s.plan))) * 1.05;
   const cell = r => r == null ? `<span class="muted">—</span>` : pill(statusOf(r), pctTxt(r));
-  $("haul-sub").textContent = state.shift === "all" ? "ton · aktual vs plan · garis putih = plan · MTD & YTD semua shift"
+  $("haul-sub").textContent = state.shift === "all" ? "ton · aktual vs plan · garis tegak = plan · MTD & YTD semua shift"
     : `ton · shift ${state.shift} · plan & % hanya untuk semua shift · MTD & YTD semua shift`;
   if (!R.some(s => s.actual || s.mtd || s.ytd || s.rit || s.plan)) {
     document.querySelector("#haul-table tbody").innerHTML = noDataRow(9, "Belum ada data hauling untuk tanggal ini.");
@@ -762,7 +770,7 @@ function renderFleet(md){
   const pop = t("pop"), bd = t("bd"), sb = t("sb");
   donut("fleet", "fleet-legend", [
     { name:"Operasi", v: Math.max(0, pop - bd - sb), color:"var(--good)" },
-    { name:"Standby", v: sb, color:"#5B7194" },
+    { name:"Standby", v: sb, color:"var(--standby)" },
     { name:"Breakdown", v: bd, color:"var(--critical)" },
   ], fmt(pop), "unit", "unit");
 }
@@ -782,7 +790,7 @@ function renderTrend(md){
   $("trend-title").textContent = `Hauling harian ${BULAN_PANJANG[md.M-1]} ${md.Y}`;
   const box = $("trend"), data = md.daily, planD = md.planDayTotal/1000;
   if (!data.some(d => d.v) && !planD) { box.innerHTML = noData("Belum ada data hauling di bulan ini."); return; }
-  const W = 560, H = 250, m = { t:18, r:12, b:26, l:40 }, iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const W = chartW(box, 560), H = W < 480 ? 220 : 250, m = { t:18, r:12, b:26, l:40 }, iw = W-m.l-m.r, ih = H-m.t-m.b;
   const yMax = niceMax(Math.max(planD, ...data.map(d => d.v || 0)) * 1.1);
   const y = v => m.t + ih - v/yMax*ih, step = iw / Math.max(data.length, 7), bw = Math.min(28, step - 6);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hauling harian ${BULAN_PANJANG[md.M-1]}">`;
@@ -808,13 +816,13 @@ function renderTrend(md){
 function renderCumul(md){
   const box = $("cumul"), data = md.daily, planD = md.planDayTotal/1000;
   if (!data.some(d => d.v) && !planD) { box.innerHTML = noData("Belum ada data hauling di bulan ini."); return; }
-  const W=560, H=250, m={t:16,r:48,b:26,l:44}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const W = chartW(box, 560), H = W < 480 ? 220 : 250, m={t:16,r:48,b:26,l:44}, iw=W-m.l-m.r, ih=H-m.t-m.b;
   const act=[], pl=[]; let a = 0; data.forEach((d,i) => { a += d.v || 0; act.push(a); pl.push(planD*(i+1)); });
   const L = data.length - 1;
   const yMax = niceMax(Math.max(act[L] || 0, planD ? pl[L] : 0) * 1.1);
   const x = i => m.l + (L ? iw/L*i : iw/2), y = v => m.t + ih - v/yMax*ih;
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kumulatif hauling MTD">`;
-  s += `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f47230" stop-opacity=".28"/><stop offset="1" stop-color="#f47230" stop-opacity="0"/></linearGradient></defs>`;
+  s += `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--actual)" stop-opacity=".28"/><stop offset="1" stop-color="var(--actual)" stop-opacity="0"/></linearGradient></defs>`;
   [0,.25,.5,.75,1].forEach(f => { const v = yMax*f; s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${f?'var(--grid)':'var(--axis)'}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; });
   data.forEach((d,i) => { if (data.length <= 16 || d.d % 2 === 1 || i === L) s += `<text x="${x(i)}" y="${H-8}" text-anchor="middle">${d.d}</text>`; });
   const line = arr => arr.map((v,i) => `${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
@@ -845,9 +853,9 @@ function renderMonthly(md){
   $("monthly-sub").textContent = `ribu ton · semua site · ${BULAN[md.M-1]} s.d. tanggal ${md.DD}`;
   const box = $("monthly"), data = md.monthly;
   if (!data.some(d => d && (d.v || d.p))) { box.innerHTML = noData("Belum ada data hauling di tahun ini."); return; }
-  const W=1200, H=240, m={t:22,r:12,b:26,l:52}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const W = chartW(box, 1200), H = W < 480 ? 210 : 240, m={t:22,r:12,b:26,l:52}, iw=W-m.l-m.r, ih=H-m.t-m.b;
   const yMax = niceMax(Math.max(...data.map(d => Math.max(d.v, d.p))) * 1.12);
-  const y = v => m.t + ih - v/yMax*ih, step = iw/12, bw = Math.min(44, step-22);
+  const y = v => m.t + ih - v/yMax*ih, step = iw/12, bw = Math.max(6, Math.min(44, step - Math.min(22, step*.35)));
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hauling bulanan ${md.Y}">`;
   [0,.25,.5,.75,1].forEach(f => { const v = yMax*f; s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${f?'var(--grid)':'var(--axis)'}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; });
   BULAN.forEach((b, i) => {
@@ -1032,11 +1040,12 @@ function renderStock(){
   renderStockTrend(items);
 }
 // tren stok semua site dalam satu grafik (% dari kapasitas)
-const DARK_TH = { grid: "#1E3658", axis: "#3A5273", text2: "#9AA9C0", band: "#0aac23", bandOpacity: .12, surface: "#0F2440", ref: "#9AA9C0" };
+// warna lewat variabel CSS supaya grafik ikut tema terang/gelap tanpa digambar ulang
+const TREND_TH = { grid: "var(--grid)", axis: "var(--axis)", text2: "var(--ink-2)", band: "var(--good)", bandOpacity: .12, surface: "var(--surface)", ref: "var(--ink-3)" };
 function renderStockTrend(items){
   const its = items.map(x => ({ ...x, color: siteColor(x.site) }));
   const el = $("stock-trend"), cw = el.clientWidth || 1000;
-  const g = stockTrendSvg(its, state.date, DARK_TH, { w: cw, h: cw < 600 ? 230 : 280, fs: 11 });
+  const g = stockTrendSvg(its, state.date, TREND_TH, { w: cw, h: cw < 600 ? 230 : 280, fs: 11 });
   $("stock-trend-legend").innerHTML = g.pts.map(x => `<span><i style="background:${x.color}"></i>${esc(x.site)}</span>`).join("")
     + (g.lim.ws != null && g.lim.hp != null ? `<span class="band"><i></i>Zona aman ${g.lim.ws}–${g.lim.hp}%</span>` : "")
     + `<span style="color:var(--ink-3)">garis putus: ${[g.lim.kr != null && "kritis " + g.lim.kr + "%", g.lim.ws != null && "waspada " + g.lim.ws + "%", g.lim.hp != null && "hampir penuh " + g.lim.hp + "%", "kapasitas 100%"].filter(Boolean).join(" · ")}${g.lim.same ? "" : " (batas sebagian site berbeda)"}</span>`;
@@ -1051,6 +1060,13 @@ function renderStockTrend(items){
 }
 
 /* ================= render ================= */
+// lebar grafik = lebar kartu, supaya ukuran teks tetap wajar di layar kecil maupun besar
+function chartW(box, fallback){ return Math.max(300, Math.round(box.clientWidth || fallback)); }
+let lastW = innerWidth, rT;
+addEventListener("resize", () => {
+  if (Math.abs(innerWidth - lastW) < 24 || !state.date) return;
+  clearTimeout(rT); rT = setTimeout(() => { lastW = innerWidth; render(); }, 200);
+});
 function render(){
   const md = build();
   if (!md.hasDay) $("src-text").innerHTML = `<b>${tglPanjang(state.date)}</b>: belum ada data harian`;

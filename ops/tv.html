@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Layar TV · Operational Performance — LFN</title>
 <link rel="icon" type="image/png" href="../assets/logo.png" />
+<script src="../theme.js?v=20261213b"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,13 +15,26 @@
     --ink:#0E1E3A; --ink-2:#3E5170; --ink-3:#6A7C99;
     --good:#0aac23; --good-text:#08801b; --warning:#fbb315; --warn-text:#8a5d00; --critical:#dc3c3d; --crit-text:#b42324;
     --rom:#338ced; --bg-c:#f47230; --brand:#FC4700;
+    --page:#071a3f; --stage:linear-gradient(180deg,#DCE8F8 0%,#EEF4FC 45%,#E3ECF9 100%);
+    --tank-bg:#EEF2F8; --tank-line:#B9C6DA; --tank-tick:#7E8FAA; --axis:#9AABC4; --ref:#6A7C99;
+    --cov:var(--navy-3); --tk-ink:var(--navy); --shadow:0 8px 24px rgba(14,30,58,.10);
+    color-scheme:light;
+  }
+  :root[data-theme="dark"]{
+    --bg:#071527; --card:#0F2440; --line:rgba(255,255,255,.09);
+    --ink:#EEF2F7; --ink-2:#A9B7CC; --ink-3:#7C8FAA;
+    --good-text:#53c556; --warn-text:#fbb315; --crit-text:#f06b6c;
+    --page:#030b18; --stage:linear-gradient(180deg,#0A1E3C 0%,#071527 55%,#06142A 100%);
+    --tank-bg:#132B4C; --tank-line:#3A5273; --tank-tick:#6B7E99; --axis:#3A5273; --ref:#9AA9C0;
+    --cov:#8DB8F0; --tk-ink:#EEF2F7; --shadow:0 8px 24px rgba(0,0,0,.35);
+    color-scheme:dark;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
-  html,body{height:100%;background:#071a3f;overflow:hidden;}
+  html,body{height:100%;background:var(--page);overflow:hidden;}
   body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);}
   /* panggung 1920x1080, diskalakan agar pas layar */
   #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;
-    background:linear-gradient(180deg,#DCE8F8 0%,#EEF4FC 45%,#E3ECF9 100%);display:grid;grid-template-rows:118px 128px 1fr 378px;gap:18px;padding:0 28px 26px;}
+    background:var(--stage);display:grid;grid-template-rows:118px 128px 1fr 378px;gap:18px;padding:0 28px 26px;}
   .num{font-variant-numeric:tabular-nums;}
 
   /* header */
@@ -61,7 +75,7 @@
 
   /* site cards */
   .sites{display:grid;gap:18px;min-height:0;}
-  .site{background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(14,30,58,.10);display:grid;grid-template-rows:62px 1fr 96px;min-height:0;overflow:hidden;border:1px solid var(--line);}
+  .site{background:var(--card);border-radius:16px;box-shadow:var(--shadow);display:grid;grid-template-rows:62px 1fr 96px;min-height:0;overflow:hidden;border:1px solid var(--line);}
   .site-h{background:linear-gradient(100deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;display:flex;align-items:center;gap:12px;padding:0 22px;}
   .site-h svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;}
   .site-h h2{font-family:'Sora',sans-serif;font-size:28px;font-weight:700;}
@@ -74,7 +88,7 @@
   .big small{font-size:26px;margin-left:8px;font-weight:600;color:var(--ink-2);}
   .ln{font-size:23px;font-weight:600;margin-top:12px;}
   .ln.pct{color:var(--ink-2);} .ln.pct b{color:var(--ink);}
-  .ln.cov{color:var(--navy-3);}
+  .ln.cov{color:var(--cov);}
   .ln.per{color:var(--ink-3);font-weight:500;font-size:19px;}
   .site-f{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin:0 18px;}
   .site-f div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
@@ -85,7 +99,7 @@
 
   /* baris bawah */
   .bottom{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.95fr);gap:18px;min-height:0;}
-  .panel{background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(14,30,58,.10);overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line);}
+  .panel{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line);}
   .panel-h{background:linear-gradient(100deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 20px;}
   .panel-h svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.9;flex:none;}
   .panel-h h3{font-family:'Sora',sans-serif;font-size:23px;font-weight:700;line-height:1.15;}
@@ -99,7 +113,7 @@
   .chart svg{position:absolute;inset:0;display:block;width:100%;height:100%;}
   .note{font-size:14px;color:var(--ink-3);text-align:center;margin-top:4px;line-height:1.35;}
   .tk{list-style:none;display:flex;flex-direction:column;gap:16px;padding:6px 6px;}
-  .tk li{display:grid;grid-template-columns:52px 1fr;gap:16px;align-items:center;font-size:23px;line-height:1.3;color:var(--navy);font-weight:500;}
+  .tk li{display:grid;grid-template-columns:52px 1fr;gap:16px;align-items:center;font-size:23px;line-height:1.3;color:var(--tk-ink);font-weight:500;}
   .tk li b{font-weight:700;}
   .tk .ti{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;}
   .tk .ti svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
@@ -109,8 +123,10 @@
   #msg{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 22px 'Inter',sans-serif;text-align:center;padding:30px;background:#071a3f;}
   #msg small{display:block;font-weight:400;font-size:16px;color:#BFD0EE;margin-top:8px;}
   #fs{position:fixed;right:16px;bottom:16px;z-index:5;background:rgba(7,26,63,.75);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:10px 14px;font:600 14px 'Inter',sans-serif;cursor:pointer;opacity:0;transition:opacity .3s;}
-  body.active #fs{opacity:1;}
-  #fs:focus-visible{opacity:1;outline:2px solid var(--brand);}
+  #thm{position:fixed;right:150px;bottom:16px;z-index:5;display:inline-flex;align-items:center;gap:8px;background:rgba(7,26,63,.75);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:9px 14px;font:600 14px 'Inter',sans-serif;cursor:pointer;opacity:0;transition:opacity .3s;}
+  #thm svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  body.active #fs,body.active #thm{opacity:1;}
+  #fs:focus-visible,#thm:focus-visible{opacity:1;outline:2px solid var(--brand);}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
 </style>
 </head>
@@ -147,6 +163,7 @@
     </div>
   </section>
 </div>
+<button id="thm" type="button" data-theme-toggle data-theme-text></button>
 <button id="fs" type="button">Layar penuh</button>
 
 <script type="module">
@@ -216,14 +233,14 @@ function tank(x){
   const y = v => bot - Math.min(v, max) / max * ih;
   const col = { good: "#0aac23", warn: "#e0a100", crit: "#dc3c3d", none: "#8a9ab3" }[x.tone];
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stok ${esc(x.site)} ${pct == null ? "" : fmt1(pct) + "% dari kapasitas"}">`;
-  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="8" fill="#EEF2F8"/>`;
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="8" fill="var(--tank-bg)"/>`;
   if (pct != null) s += `<rect x="${tx}" y="${y(pct)}" width="${tw}" height="${bot - y(pct)}" rx="${pct >= max - 1 ? 8 : 0}" fill="${col}"/>`;
-  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="8" fill="none" stroke="#B9C6DA" stroke-width="2"/>`;
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="8" fill="none" stroke="var(--tank-line)" stroke-width="2"/>`;
   const marks = [[100, "100%"]];
   if (c.cap > 0) [["hp"], ["ws"], ["kr"]].forEach(([f]) => { if (c[f] > 0) marks.push([c[f] / c.cap * 100, `${Math.round(c[f] / c.cap * 100)}%`]); });
   let last = -99;
   marks.sort((a, b) => b[0] - a[0]).forEach(([v, t]) => { const yy = y(v), ly = Math.max(yy + 7, last + 21); last = ly;
-    s += `<line x1="${tx + tw}" x2="${tx + tw + 10}" y1="${yy}" y2="${yy}" stroke="#7E8FAA" stroke-width="2"/><text x="${tx + tw + 14}" y="${ly}" style="font:600 19px Inter,sans-serif;fill:#3E5170">${t}</text>`; });
+    s += `<line x1="${tx + tw}" x2="${tx + tw + 10}" y1="${yy}" y2="${yy}" stroke="var(--tank-tick)" stroke-width="2"/><text x="${tx + tw + 14}" y="${ly}" style="font:600 19px Inter,sans-serif;fill:var(--ink-2)">${t}</text>`; });
   return s + `</svg>`;
 }
 const pillHtml = (tone, txt) => `<span class="pill ${tone}">${IC[tone] || ""}${esc(txt)}</span>`;
@@ -267,7 +284,7 @@ function render(){
   // tren
   $("msg").hidden = true; $("stage").hidden = false; fit();
   const tw = $("trend").clientWidth || 680, th = $("trend").clientHeight || 250;
-  const g = stockTrendSvg(its, md.date, { axis: "#9AABC4", text2: "#3E5170", band: "#0aac23", bandOpacity: .12, surface: "#fff", ref: "#6A7C99", font: "Inter,sans-serif" }, { w: tw, h: th, fs: 15, lw: 3, r: 4.5 });
+  const g = stockTrendSvg(its, md.date, { grid: "var(--line)", axis: "var(--axis)", text2: "var(--ink-2)", band: "var(--good)", bandOpacity: .12, surface: "var(--card)", ref: "var(--ref)", font: "Inter,sans-serif" }, { w: tw, h: th, fs: 15, lw: 3, r: 4.5 });
   $("trend-lgd").innerHTML = g.pts.map(x => `<span><i style="background:${x.color}"></i>${esc(x.site)}</span>`).join("") + (g.lim.ws != null && g.lim.hp != null ? `<span><i class="sq" style="background:rgba(10,172,35,.2);border:1px solid rgba(10,172,35,.5)"></i>Zona aman</span>` : "");
   $("trend").innerHTML = g.pts.some(x => x.p.length) ? g.svg : `<div class="nod">Belum ada data stok dengan kapasitas.</div>`;
   // rata-rata per hari ROM vs barging
@@ -278,11 +295,11 @@ function render(){
     const xs = v => L + v / max * (W - L - R);
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rata-rata Coal ROM dan barging per hari per site" style="font:15px Inter,sans-serif">`;
     av.forEach((x, i) => { const y0 = i * rowH + 6, bh = Math.min(22, rowH / 2 - 6), net = (x.romAvg || 0) - (x.bgAvg || 0);
-      s += `<text x="${L - 14}" y="${y0 + bh + 2}" text-anchor="end" style="font:700 19px Inter,sans-serif;fill:#0E1E3A">${esc(x.site)}</text>`;
-      s += `<text x="${L - 14}" y="${y0 + bh + 24}" text-anchor="end" style="font:600 15px Inter,sans-serif;fill:#3E5170">${net >= 0 ? "▲ +" : "▼ −"}${fmt(Math.abs(net))}/hari</text>`;
+      s += `<text x="${L - 14}" y="${y0 + bh + 2}" text-anchor="end" style="font:700 19px Inter,sans-serif;fill:var(--ink)">${esc(x.site)}</text>`;
+      s += `<text x="${L - 14}" y="${y0 + bh + 24}" text-anchor="end" style="font:600 15px Inter,sans-serif;fill:var(--ink-2)">${net >= 0 ? "▲ +" : "▼ −"}${fmt(Math.abs(net))}/hari</text>`;
       [[x.romAvg, "#338ced", 0], [x.bgAvg, "#f47230", bh + 2]].forEach(([v, col, off]) => { const w = Math.max(2, xs(v || 0) - L);
-        s += `<path d="M${L},${y0 + off} h${w - 4} q4,0 4,4 v${bh - 8} q0,4 -4,4 h-${w - 4} z" fill="${col}"/><text x="${L + w + 8}" y="${y0 + off + bh - 5}" style="font:700 17px Inter,sans-serif;fill:#0E1E3A">${fmt(v)}</text>`; }); });
-    s += `<line x1="${L}" x2="${L}" y1="0" y2="${H - 22}" stroke="#9AABC4"/>`;
+        s += `<path d="M${L},${y0 + off} h${w - 4} q4,0 4,4 v${bh - 8} q0,4 -4,4 h-${w - 4} z" fill="${col}"/><text x="${L + w + 8}" y="${y0 + off + bh - 5}" style="font:700 17px Inter,sans-serif;fill:var(--ink)">${fmt(v)}</text>`; }); });
+    s += `<line x1="${L}" x2="${L}" y1="0" y2="${H - 22}" stroke="var(--axis)"/>`;
     $("avg").innerHTML = s + `</svg>`;
   }
   // takeaways

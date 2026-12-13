@@ -51,8 +51,8 @@ const REPORTS = [
     title: "Hauling & Ketersediaan Alat",
     pages: "Data Excel",
     mode: "internal",
-    src: "ops/operasional.html?v=20261213a",
-    openUrl: "ops/operasional.html?v=20261213a"
+    src: "ops/operasional.html?v=20261213b",
+    openUrl: "ops/operasional.html?v=20261213b"
   },
   {
     id: "ops-data",
@@ -60,8 +60,8 @@ const REPORTS = [
     title: "Input & Data",
     pages: "Template · Upload · Grid",
     mode: "internal",
-    src: "ops/data.html?v=20261211m",
-    openUrl: "ops/data.html?v=20261211m"
+    src: "ops/data.html?v=20261213b",
+    openUrl: "ops/data.html?v=20261213b"
   },
   {
     id: "scm",
@@ -69,8 +69,8 @@ const REPORTS = [
     title: "Stok, Consignment & Pengeluaran",
     pages: "Stok gudang · Consignment · Pengeluaran",
     mode: "internal",
-    src: "scm/dashboard.html?v=20261212a",
-    openUrl: "scm/dashboard.html?v=20261212a"
+    src: "scm/dashboard.html?v=20261213b",
+    openUrl: "scm/dashboard.html?v=20261213b"
   },
   {
     id: "scm-data",
@@ -78,8 +78,8 @@ const REPORTS = [
     title: "Input & Data SCM",
     pages: "Template · Upload · Form · Grid",
     mode: "internal",
-    src: "scm/data.html?v=20261212a",
-    openUrl: "scm/data.html?v=20261212a"
+    src: "scm/data.html?v=20261213b",
+    openUrl: "scm/data.html?v=20261213b"
   }
 ];
 const LAST_REPORT_KEY = "lfn.lastReport";

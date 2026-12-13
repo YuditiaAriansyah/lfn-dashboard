@@ -8,13 +8,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="../theme.js?v=20261213b"></script>
 <style>
   :root{
-    --page:#071527; --surface:#0F2440; --surface-2:#132B4C; --line:rgba(255,255,255,.08); --grid:#1E3658; --axis:#3A5273;
-    --ink:#EEF2F7; --ink-2:#9AA9C0; --ink-3:#6B7E99; --brand:#FC4700;
-    --good:#0aac23; --good-text:#53c556; --warning:#fbb315; --critical:#dc3c3d; --crit-text:#f06b6c;
-    /* tipe barang (tervalidasi CVD di surface #0F2440) */
-    --t-part:#338ced; --t-oil:#00a888; --t-tyre:#9887ef;
+    --page:#F3F6FA; --surface:#FFFFFF; --surface-2:#F6F8FB; --surface-3:#EEF2F7; --line:#E2E8F0; --grid:#E6EBF2; --axis:#B6C2D2;
+    --ink:#0E1E3A; --ink-2:#44587A; --ink-3:#64748B; --brand:#FC4700; --brand-text:#C93800;
+    --good:#0aac23; --good-text:#0B7A1F; --warning:#fbb315; --warn-text:#8A5D00; --critical:#dc3c3d; --crit-text:#B42324;
+    --track:#E3E9F2; --standby:#8D9BB2; --pop:#FFFFFF; --pop-shadow:0 8px 24px rgba(11,31,58,.14);
+    --hover:rgba(11,31,58,.03); --tint-1:rgba(11,31,58,.05); --tint-2:rgba(11,31,58,.10); --veil:rgba(255,255,255,.92);
+    --row-alt:#F8FAFC; --row-hover:#EEF3FA; --row-sel:#DCE7F7;
+    --tag-bg:#E6EEFA; --tag-ink:#1F4B85; --tag-night-bg:#ECEAFB; --tag-night-ink:#4A3FA0;
+    --ghost:#E3E9F2; --ghost-2:#D5DEEA; --ghost-3:#DCE4EF;
+    color-scheme:light;
+    --t-part:#338ced; --t-oil:#00a888; --t-tyre:#9887ef; --t-asm:#5b5295;
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --page:#071527; --surface:#0F2440; --surface-2:#132B4C; --surface-3:#0B1F3A; --line:rgba(255,255,255,.08); --grid:#1E3658; --axis:#3A5273;
+    --ink:#EEF2F7; --ink-2:#9AA9C0; --ink-3:#6B7E99; --brand-text:#FC4700;
+    --good-text:#53c556; --warn-text:#fbb315; --crit-text:#f06b6c;
+    --track:#2A3B57; --standby:#5B7194; --pop:#06101F; --pop-shadow:0 8px 24px rgba(0,0,0,.35);
+    --hover:rgba(255,255,255,.025); --tint-1:rgba(255,255,255,.05); --tint-2:rgba(255,255,255,.12); --veil:rgba(15,36,64,.88);
+    --row-alt:#11284A; --row-hover:#18345C; --row-sel:#2A3F66;
+    --tag-bg:#22406A; --tag-ink:#CFE0F7; --tag-night-bg:#2B2A52; --tag-night-ink:#D6D2FA;
+    --ghost:#22406A; --ghost-2:#2E5080; --ghost-3:#284A78;
+    
+    --t-asm:#5b5295;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html,body{background:var(--page);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
@@ -26,20 +45,20 @@
   .head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
   .head-left{display:flex;align-items:center;gap:14px;}
   .head-left img{width:30px;height:30px;}
-  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text);}
   h1{font-family:'Sora',sans-serif;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:2px;}
   .head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
   .chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;color:var(--ink-2);}
   .chip b{color:var(--ink);font-weight:600;}
-  .chip input,.chip select{background:transparent;border:0;color:var(--ink);font-weight:600;color-scheme:dark;cursor:pointer;}
+  .chip input,.chip select{background:transparent;border:0;color:var(--ink);font-weight:600;cursor:pointer;}
   .live-dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18);}
   /* navigasi laporan per tanggal */
   .repnav{display:inline-flex;align-items:stretch;height:34px;border:1px solid var(--line);background:var(--surface);border-radius:8px;overflow:hidden;}
   .repnav button{width:34px;background:transparent;border:0;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
-  .repnav button:hover:not(:disabled){background:rgba(255,255,255,.05);color:var(--ink);}
+  .repnav button:hover:not(:disabled){background:var(--tint-1);color:var(--ink);}
   .repnav button:disabled{opacity:.35;cursor:not-allowed;}
   .repnav button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-  .repnav select{background:transparent;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);color:var(--ink);font-weight:600;padding:0 8px;color-scheme:dark;cursor:pointer;max-width:220px;}
+  .repnav select{background:transparent;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);color:var(--ink);font-weight:600;padding:0 8px;cursor:pointer;max-width:220px;}
   .repnav button:focus-visible,.repnav select:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;}
   .chip.cal{padding:0 8px;} .chip.cal input{width:118px;font-weight:500;color:var(--ink-2);}
   .rep-strip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px;}
@@ -49,8 +68,8 @@
   .rep-site>b{font-weight:600;}
   .rep-k{display:inline-flex;align-items:center;gap:4px;color:var(--ink-3);white-space:nowrap;}
   .rep-k svg{width:13px;height:13px;flex:none;}
-  .rep-k.on{color:var(--good-text);} .rep-k.old{color:var(--warning);}
-  .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warning);background:rgba(251,179,21,.08);font-weight:600;}
+  .rep-k.on{color:var(--good-text);} .rep-k.old{color:var(--warn-text);}
+  .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warn-text);background:rgba(251,179,21,.08);font-weight:600;}
 
   .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px;}
   .row{display:grid;gap:14px;margin-bottom:14px;}
@@ -67,7 +86,7 @@
   /* KPI */
   .kpi{position:relative;overflow:hidden;}
   .kpi .label{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:8px;}
-  .kpi .ic{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);flex:none;}
+  .kpi .ic{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--tint-1);flex:none;}
   .kpi .ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
   .kpi .val{font-family:'Sora',sans-serif;font-size:26px;font-weight:600;margin-top:10px;letter-spacing:-.02em;line-height:1.1;}
   .kpi .val small{font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--ink-2);margin-left:4px;letter-spacing:0;}
@@ -79,7 +98,7 @@
 
   .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;}
   .st svg{width:13px;height:13px;flex-shrink:0;}
-  .st.good{color:var(--good-text);} .st.warn{color:var(--warning);} .st.crit{color:var(--crit-text);} .st.none{color:var(--ink-3);}
+  .st.good{color:var(--good-text);} .st.warn{color:var(--warn-text);} .st.crit{color:var(--crit-text);} .st.none{color:var(--ink-3);}
 
   /* stok item: bullet MIN-MAX */
   .items{display:flex;flex-direction:column;gap:2px;}
@@ -97,7 +116,7 @@
   .bar-row{display:grid;grid-template-columns:minmax(80px,140px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px;}
   .bar-row .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);}
   .bar-row .lb small{color:var(--ink-3);margin-left:4px;}
-  .bar-row .tr{height:14px;background:rgba(255,255,255,.03);border-radius:0 4px 4px 0;position:relative;display:flex;gap:2px;}
+  .bar-row .tr{height:14px;background:var(--tint-1);border-radius:0 4px 4px 0;position:relative;display:flex;gap:2px;}
   .bar-row .tr i{display:block;height:100%;}
   .bar-row .tr i:last-child{border-radius:0 4px 4px 0;}
   .bar-row .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;min-width:72px;}
@@ -145,12 +164,12 @@
   .nodata.ghosted.sm{min-height:150px;}
   .nodata .ghost{position:absolute;inset:0;width:100%;height:100%;display:block;}
   .nodata .ghost *{vector-effect:non-scaling-stroke;}
-  .nodata .lbl{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(15,36,64,.88);border:1px solid var(--line);border-radius:10px;padding:12px 18px;max-width:86%;}
+  .nodata .lbl{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--veil);border:1px solid var(--line);border-radius:10px;padding:12px 18px;max-width:86%;}
   td .nodata.ghosted{min-height:170px;}
   .tyres .nodata{grid-column:1/-1;}
   .nodata-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--ink-3);border:1px dashed var(--axis);border-radius:99px;padding:2px 8px;}
 
-  .tip{position:absolute;pointer-events:none;background:#06101F;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .1s;z-index:5;}
+  .tip{position:absolute;pointer-events:none;background:var(--pop);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;box-shadow:var(--pop-shadow);opacity:0;transition:opacity .1s;z-index:5;}
   .tip .t{color:var(--ink-2);margin-bottom:4px;}
   .tip .r{display:flex;justify-content:space-between;gap:16px;}
   .hs{cursor:default;}
@@ -217,7 +236,7 @@
   <section class="card" style="margin-bottom:14px">
     <div class="card-h"><h2>Stok ban per ukuran</h2><span class="sub" id="tyre-sub">-</span></div>
     <div class="tyres" id="tyres"></div>
-    <div class="legend"><span><i class="key" style="background:var(--t-tyre)"></i>Siap pakai (actual)</span><span><i class="key" style="background:#5b5295"></i>Sudah dirakit</span></div>
+    <div class="legend"><span><i class="key" style="background:var(--t-tyre)"></i>Siap pakai (actual)</span><span><i class="key" style="background:var(--t-asm)"></i>Sudah dirakit</span></div>
   </section>
 
   <div class="sec-title">Consignment</div>
@@ -318,7 +337,7 @@ const STATUS_COLOR = { good:"var(--good)", warn:"var(--warning)", crit:"var(--cr
 const pill = (s, label) => `<span class="st ${s}">${ICON[s]}${esc(label)}</span>`;
 const NO_DATA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-3M12 16V8M17 16v-5" stroke-dasharray="2 2.2"/></svg>`;
 // Kerangka chart samar per jenis chart, supaya bentuk chart tetap terlihat saat data kosong
-const G = "#22406A";   // warna kerangka (hex: var() tidak berlaku di atribut SVG)
+const G = "var(--ghost)";   // warna kerangka mengikuti tema
 const GHOST = {
   cols: () => { let g = ""; for (let k = 0; k < 5; k++) g += `<line x1="30" x2="600" y1="${20 + k * 40}" y2="${20 + k * 40}" stroke="${G}" stroke-width="1" ${k === 4 ? "" : 'stroke-dasharray="3 5"'}/>`;
     [38, 62, 50, 88, 70, 104, 82, 58, 96, 74, 112, 66, 90, 54, 78, 100].forEach((h, i) => g += `<rect x="${44 + i * 35}" y="${180 - h}" width="18" height="${h}" rx="3" fill="${G}"/>`);
@@ -327,7 +346,7 @@ const GHOST = {
     return `<svg class="ghost" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`; },
   bullet: () => { let g = ""; [30, 55, 72, 46, 84, 62].forEach((w, i) => { const y = 14 + i * 38; g += `<rect x="0" y="${y}" width="30%" height="9" rx="2" fill="${G}" opacity=".8"/><rect x="0" y="${y + 13}" width="18%" height="6" rx="2" fill="${G}" opacity=".5"/><rect x="36%" y="${y + 2}" width="50%" height="14" rx="3" fill="${G}" opacity=".45"/><rect x="36%" y="${y + 6}" width="${w * .5}%" height="6" rx="2" fill="${G}"/><rect x="${36 + 18}%" y="${y - 2}" width="2" height="22" fill="${G}"/>`; });
     return `<svg class="ghost" viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`; },
-  donut: () => `<svg class="ghost" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="200" cy="100" r="74" fill="none" stroke="${G}" stroke-width="26"/><path d="M200 26 A74 74 0 0 1 271 120" fill="none" stroke="#2E5080" stroke-width="26"/><path d="M265 136 A74 74 0 0 1 150 154" fill="none" stroke="#284A78" stroke-width="26"/></svg>`,
+  donut: () => `<svg class="ghost" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="200" cy="100" r="74" fill="none" stroke="${G}" stroke-width="26"/><path d="M200 26 A74 74 0 0 1 271 120" fill="none" stroke="var(--ghost-2)" stroke-width="26"/><path d="M265 136 A74 74 0 0 1 150 154" fill="none" stroke="var(--ghost-3)" stroke-width="26"/></svg>`,
   tiles: () => `<svg class="ghost" viewBox="0 0 640 150" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<rect x="${i * 162}" y="6" width="150" height="132" rx="10" fill="none" stroke="${G}"/><rect x="${i * 162 + 14}" y="22" width="60" height="10" rx="2" fill="${G}"/><rect x="${i * 162 + 14}" y="44" width="44" height="22" rx="3" fill="${G}"/><rect x="${i * 162 + 14}" y="80" width="122" height="6" rx="3" fill="${G}"/><rect x="${i * 162 + 14}" y="98" width="90" height="8" rx="2" fill="${G}" opacity=".6"/>`).join("")}</svg>`,
   table: () => { let g = `<rect x="0" y="6" width="100%" height="8" rx="2" fill="${G}" opacity=".5"/>`; [70, 58, 50, 42, 36].forEach((w, i) => { const y = 30 + i * 28; g += `<line x1="0" x2="100%" y1="${y - 6}" y2="${y - 6}" stroke="${G}"/><rect x="0" y="${y + 4}" width="${w * .15}%" height="6" rx="3" fill="${G}"/><rect x="${w * .15 + 2}%" y="${y + 2}" width="34%" height="10" rx="2" fill="${G}" opacity=".8"/><rect x="80%" y="${y + 2}" width="18%" height="10" rx="2" fill="${G}" opacity=".8"/>`; });
     return `<svg class="ghost" viewBox="0 0 400 170" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`; },
@@ -501,15 +520,15 @@ function renderItems(snaps){
   const box = $("items");
   const items = snaps.flatMap(s => (s.reorder || []).map(r => ({ ...r, site: s.site, date: s.date })));
   $("items-sub").textContent = snaps.length ? `per ${snaps.map(s => `${s.site} ${tglPanjang(s.date)}${s.date < state.date ? " (laporan terakhir)" : ""}`).join(" · ")}` : "-";
-  $("items-legend").innerHTML = items.length ? `<span><i class="key" style="background:rgba(255,255,255,.12)"></i>Rentang MIN–MAX</span><span><i class="key" style="width:2px;height:12px;background:var(--ink-2)"></i>Titik reorder</span><span>Batang = SOH, warna = status</span>` : "";
+  $("items-legend").innerHTML = items.length ? `<span><i class="key" style="background:var(--tint-2)"></i>Rentang MIN–MAX</span><span><i class="key" style="width:2px;height:12px;background:var(--ink-2)"></i>Titik reorder</span><span>Batang = SOH, warna = status</span>` : "";
   if (!items.length) { box.innerHTML = noData("Unggah Laporan Stock Harian lewat menu SCM › Input &amp; Data, atau isi lewat form input.", "", "bullet"); return; }
   const rank = { crit: 0, warn: 1, good: 2, none: 3 };
   items.sort((a, b) => rank[itemStatus(a)[0]] - rank[itemStatus(b)[0]] || (a.soh / (a.min || 1)) - (b.soh / (b.min || 1)));
   box.innerHTML = items.map((r, i) => {
     const [s, lab] = itemStatus(r), W = 300, max = Math.max(r.max || 0, r.soh || 0, 1) * 1.08, x = v => v / max * W;
     const bb = `<svg viewBox="0 0 ${W} 30" preserveAspectRatio="none" aria-hidden="true">
-      <rect x="0" y="9" width="${W}" height="12" rx="3" fill="rgba(255,255,255,.04)"/>
-      ${r.min != null && r.max != null ? `<rect x="${x(r.min)}" y="9" width="${Math.max(0, x(r.max) - x(r.min))}" height="12" fill="rgba(255,255,255,.12)"/>` : ""}
+      <rect x="0" y="9" width="${W}" height="12" rx="3" fill="var(--tint-1)"/>
+      ${r.min != null && r.max != null ? `<rect x="${x(r.min)}" y="9" width="${Math.max(0, x(r.max) - x(r.min))}" height="12" fill="var(--tint-2)"/>` : ""}
       <rect x="0" y="12" width="${Math.max(2, x(r.soh || 0))}" height="6" rx="2" fill="${STATUS_COLOR[s]}"/>
       ${r.ro != null ? `<rect x="${x(r.ro) - 1}" y="5" width="2" height="20" fill="var(--ink-2)"/>` : ""}
     </svg>`;
@@ -552,8 +571,8 @@ function renderTyres(snaps){
   box.innerHTML = list.map((t, i) => {
     const top = t.brands.sort((a, b) => b[1] - a[1]).slice(0, 2).map(b => `${esc(b[0])} ${b[1]}`).join(" · ");
     return `<div class="tyre hs" data-i="${i}"><div class="sz">${esc(t.sz)}</div><div class="q num">${fmt(t.soh)}<small>set</small></div>
-      <div class="mix" aria-hidden="true">${t.soh ? `<i style="width:${t.act / t.soh * 100}%;background:var(--t-tyre)"></i><i style="width:${t.rk / t.soh * 100}%;background:#5b5295"></i>` : ""}</div>
-      <div class="meta">${t.types} tipe${t.empty ? ` · <span style="color:var(--warning)">${t.empty} kosong</span>` : ""}${top ? `<br>${top}` : ""}</div></div>`;
+      <div class="mix" aria-hidden="true">${t.soh ? `<i style="width:${t.act / t.soh * 100}%;background:var(--t-tyre)"></i><i style="width:${t.rk / t.soh * 100}%;background:var(--t-asm)"></i>` : ""}</div>
+      <div class="meta">${t.types} tipe${t.empty ? ` · <span style="color:var(--warn-text)">${t.empty} kosong</span>` : ""}${top ? `<br>${top}` : ""}</div></div>`;
   }).join("");
   bindTip(box, ".tyre", el => { const t = list[+el.dataset.i]; return `<div class="t">Ban ${esc(t.sz)}</div><div class="r"><span>Siap pakai</span><b class="num">${fmt(t.act)}</b></div><div class="r"><span>Dirakit</span><span class="num">${fmt(t.rk)}</span></div><div class="r"><span>Total SOH</span><span class="num">${fmt(t.soh)}</span></div><div class="r"><span>Tipe kosong</span><span class="num">${t.empty} dari ${t.types}</span></div>`; });
 }
