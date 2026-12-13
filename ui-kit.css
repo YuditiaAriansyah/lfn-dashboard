@@ -1,0 +1,73 @@
+/* LFN UI kit: pill status, angka, penanda kesegaran data, kerangka loading, keadaan kosong.
+   Dipakai halaman Operasional dan SCM; memakai token warna yang didefinisikan di halaman masing-masing. */
+
+[hidden]{display:none !important;}
+
+/* ---------- Angka: digit sama lebar supaya kolom tidak bergeser ---------- */
+body{font-variant-numeric:tabular-nums;}
+.kpi .val{font-size:28px;}
+@media (max-width:640px){ .kpi .val{font-size:22px;} }
+
+/* ---------- Pill status: ikon + teks di latar lembut, seragam di semua halaman ---------- */
+.st{padding:3px 9px 3px 7px;border-radius:999px;line-height:1.25;background:var(--tint-1);}
+.st.good{background:rgba(10,172,35,.12);}
+.st.warn{background:rgba(251,179,21,.18);}
+.st.crit{background:rgba(220,60,61,.11);}
+.st.none{background:var(--tint-1);}
+/* di kartu KPI yang sempit: nama KPI utuh, pill turun ke baris berikutnya bila perlu */
+.kpi .st{padding:2px 7px 2px 5px;align-self:flex-start;}
+.kpi .label{flex-wrap:wrap;row-gap:5px;}
+.kpi .label>span:first-child{flex:0 0 auto;overflow:visible;text-overflow:clip;}
+:root[data-theme="dark"] .st.good{background:rgba(83,197,86,.14);}
+:root[data-theme="dark"] .st.warn{background:rgba(251,179,21,.14);}
+:root[data-theme="dark"] .st.crit{background:rgba(240,107,108,.15);}
+
+/* ---------- Kesegaran data di header ---------- */
+.live-dot{flex:none;}
+.live-dot.fresh-good{background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18);}
+.live-dot.fresh-warn{background:var(--warning);box-shadow:0 0 0 3px rgba(251,179,21,.24);}
+.live-dot.fresh-crit{background:var(--critical);box-shadow:0 0 0 3px rgba(220,60,61,.2);}
+.live-dot.fresh-none{background:var(--ink-3);box-shadow:none;}
+.live-dot.fresh-good.pulse{animation:lfn-pulse 2.4s ease-out infinite;}
+@keyframes lfn-pulse{0%{box-shadow:0 0 0 0 rgba(10,172,35,.45);}70%{box-shadow:0 0 0 7px rgba(10,172,35,0);}100%{box-shadow:0 0 0 0 rgba(10,172,35,0);}}
+.fresh-tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--tint-1);color:var(--ink-2);}
+.fresh-tag.good{background:rgba(10,172,35,.12);color:var(--good-text);}
+.fresh-tag.warn{background:rgba(251,179,21,.18);color:var(--warn-text);}
+.fresh-tag.crit{background:rgba(220,60,61,.11);color:var(--crit-text);}
+#src-chip{height:auto;min-height:34px;padding-top:4px;padding-bottom:4px;flex-wrap:wrap;row-gap:4px;}
+
+/* ---------- Kerangka loading ---------- */
+.skel{display:flex;flex-direction:column;gap:14px;}
+.skel-row{display:grid;gap:14px;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));}
+.skel-row.wide{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}
+.skel-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0;}
+.sk{display:block;height:12px;width:60%;border-radius:6px;background:linear-gradient(90deg,var(--tint-1) 25%,var(--tint-2) 50%,var(--tint-1) 75%);background-size:300% 100%;animation:lfn-shimmer 1.5s ease-in-out infinite;}
+.sk.t{width:42%;}
+.sk.v{height:28px;width:58%;border-radius:8px;}
+.sk.l{height:10px;width:80%;}
+.sk.s{height:10px;width:35%;}
+.sk.b{height:170px;width:100%;border-radius:10px;}
+.sk.r{height:14px;width:100%;}
+@keyframes lfn-shimmer{0%{background-position:100% 0;}100%{background-position:0 0;}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+@media (max-width:1000px){ .skel-row,.skel-row.wide{grid-template-columns:1fr 1fr;} .skel-row.wide>*{grid-column:1/-1;} }
+@media (max-width:640px){ .skel-row .skel-card:nth-child(n+5){display:none;} }
+
+/* ---------- Keadaan kosong / galat ---------- */
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.empty-ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--tint-1);color:var(--ink-2);margin-bottom:8px;}
+.empty-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.empty-ic:empty{display:none;}
+.empty .btn-act{margin-top:14px;}
+.btn-act{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px 'Inter',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;}
+.btn-act:hover{border-color:var(--brand-text);}
+.btn-act:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+
+/* banner tanggal tanpa laporan */
+.day-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;border-radius:12px;border:1px solid rgba(251,179,21,.45);background:rgba(251,179,21,.10);margin-bottom:14px;font-size:13px;color:var(--ink);line-height:1.5;}
+.day-banner>svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--warn-text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.day-banner .txt{flex:1 1 280px;min-width:0;}
+.day-banner .txt span{color:var(--ink-2);}
+.day-banner .btn-act{height:32px;}
+
+@media (prefers-reduced-motion:reduce){ .sk,.live-dot.pulse{animation:none !important;} }
