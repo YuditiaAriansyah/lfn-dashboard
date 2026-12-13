@@ -51,8 +51,8 @@ const REPORTS = [
     title: "Hauling & Ketersediaan Alat",
     pages: "Data Excel",
     mode: "internal",
-    src: "ops/operasional.html?v=20261211i",
-    openUrl: "ops/operasional.html?v=20261211i"
+    src: "ops/operasional.html?v=20261213a",
+    openUrl: "ops/operasional.html?v=20261213a"
   },
   {
     id: "ops-data",
