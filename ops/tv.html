@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Layar TV · Operational Performance — LFN</title>
+<link rel="icon" type="image/png" href="../assets/logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --navy:#0B2B6B; --navy-2:#123E8F; --navy-3:#1B4FA8; --bg:#E8F0FB; --card:#FFFFFF; --line:#D5E0F0;
+    --ink:#0E1E3A; --ink-2:#3E5170; --ink-3:#6A7C99;
+    --good:#0aac23; --good-text:#08801b; --warning:#fbb315; --warn-text:#8a5d00; --critical:#dc3c3d; --crit-text:#b42324;
+    --rom:#338ced; --bg-c:#f47230; --brand:#FC4700;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;background:#071a3f;overflow:hidden;}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);}
+  /* panggung 1920x1080, diskalakan agar pas layar */
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;
+    background:linear-gradient(180deg,#DCE8F8 0%,#EEF4FC 45%,#E3ECF9 100%);display:grid;grid-template-rows:118px 128px 1fr 378px;gap:18px;padding:0 28px 26px;}
+  .num{font-variant-numeric:tabular-nums;}
+
+  /* header */
+  .hd{margin:0 -28px;background:linear-gradient(100deg,var(--navy) 0%,var(--navy-2) 55%,var(--navy-3) 100%);display:flex;align-items:center;gap:28px;padding:0 36px;color:#fff;position:relative;overflow:hidden;}
+  .hd::after{content:"";position:absolute;right:-60px;top:0;bottom:0;width:520px;background:linear-gradient(100deg,transparent 0,rgba(255,255,255,.06) 40%,rgba(252,71,0,.18) 100%);transform:skewX(-18deg);}
+  .brand{display:flex;align-items:center;gap:16px;z-index:1;}
+  .brand .lg{width:78px;height:78px;border-radius:18px;background:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25);}
+  .brand .lg img{width:60px;height:60px;object-fit:contain;}
+  .brand .nm{font-family:'Sora',sans-serif;font-weight:800;font-size:15px;letter-spacing:.14em;line-height:1.35;}
+  .brand .nm small{display:block;font-family:'Inter',sans-serif;font-weight:500;letter-spacing:.04em;font-size:13px;color:#BFD0EE;}
+  .sep{width:3px;height:66px;background:var(--brand);border-radius:2px;transform:skewX(-14deg);z-index:1;}
+  .ttl{z-index:1;flex:1;}
+  .ttl h1{font-family:'Sora',sans-serif;font-size:42px;font-weight:700;letter-spacing:-.01em;line-height:1.1;}
+  .ttl p{font-size:21px;color:#D3DFF4;margin-top:4px;font-weight:500;}
+  .when{z-index:1;display:flex;align-items:center;gap:14px;}
+  .chipd{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:12px 20px;font-size:24px;font-weight:600;}
+  .chipd svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;}
+  .clock{font-family:'Sora',sans-serif;font-size:26px;font-weight:600;text-align:right;line-height:1.15;}
+  .clock small{display:block;font-family:'Inter',sans-serif;font-size:14px;font-weight:500;color:#BFD0EE;}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:18px;}
+  .kpi{background:linear-gradient(110deg,var(--navy) 0%,var(--navy-2) 100%);border-radius:16px;color:#fff;display:flex;align-items:center;gap:18px;padding:0 22px;box-shadow:0 8px 22px rgba(11,43,107,.22);}
+  .kpi .ic{width:64px;height:64px;flex:none;}
+  .kpi .ic svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;}
+  .kpi .lb{font-size:22px;font-weight:600;color:#D3DFF4;}
+  .kpi .v{font-family:'Sora',sans-serif;font-size:44px;font-weight:700;line-height:1.08;letter-spacing:-.01em;}
+  .kpi .v small{font-size:22px;font-weight:600;margin-left:6px;}
+  .kpi .aside{margin-left:auto;text-align:right;font-size:18px;color:#D3DFF4;}
+  .kpi .aside b{display:block;font-family:'Sora',sans-serif;font-size:28px;color:#fff;}
+  .kpi .split{display:flex;align-items:center;gap:22px;}
+  .kpi .split .bar{width:2px;height:64px;background:rgba(255,255,255,.35);}
+  .kpi.status{background:var(--good);}
+  .kpi.status.warn{background:#d99a00;} .kpi.status.crit{background:var(--critical);} .kpi.status.none{background:#5B6E8C;}
+  .kpi.status .ic{width:78px;height:78px;border-radius:50%;background:#fff;display:grid;place-items:center;}
+  .kpi.status .ic svg{width:48px;height:48px;stroke-width:2.6;}
+  .kpi.status .v{font-size:34px;line-height:1.1;}
+
+  /* site cards */
+  .sites{display:grid;gap:18px;min-height:0;}
+  .site{background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(14,30,58,.10);display:grid;grid-template-rows:62px 1fr 96px;min-height:0;overflow:hidden;border:1px solid var(--line);}
+  .site-h{background:linear-gradient(100deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;display:flex;align-items:center;gap:12px;padding:0 22px;}
+  .site-h svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;}
+  .site-h h2{font-family:'Sora',sans-serif;font-size:28px;font-weight:700;}
+  .pill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 16px;font-size:20px;font-weight:700;color:#fff;}
+  .pill svg{width:20px;height:20px;stroke:#fff;}
+  .pill.good{background:var(--good);} .pill.warn{background:#d99a00;} .pill.crit{background:var(--critical);} .pill.none{background:#7D8CA5;}
+  .site-b{display:grid;grid-template-columns:180px 1fr;gap:18px;padding:12px 24px 6px;align-items:center;min-height:0;}
+  .tank svg{display:block;width:180px;height:200px;overflow:visible;}
+  .big{font-family:'Sora',sans-serif;font-size:58px;font-weight:700;letter-spacing:-.02em;line-height:1;}
+  .big small{font-size:26px;margin-left:8px;font-weight:600;color:var(--ink-2);}
+  .ln{font-size:23px;font-weight:600;margin-top:12px;}
+  .ln.pct{color:var(--ink-2);} .ln.pct b{color:var(--ink);}
+  .ln.cov{color:var(--navy-3);}
+  .ln.per{color:var(--ink-3);font-weight:500;font-size:19px;}
+  .site-f{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin:0 18px;}
+  .site-f div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+  .site-f div + div{border-left:1px solid var(--line);}
+  .site-f span{font-size:19px;color:var(--ink-2);font-weight:600;}
+  .site-f b{font-family:'Sora',sans-serif;font-size:32px;font-weight:700;}
+  .nod{color:var(--ink-3);font-size:22px;text-align:center;padding:30px;}
+
+  /* baris bawah */
+  .bottom{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.95fr);gap:18px;min-height:0;}
+  .panel{background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(14,30,58,.10);overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line);}
+  .panel-h{background:linear-gradient(100deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 20px;}
+  .panel-h svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.9;flex:none;}
+  .panel-h h3{font-family:'Sora',sans-serif;font-size:23px;font-weight:700;line-height:1.15;}
+  .panel-h h3 small{display:block;font-family:'Inter',sans-serif;font-size:15px;font-weight:500;color:#C9D7F0;}
+  .panel-b{flex:1;padding:12px 18px 10px;min-height:0;display:flex;flex-direction:column;}
+  .lgd{display:flex;gap:22px;font-size:17px;color:var(--ink-2);font-weight:600;margin-bottom:4px;flex-wrap:wrap;}
+  .lgd span{display:inline-flex;align-items:center;gap:8px;}
+  .lgd i{width:22px;height:4px;border-radius:2px;display:inline-block;}
+  .lgd i.sq{width:16px;height:16px;border-radius:3px;}
+  .chart{flex:1;min-height:0;position:relative;}
+  .chart svg{position:absolute;inset:0;display:block;width:100%;height:100%;}
+  .note{font-size:14px;color:var(--ink-3);text-align:center;margin-top:4px;line-height:1.35;}
+  .tk{list-style:none;display:flex;flex-direction:column;gap:16px;padding:6px 6px;}
+  .tk li{display:grid;grid-template-columns:52px 1fr;gap:16px;align-items:center;font-size:23px;line-height:1.3;color:var(--navy);font-weight:500;}
+  .tk li b{font-weight:700;}
+  .tk .ti{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;}
+  .tk .ti svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+  .ti.good{background:var(--good);} .ti.warn{background:#d99a00;} .ti.crit{background:var(--critical);} .ti.info{background:var(--navy-3);} .ti.trend{background:var(--bg-c);}
+
+  /* layar pesan & kontrol */
+  #msg{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 22px 'Inter',sans-serif;text-align:center;padding:30px;background:#071a3f;}
+  #msg small{display:block;font-weight:400;font-size:16px;color:#BFD0EE;margin-top:8px;}
+  #fs{position:fixed;right:16px;bottom:16px;z-index:5;background:rgba(7,26,63,.75);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:10px 14px;font:600 14px 'Inter',sans-serif;cursor:pointer;opacity:0;transition:opacity .3s;}
+  body.active #fs{opacity:1;}
+  #fs:focus-visible{opacity:1;outline:2px solid var(--brand);}
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+<div id="msg">Memuat data…</div>
+<div id="stage" hidden>
+  <header class="hd">
+    <div class="brand">
+      <div class="lg"><img src="../assets/logo.png" alt="Logo PT Lintas Fortuna Nusantara" /></div>
+      <div class="nm">LINTAS FORTUNA<br/>NUSANTARA<small>PT Lintas Fortuna Nusantara</small></div>
+    </div>
+    <div class="sep" aria-hidden="true"></div>
+    <div class="ttl"><h1>Operational Performance Dashboard</h1><p>Mining Support – Operations &amp; Logistics</p></div>
+    <div class="when">
+      <div class="chipd"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="per">Per —</span></div>
+      <div class="clock num" id="clock"></div>
+    </div>
+  </header>
+  <section class="kpis" id="kpis" aria-label="Ringkasan"></section>
+  <section class="sites" id="sites" aria-label="Stockpile per site"></section>
+  <section class="bottom">
+    <div class="panel">
+      <div class="panel-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/></svg><h3>Tren stok port<small>% dari kapasitas · stok akhir harian bulan ini</small></h3></div>
+      <div class="panel-b"><div class="lgd" id="trend-lgd"></div><div class="chart" id="trend"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg><h3>Rata-rata per hari bulan ini<small>Coal ROM (masuk port) vs barging (keluar ke kapal)</small></h3></div>
+      <div class="panel-b"><div class="lgd"><span><i class="sq" style="background:var(--rom)"></i>Coal ROM</span><span><i class="sq" style="background:var(--bg-c)"></i>Barging</span></div><div class="chart" id="avg"></div>
+        <div class="note">ROM lebih besar dari barging berarti stok cenderung naik. Angka di bawah nama site = selisih rata-rata per hari.</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><h3>Key takeaways<small>ringkasan otomatis dari data terakhir</small></h3></div>
+      <div class="panel-b"><ul class="tk" id="tk"></ul></div>
+    </div>
+  </section>
+</div>
+<button id="fs" type="button">Layar penuh</button>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { canonDay, baseSites, capOf, stockLevel, stockSeries, STOCK_LABEL, STOCK_TONE, stockTrendSvg } from "./ops-shared.js?v=20261213a";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
+  authDomain: "lfn-dashboard.firebaseapp.com",
+  projectId: "lfn-dashboard",
+  storageBucket: "lfn-dashboard.firebasestorage.app",
+  messagingSenderId: "292342633999",
+  appId: "1:292342633999:web:a2aee7ea9f4fe809d8f57a"
+});
+const auth = getAuth(app), db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"];
+const PALETTE = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#9887ef"], OTHER = "#4E6180";
+const fmt = n => (n == null || isNaN(n)) ? "—" : Math.round(n).toLocaleString("id-ID");
+const fmt1 = n => (n == null || isNaN(n)) ? "—" : n.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const sgn = n => n == null ? "—" : (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const sum = (a, f) => a.reduce((t, x) => t + (+f(x) || 0), 0);
+const tgl = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${BULAN[m-1]} ${y}`; };
+
+let SITE_ORDER = [], RAW = [], STOKCAP = [], DAYS = {}, LAST = null;
+const siteColor = s => { const i = SITE_ORDER.indexOf(s); return i >= 0 && i < PALETTE.length ? PALETTE[i] : OTHER; };
+
+const IC = {
+  good: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17v.2"/></svg>',
+  crit: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  none: '<svg viewBox="0 0 24 24"><path d="M7 12h10"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><path d="M12 11v6M12 7v.2"/></svg>',
+  trend: '<svg viewBox="0 0 24 24"><path d="M5 19V13M10 19V9M15 19v-4M20 19V5"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+};
+const TONE_TEXT = { good: "Normal", warn: "Perlu perhatian", crit: "Perlu tindakan", none: "No data" };
+
+/* ---- model ---- */
+function model(){
+  const date = LAST, caps = capOf(STOKCAP);
+  const withData = new Set(Object.values(DAYS).flatMap(d => (d.stok || []).map(r => r.s)));
+  const sites = [...new Set([...Object.keys(caps), ...withData])]
+    .sort((a, b) => { const ia = SITE_ORDER.indexOf(a), ib = SITE_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  const items = sites.map(site => {
+    const c = caps[site] || {}, series = stockSeries(DAYS, site, date);
+    const cur = series.at(-1) || null;
+    const romAvg = series.length ? sum(series, r => r.rom) / series.length : null;
+    const bgAvg = series.length ? sum(series, r => r.bg) / series.length : null;
+    const lvl = stockLevel(cur?.st, c);
+    // Δ stok hari terakhir = stok hari ini − stok hari sebelumnya (atau ROM − barging bila tidak ada hari sebelumnya)
+    const prev = series.at(-2);
+    const delta = cur ? (prev ? cur.st - prev.st : (cur.rom ?? 0) - (cur.bg ?? 0)) : null;
+    return { site, c, series, cur, romAvg, bgAvg, cover: cur && bgAvg > 0 ? cur.st / bgAvg : null, lvl, tone: STOCK_TONE[lvl], delta, color: siteColor(site) };
+  });
+  return { date, items };
+}
+
+/* ---- tangki ---- */
+function tank(x){
+  const W = 180, H = 200, tx = 18, tw = 66, top = 10, bot = 190, ih = bot - top, c = x.c;
+  const pct = c.cap > 0 && x.cur ? x.cur.st / c.cap * 100 : null, max = Math.max(100, pct || 0);
+  const y = v => bot - Math.min(v, max) / max * ih;
+  const col = { good: "#0aac23", warn: "#e0a100", crit: "#dc3c3d", none: "#8a9ab3" }[x.tone];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stok ${esc(x.site)} ${pct == null ? "" : fmt1(pct) + "% dari kapasitas"}">`;
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="8" fill="#EEF2F8"/>`;
+  if (pct != null) s += `<rect x="${tx}" y="${y(pct)}" width="${tw}" height="${bot - y(pct)}" rx="${pct >= max - 1 ? 8 : 0}" fill="${col}"/>`;
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="8" fill="none" stroke="#B9C6DA" stroke-width="2"/>`;
+  const marks = [[100, "100%"]];
+  if (c.cap > 0) [["hp"], ["ws"], ["kr"]].forEach(([f]) => { if (c[f] > 0) marks.push([c[f] / c.cap * 100, `${Math.round(c[f] / c.cap * 100)}%`]); });
+  let last = -99;
+  marks.sort((a, b) => b[0] - a[0]).forEach(([v, t]) => { const yy = y(v), ly = Math.max(yy + 7, last + 21); last = ly;
+    s += `<line x1="${tx + tw}" x2="${tx + tw + 10}" y1="${yy}" y2="${yy}" stroke="#7E8FAA" stroke-width="2"/><text x="${tx + tw + 14}" y="${ly}" style="font:600 19px Inter,sans-serif;fill:#3E5170">${t}</text>`; });
+  return s + `</svg>`;
+}
+const pillHtml = (tone, txt) => `<span class="pill ${tone}">${IC[tone] || ""}${esc(txt)}</span>`;
+
+/* ---- render ---- */
+function render(){
+  const md = model(), its = md.items, withCur = its.filter(x => x.cur);
+  $("per").textContent = `Per ${tgl(md.date)}`;
+  // KPI
+  const totSt = sum(withCur, x => x.cur.st), totCap = sum(withCur.filter(x => x.c.cap > 0), x => x.c.cap);
+  const rom = sum(withCur.filter(x => x.cur.d === md.date), x => x.cur.rom), bg = sum(withCur.filter(x => x.cur.d === md.date), x => x.cur.bg);
+  const dTot = withCur.some(x => x.delta != null) ? sum(withCur, x => x.delta) : null;
+  const worst = its.reduce((w, x) => ({ crit: 3, warn: 2, good: 1, none: 0 }[x.tone] > { crit: 3, warn: 2, good: 1, none: 0 }[w] ? x.tone : w), "none");
+  $("kpis").innerHTML = `
+    <div class="kpi"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 46l14-22 10 12 8-10 20 20z"/><path d="M4 50h56"/></svg></span>
+      <div><div class="lb">Total stok port</div><div class="v num">${fmt(totSt)}<small>ton</small></div></div>
+      <div class="aside">${totCap ? `<b class="num">${fmt1(totSt / totCap * 100)}%</b>dari ${fmt(totCap)} t` : "kapasitas belum diisi"}</div></div>
+    <div class="kpi"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 44c4-14 12-20 24-20s20 6 24 20z"/><path d="M4 48h56"/><circle cx="24" cy="36" r="2"/><circle cx="36" cy="32" r="2"/><circle cx="44" cy="38" r="2"/></svg></span>
+      <div class="split"><div><div class="lb">Coal ROM</div><div class="v num">${fmt(rom)}</div></div><span class="bar"></span><div><div class="lb">Barging</div><div class="v num">${fmt(bg)}</div></div></div></div>
+    <div class="kpi"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50L32 12l24 38z"/><path d="M18 50l14-22M26 50l12-18M34 50l8-12"/></svg></span>
+      <div><div class="lb">Δ Stok hari ini</div><div class="v num">${sgn(dTot)}<small>ton</small></div></div></div>
+    <div class="kpi status ${worst}"><span class="ic" style="color:${{ good: "#0aac23", warn: "#d99a00", crit: "#dc3c3d", none: "#5B6E8C" }[worst]}">${IC[worst].replace("<svg", '<svg style="stroke:currentColor"')}</span>
+      <div><div class="v">${TONE_TEXT[worst]}</div><div class="lb" style="color:#fff">Status stockpile port</div></div></div>`;
+  // site cards (maks 4 kolom)
+  const show = its.slice(0, 4);
+  $("sites").style.gridTemplateColumns = `repeat(${Math.max(1, show.length)}, minmax(0,1fr))`;
+  $("sites").innerHTML = show.length ? show.map(x => {
+    const pct = x.c.cap > 0 && x.cur ? x.cur.st / x.c.cap * 100 : null;
+    const pt = x.lvl === "none" ? "No data" : STOCK_LABEL[x.lvl];
+    if (!x.cur) return `<article class="site"><div class="site-h">${IC.pin}<h2>${esc(x.site)}</h2>${pillHtml("none", "No data")}</div><div class="nod">Belum ada data stok bulan ini.</div><div></div></article>`;
+    return `<article class="site">
+      <div class="site-h">${IC.pin}<h2>${esc(x.site)}</h2>${pillHtml(x.tone, pt)}</div>
+      <div class="site-b"><div class="tank">${tank(x)}</div>
+        <div><div class="big num">${fmt(x.cur.st)}<small>ton</small></div>
+          <div class="ln pct">${pct == null ? "Kapasitas belum diisi" : `<b class="num">${fmt1(pct)}%</b> dari kapasitas ${fmt(x.c.cap)} t`}</div>
+          <div class="ln cov">${x.cover == null ? "Belum ada barging bulan ini" : `Cadangan ${fmt1(x.cover)} hari barging`}</div>
+          <div class="ln per">Per ${tgl(x.cur.d)}${x.cur.d < md.date ? " · data terakhir" : ""}</div></div></div>
+      <div class="site-f"><div><span>Coal ROM</span><b class="num">${fmt(x.cur.rom)}</b></div><div><span>Barging</span><b class="num">${fmt(x.cur.bg)}</b></div><div><span>Δ Stok</span><b class="num">${sgn(x.delta)}</b></div></div>
+    </article>`;
+  }).join("") : `<div class="site"><div class="nod" style="grid-row:1/-1;align-self:center">Belum ada data stockpile. Isi sheet Stockpile di template Excel.</div></div>`;
+  // tren
+  $("msg").hidden = true; $("stage").hidden = false; fit();
+  const tw = $("trend").clientWidth || 680, th = $("trend").clientHeight || 250;
+  const g = stockTrendSvg(its, md.date, { axis: "#9AABC4", text2: "#3E5170", band: "#0aac23", bandOpacity: .12, surface: "#fff", ref: "#6A7C99", font: "Inter,sans-serif" }, { w: tw, h: th, fs: 15, lw: 3, r: 4.5 });
+  $("trend-lgd").innerHTML = g.pts.map(x => `<span><i style="background:${x.color}"></i>${esc(x.site)}</span>`).join("") + (g.lim.ws != null && g.lim.hp != null ? `<span><i class="sq" style="background:rgba(10,172,35,.2);border:1px solid rgba(10,172,35,.5)"></i>Zona aman</span>` : "");
+  $("trend").innerHTML = g.pts.some(x => x.p.length) ? g.svg : `<div class="nod">Belum ada data stok dengan kapasitas.</div>`;
+  // rata-rata per hari ROM vs barging
+  const av = its.filter(x => x.romAvg != null || x.bgAvg != null);
+  if (!av.length) $("avg").innerHTML = `<div class="nod">Belum ada data bulan ini.</div>`;
+  else {
+    const W = $("avg").clientWidth || 620, HH = $("avg").clientHeight || 240, rowH = Math.min(84, (HH - 8) / av.length), L = 160, R = 90, H = HH, max = Math.max(...av.map(x => Math.max(x.romAvg || 0, x.bgAvg || 0))) || 1;
+    const xs = v => L + v / max * (W - L - R);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rata-rata Coal ROM dan barging per hari per site" style="font:15px Inter,sans-serif">`;
+    av.forEach((x, i) => { const y0 = i * rowH + 6, bh = Math.min(22, rowH / 2 - 6), net = (x.romAvg || 0) - (x.bgAvg || 0);
+      s += `<text x="${L - 14}" y="${y0 + bh + 2}" text-anchor="end" style="font:700 19px Inter,sans-serif;fill:#0E1E3A">${esc(x.site)}</text>`;
+      s += `<text x="${L - 14}" y="${y0 + bh + 24}" text-anchor="end" style="font:600 15px Inter,sans-serif;fill:#3E5170">${net >= 0 ? "▲ +" : "▼ −"}${fmt(Math.abs(net))}/hari</text>`;
+      [[x.romAvg, "#338ced", 0], [x.bgAvg, "#f47230", bh + 2]].forEach(([v, col, off]) => { const w = Math.max(2, xs(v || 0) - L);
+        s += `<path d="M${L},${y0 + off} h${w - 4} q4,0 4,4 v${bh - 8} q0,4 -4,4 h-${w - 4} z" fill="${col}"/><text x="${L + w + 8}" y="${y0 + off + bh - 5}" style="font:700 17px Inter,sans-serif;fill:#0E1E3A">${fmt(v)}</text>`; }); });
+    s += `<line x1="${L}" x2="${L}" y1="0" y2="${H - 22}" stroke="#9AABC4"/>`;
+    $("avg").innerHTML = s + `</svg>`;
+  }
+  // takeaways
+  const tk = [];
+  if (withCur.length) tk.push(["info", `Total stok port <b>${fmt(totSt)} ton</b>${totCap ? ` (${fmt1(totSt / totCap * 100)}% dari kapasitas ${fmt(totCap)} t)` : ""}.`]);
+  const cov = withCur.filter(x => x.cover != null).sort((a, b) => a.cover - b.cover);
+  if (cov.length) tk.push(["trend", `Cadangan terendah: <b>${esc(cov[0].site)} ${fmt1(cov[0].cover)} hari</b> barging; tertinggi ${esc(cov.at(-1).site)} ${fmt1(cov.at(-1).cover)} hari.`]);
+  if (dTot != null) tk.push(["info", `Stok port ${dTot >= 0 ? "naik" : "turun"} <b>${sgn(dTot)} ton</b> dibanding hari sebelumnya.`]);
+  const bad = its.filter(x => x.tone === "crit" || x.tone === "warn");
+  if (bad.length) bad.slice(0, 2).forEach(x => tk.push([x.tone, `<b>${esc(x.site)}</b>: ${STOCK_LABEL[x.lvl].toLowerCase()}${x.c.cap > 0 && x.cur ? ` (${fmt1(x.cur.st / x.c.cap * 100)}% kapasitas)` : ""}.`]));
+  else if (withCur.length) tk.push(["good", `Semua stockpile dalam <b>zona aman</b>.`]);
+  $("tk").innerHTML = tk.length ? tk.slice(0, 4).map(([t, h]) => `<li><span class="ti ${t}">${IC[t]}</span><span>${h}</span></li>`).join("") : `<li><span class="ti info">${IC.info}</span><span>Belum ada data.</span></li>`;
+}
+
+/* ---- skala & jam ---- */
+function fit(){ const k = Math.min(innerWidth / 1920, innerHeight / 1080); $("stage").style.transform = `translate(-50%,-50%) scale(${k})`; }
+addEventListener("resize", fit);
+function tick(){ const d = new Date(); $("clock").innerHTML = `${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}<small>${d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}</small>`; }
+tick(); setInterval(tick, 15000);
+let idle; addEventListener("mousemove", () => { document.body.classList.add("active"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.remove("active"), 2500); });
+$("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+/* ---- data ---- */
+function msg(t, sub){ $("stage").hidden = true; $("msg").hidden = false; $("msg").innerHTML = `<div>${esc(t)}<small>${esc(sub || "")}</small></div>`; }
+async function load(){
+  const meta = await getDoc(doc(db, "opsMeta", "master"));
+  if (!meta.exists() || !meta.data().lastDate) return msg("Belum ada data operasional", "Unggah Template Input Operasional lewat menu Operasional › Input & Data.");
+  const M = meta.data(); RAW = M.sites || []; SITE_ORDER = baseSites(RAW);
+  const qd = new URLSearchParams(location.search).get("date");
+  LAST = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) ? qd : M.lastDate;
+  const sc = await getDoc(doc(db, "opsMeta", "stokcap")); STOKCAP = sc.exists() ? (sc.data().rows || []) : [];
+  const ym = LAST.slice(0, 7), snap = await getDocs(query(collection(db, "opsDaily"), where(documentId(), ">=", `${ym}-01`), where(documentId(), "<=", `${ym}-31`)));
+  DAYS = {}; snap.forEach(d => DAYS[d.id] = canonDay(d.data(), RAW));
+  render();
+}
+const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
+if (MOCK) {
+  const { parseWorkbook } = await import("../ops-upload.js?mock=" + Date.now());
+  const p = await parseWorkbook(await (await fetch(MOCK, { cache: "no-store" })).blob());
+  RAW = p.sites; SITE_ORDER = baseSites(p.sites); STOKCAP = p.stokcap || []; LAST = p.dates.at(-1);
+  Object.entries(p.days).forEach(([k, v]) => { if (k.startsWith(LAST.slice(0, 7))) DAYS[k] = canonDay(v, RAW); });
+  render();
+} else onAuthStateChanged(auth, async user => {
+  if (!user) return msg("Perlu login", "Masuk dulu di dashboard.lfn-id.com dengan akun kantor, lalu buka Operasional › Layar TV.");
+  try { await load(); setInterval(() => load().catch(console.error), 5 * 60 * 1000); }   // muat ulang tiap 5 menit
+  catch (e) { console.error(e); msg("Data tidak bisa dimuat", e.code === "permission-denied" ? "Akun ini belum diizinkan membaca data operasional. Hubungi admin." : "Coba muat ulang halaman."); }
+});
+</script>
+</body>
+</html>
