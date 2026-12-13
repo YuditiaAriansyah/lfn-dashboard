@@ -192,6 +192,7 @@
   }
   @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
 </style>
+<link rel="stylesheet" href="../ui-kit.css?v=20261213c" />
 </head>
 <body>
 
@@ -204,7 +205,7 @@
     </div>
   </div>
   <div class="head-right">
-    <span class="chip" id="src-chip"><span class="live-dot"></span><span id="src-text">Memuat…</span></span>
+    <span class="chip" id="src-chip"><span class="live-dot fresh-none"></span><span id="src-text">Memuat…</span></span>
     <label class="chip">Site <select id="site-pick" aria-label="Pilih site"><option value="">Semua site</option></select></label>
     <div class="repnav" role="group" aria-label="Tanggal laporan">
       <button type="button" id="rep-prev" aria-label="Laporan sebelumnya"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -215,9 +216,31 @@
   </div>
 </header>
 
-<div class="card empty" id="empty" hidden><h2 id="empty-title"></h2><p id="empty-text"></p></div>
+<div class="skel" id="skel" aria-busy="true">
+  <span class="sr-only" role="status">Memuat data SCM…</span>
+  <div class="skel-card" aria-hidden="true"><i class="sk t"></i><i class="sk l"></i></div>
+  <div class="skel-row" style="--n:5" aria-hidden="true">
+    <div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
+<div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
+<div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
+<div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
+<div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
+  </div>
+  <div class="skel-row wide" aria-hidden="true">
+    <div class="skel-card"><i class="sk t"></i><i class="sk r"></i><i class="sk r"></i><i class="sk r"></i><i class="sk r"></i><i class="sk r"></i><i class="sk s"></i></div>
+    <div class="skel-card"><i class="sk t"></i><i class="sk b"></i></div>
+  </div>
+</div>
+
+<div class="card empty" id="empty" hidden>
+  <div class="empty-ic" id="empty-ic"></div>
+  <h2 id="empty-title"></h2>
+  <p id="empty-text"></p>
+  <button type="button" class="btn-act" id="empty-act" hidden></button>
+</div>
 
 <main id="content" hidden>
+  <div class="day-banner" id="day-banner" role="status" hidden></div>
   <section class="rep-strip" id="rep-strip" aria-label="Laporan yang tersedia"></section>
   <section class="kpis" id="kpis" aria-label="Ringkasan"></section>
 
@@ -295,6 +318,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { paintSource, showEmptyState, dayBanner } from "../ui-kit.js?v=20261213c";
 
 const app = initializeApp({
   apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
@@ -376,7 +400,7 @@ let META = {}; const STOCK = {}, CONS = {}, OUT = {};       // id -> doc
 const loadedYears = new Set();
 const state = { date: null, site: "" };
 
-function showEmpty(title, text){ $("content").hidden = true; $("empty").hidden = false; $("empty-title").textContent = title; $("empty-text").textContent = text || ""; }
+const showEmpty = (title, text, opt) => showEmptyState(title, text, opt);
 async function loadYear(y){
   if (loadedYears.has(y) || MOCK) return;
   const rng = (col, a, b) => getDocs(query(collection(db, col), where(documentId(), ">=", a), where(documentId(), "<=", b)));
@@ -466,6 +490,9 @@ function renderStrip(snaps){
   }).join("");
   $("rep-strip").innerHTML = h;
 }
+const hasReport = () => Object.keys(reportIndex()[state.date] || {}).some(s => !state.site || s === state.site);
+function paintHead(){ paintSource($("src-chip"), { lastDate: META.lastDate, viewDate: state.date, uploadedAt: META.updatedAt, hasView: hasReport() }); }
+setInterval(() => { if (state.date) paintHead(); }, 60000);
 function render(){
   const snaps = stockSnap(), cons = consRows(), out = outRows();
   renderNav(); renderStrip(snaps);
@@ -473,8 +500,14 @@ function render(){
   renderItems(snaps); renderOil(snaps); renderTyres(snaps);
   renderConsMix(cons); renderConsVendor(cons); renderConsDaily(cons); renderConsItems(cons); renderConsUnit(cons);
   renderOutDaily(out); renderOutKat(out); renderOutProj(out); renderOutItems(out);
-  $("src-text").innerHTML = META.lastDate ? `Data <b>${tglPanjang(state.date)}</b> · terakhir s.d. ${tglPanjang(META.lastDate)}` : `<b>Belum ada data</b>`;
-  $("src-chip").querySelector(".live-dot").style.background = META.lastDate ? "" : "var(--ink-3)";
+  paintHead();
+  const latest = reportDates()[0];
+  dayBanner($("day-banner"), hasReport() ? null : {
+    date: state.date,
+    note: !META.lastDate ? "Unggah laporan harian SCM lewat menu SCM › Input & Data." : `Stok memakai laporan terakhir sebelum tanggal ini${state.site ? ` untuk ${esc(state.site)}` : ""}; consignment dan pengeluaran dihitung s.d. tanggal ini.`,
+    goto: latest && latest !== state.date ? latest : null,
+    onGo: goDate
+  });
 }
 const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const tglPanjang = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${BULAN[m-1]} ${y}`; };
@@ -678,7 +711,7 @@ function renderOutItems(out){
 
 /* ================= start ================= */
 function showData(){
-  $("empty").hidden = true; $("content").hidden = false;
+  $("skel").hidden = true; $("empty").hidden = true; $("content").hidden = false;
   const sp = $("site-pick"); sp.innerHTML = `<option value="">Semua site</option>` + sitesAll().map(s => `<option ${s === state.site ? "selected" : ""}>${esc(s)}</option>`).join("");
   render();
 }
@@ -689,7 +722,6 @@ $("rep-pick").addEventListener("change", e => goDate(e.target.value));
 $("rep-prev").addEventListener("click", () => goDate(reportDates().find(d => d < state.date)));
 $("rep-next").addEventListener("click", () => goDate([...reportDates()].reverse().find(d => d > state.date)));
 
-showEmpty("Memuat data…", "");
 // Mode uji lokal: http://localhost:5500/scm/dashboard.html?mock=1 (hanya di localhost, data contoh fiktif)
 const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
 if (MOCK) {
@@ -704,7 +736,7 @@ if (MOCK) {
   $("src-chip").classList.add("demo");
   showData();
 } else onAuthStateChanged(auth, async user => {
-  if (!user) { showEmpty("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor."); $("src-text").textContent = "Belum login"; return; }
+  if (!user) { showEmpty("Perlu login", "Buka halaman ini dari dashboard.lfn-id.com setelah masuk dengan akun kantor.", { icon: "lock" }); $("src-text").textContent = "Belum login"; return; }
   try {
     const m = await getDoc(doc(db, "scmMeta", "master"));
     // tanpa data: tetap tampilkan semua chart dengan kerangka + label No data
@@ -713,7 +745,7 @@ if (MOCK) {
     showData();
   } catch (err) {
     console.error(err);
-    showEmpty("Data tidak bisa dimuat", err.code === "permission-denied" ? "Akun Anda belum diizinkan membaca data SCM. Hubungi admin." : "Coba muat ulang halaman.");
+    showEmpty("Data tidak bisa dimuat", err.code === "permission-denied" ? "Akun Anda belum diizinkan membaca data SCM. Hubungi admin." : "Periksa koneksi internet, lalu muat ulang halaman.", err.code === "permission-denied" ? { icon: "lock" } : { icon: "error", action: { label: "Muat ulang", onClick: () => location.reload() } });
     $("src-text").textContent = "Gagal memuat";
   }
 });
