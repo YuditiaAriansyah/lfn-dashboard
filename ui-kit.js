@@ -46,11 +46,12 @@ export function paintSource(chip, opt){
   const up = ago(opt.uploadedAt);
   const view = opt.viewDate || opt.lastDate;
   let tagTone = f.tone, tagTxt = f.tag;
+  const per = opt.viewLabel ? `Periode <b>${opt.viewLabel}</b>` : null;
   if (opt.hasView === false) {
-    txt.innerHTML = `Melihat <b>${tglPendek(view)}</b>`;
+    txt.innerHTML = per || `Melihat <b>${tglPendek(view)}</b>`;
     tagTone = "warn"; tagTxt = "Tanpa laporan";
   } else if (view < opt.lastDate) {
-    txt.innerHTML = `Melihat <b>${tglPendek(view)}</b>`;
+    txt.innerHTML = per || `Melihat <b>${tglPendek(view)}</b>`;
     tagTone = "none"; tagTxt = "Arsip";
   } else {
     txt.innerHTML = `Data s.d. <b>${tglPendek(opt.lastDate)}</b>${up ? ` · diunggah ${up}` : ""}`;
@@ -85,7 +86,7 @@ export function showEmptyState(title, text, opt = {}){
 /** Banner untuk tanggal tanpa laporan. Panggil dengan null untuk menyembunyikan. */
 export function dayBanner(el, opt){
   if (!opt) { el.hidden = true; return; }
-  el.innerHTML = `${EMPTY_ICON.calendar}<div class="txt"><b>Belum ada laporan untuk ${tglPendek(opt.date)}.</b> <span>${opt.note || ""}</span></div>`
+  el.innerHTML = `${EMPTY_ICON.calendar}<div class="txt"><b>Belum ada laporan untuk ${opt.label || tglPendek(opt.date)}.</b> <span>${opt.note || ""}</span></div>`
     + (opt.goto ? `<button type="button" class="btn-act">Lihat laporan ${tglPendek(opt.goto)}</button>` : "");
   el.querySelector(".btn-act")?.addEventListener("click", () => opt.onGo(opt.goto));
   el.hidden = false;

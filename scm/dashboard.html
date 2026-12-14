@@ -69,6 +69,38 @@
   .rep-k{display:inline-flex;align-items:center;gap:4px;color:var(--ink-3);white-space:nowrap;}
   .rep-k svg{width:13px;height:13px;flex:none;}
   .rep-k.on{color:var(--good-text);} .rep-k.old{color:var(--warn-text);}
+  .seg{display:inline-flex;height:34px;border:1px solid var(--line);background:var(--surface);border-radius:8px;overflow:hidden;}
+  .seg button{border:0;background:transparent;padding:0 12px;font:500 13px 'Inter',sans-serif;color:var(--ink-2);cursor:pointer;}
+  .seg button+button{border-left:1px solid var(--line);}
+  .seg button:hover{background:var(--tint-1);color:var(--ink);}
+  .seg button[aria-pressed="true"]{background:var(--tint-1);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--brand);}
+  .seg button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;}
+  .chip.rng{padding:0 8px;gap:4px;} .chip.rng input{width:118px;font-weight:500;}
+  .sec-note{font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--ink-3);}
+  .mb{margin-bottom:14px;}
+  .rep-strip.mx{display:block;}
+  .rmx{overflow-x:auto;margin-top:10px;padding-bottom:2px;}
+  .rmx table{width:auto;border-collapse:separate;border-spacing:3px;font-size:11px;}
+  .rmx thead th{font-weight:500;color:var(--ink-3);text-align:center;min-width:20px;line-height:1.1;vertical-align:bottom;}
+  .rmx th small{display:block;font-size:9.5px;}
+  .rmx th.today{color:var(--brand);font-weight:700;}
+  .rmx tbody th{text-align:left;color:var(--ink-2);font-weight:600;padding-right:8px;white-space:nowrap;font-size:12px;}
+  .rc{display:block;width:20px;height:20px;border-radius:5px;border:0;padding:0;background:var(--tint-1);cursor:pointer;}
+  .rc.lv1,.rc.lv2{background:rgba(10,172,35,.38);} .rc.lv3{background:var(--good);}
+  .rc.fut{opacity:.35;cursor:default;}
+  .rc:not(.fut):hover,.rc:focus-visible{outline:2px solid var(--brand);outline-offset:1px;}
+  .rmx-key{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--ink-3);}
+  .rmx-key span{display:inline-flex;align-items:center;gap:6px;} .rmx-key .rc{width:12px;height:12px;border-radius:3px;cursor:default;}
+  .dgrp{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-bottom:12px;}
+  .dgrp>summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;cursor:pointer;list-style:none;}
+  .dgrp>summary::-webkit-details-marker{display:none;}
+  .dgrp>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(-45deg);transition:transform .15s;flex:none;}
+  .dgrp[open]>summary::before{transform:rotate(45deg);}
+  .dgrp>summary:hover .dg-t{color:var(--brand);}
+  .dgrp>summary:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:12px;}
+  .dg-t{font-family:'Sora',sans-serif;font-weight:600;font-size:14px;color:var(--ink);}
+  .dg-m{font-size:12.5px;color:var(--ink-3);display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .dg-b{padding:0 12px;}
   .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warn-text);background:rgba(251,179,21,.08);font-weight:600;}
 
   .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px;}
@@ -183,6 +215,7 @@
   @media (max-width:1280px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr));} }
   @media (max-width:1000px){ .row.a,.row.b,.row.c{grid-template-columns:1fr;} }
   @media (max-width:640px){
+    .seg{flex:1 1 100%;height:44px;} .seg button{flex:1;padding:0 6px;} .chip.rng{height:44px;flex:1 1 100%;justify-content:center;} .chip.rng input{flex:1;min-width:0;width:auto;}
     .repnav{height:44px;flex:1 1 auto;} .repnav button{width:44px;} .repnav select{flex:1;max-width:none;min-width:0;} .chip.cal{height:44px;}
     body{padding:14px 12px;} .kpis{grid-template-columns:1fr 1fr;} .kpi .val{font-size:21px;}
     .item{grid-template-columns:minmax(0,1fr);gap:6px;} .item .st{justify-self:start;grid-row:2;} .item .bb{grid-row:3;}
@@ -206,13 +239,17 @@
   </div>
   <div class="head-right">
     <span class="chip" id="src-chip"><span class="live-dot fresh-none"></span><span id="src-text">Memuat…</span></span>
+    <div class="seg" id="mode-seg" role="group" aria-label="Tampilan periode">
+      <button type="button" data-m="day" aria-pressed="true">Harian</button><button type="button" data-m="week" aria-pressed="false">Mingguan</button><button type="button" data-m="month" aria-pressed="false">Bulanan</button><button type="button" data-m="range" aria-pressed="false">Rentang</button>
+    </div>
     <label class="chip">Site <select id="site-pick" aria-label="Pilih site"><option value="">Semua site</option></select></label>
-    <div class="repnav" role="group" aria-label="Tanggal laporan">
+    <div class="repnav" id="repnav" role="group" aria-label="Navigasi periode">
       <button type="button" id="rep-prev" aria-label="Laporan sebelumnya"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       <select id="rep-pick" aria-label="Pilih tanggal laporan"></select>
       <button type="button" id="rep-next" aria-label="Laporan berikutnya"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
-    <label class="chip cal" title="Lompat ke tanggal lain"><input type="date" id="date-pick" aria-label="Lompat ke tanggal" /></label>
+    <label class="chip cal" id="cal-day" title="Lompat ke tanggal lain"><input type="date" id="date-pick" aria-label="Lompat ke tanggal" /></label>
+    <div class="chip rng" id="rng" hidden><input type="date" id="rng-from" aria-label="Tanggal awal" /><span aria-hidden="true">–</span><input type="date" id="rng-to" aria-label="Tanggal akhir" /></div>
   </div>
 </header>
 
@@ -244,32 +281,17 @@
   <section class="rep-strip" id="rep-strip" aria-label="Laporan yang tersedia"></section>
   <section class="kpis" id="kpis" aria-label="Ringkasan"></section>
 
-  <div class="sec-title">Stok gudang</div>
-  <section class="row a">
-    <div class="card">
-      <div class="card-h"><h2>Item penting: stok vs MIN–MAX</h2><span class="sub" id="items-sub">-</span></div>
-      <div class="items" id="items"></div>
-      <div class="legend" id="items-legend"></div>
-    </div>
-    <div class="card">
-      <div class="card-h"><h2>Oli, pelumas &amp; coolant</h2><span class="sub" id="oil-sub">-</span></div>
-      <div class="bars" id="oil"></div>
-    </div>
-  </section>
-  <section class="card" style="margin-bottom:14px">
-    <div class="card-h"><h2>Stok ban per ukuran</h2><span class="sub" id="tyre-sub">-</span></div>
-    <div class="tyres" id="tyres"></div>
-    <div class="legend"><span><i class="key" style="background:var(--t-tyre)"></i>Siap pakai (actual)</span><span><i class="key" style="background:var(--t-asm)"></i>Sudah dirakit</span></div>
-  </section>
+  <div class="sec-title">Stok gudang <span class="sec-note">item re-order, oli &amp; ban · per tanggal laporan, tanpa akumulasi</span></div>
+  <div id="stock-wrap"></div>
 
-  <div class="sec-title">Consignment</div>
+  <div class="sec-title">Consignment <span class="sec-note">akumulasi periode</span></div>
   <section class="row b">
     <div class="card">
       <div class="card-h"><h2>Nilai consignment per tipe</h2><span class="sub" id="cons-mix-sub">-</span></div>
       <div class="donut-wrap" id="cons-mix-wrap"><div class="donut" id="cons-donut"></div><ul class="dl" id="cons-dl"></ul></div>
     </div>
     <div class="card">
-      <div class="card-h"><h2>Nilai per vendor</h2><span class="sub">bulan berjalan · Rp</span></div>
+      <div class="card-h"><h2>Nilai per vendor</h2><span class="sub" id="cons-vendor-sub">-</span></div>
       <div class="bars" id="cons-vendor"></div>
     </div>
   </section>
@@ -280,7 +302,7 @@
   </section>
   <section class="row c">
     <div class="card">
-      <div class="card-h"><h2>Item consignment terbesar</h2><span class="sub">Top 10 · nilai bulan berjalan</span></div>
+      <div class="card-h"><h2>Item consignment terbesar</h2><span class="sub" id="cons-items-sub">-</span></div>
       <div class="scroll"><table id="cons-items"></table></div>
     </div>
     <div class="card">
@@ -289,25 +311,12 @@
     </div>
   </section>
 
-  <div class="sec-title">Pengeluaran gudang</div>
-  <section class="card" style="margin-bottom:14px">
-    <div class="card-h"><h2 id="out-daily-title">Pengeluaran harian</h2><span class="sub">juta Rp</span></div>
+  <div class="sec-title">Pengeluaran gudang <span class="sec-note">per hari · tanpa akumulasi</span></div>
+  <section class="card mb">
+    <div class="card-h"><h2 id="out-daily-title">Pengeluaran per hari</h2><span class="sub">juta Rp</span></div>
     <div class="chart" id="out-daily"></div>
   </section>
-  <section class="row b">
-    <div class="card">
-      <div class="card-h"><h2>Per kategori</h2><span class="sub">bulan berjalan · Rp</span></div>
-      <div class="bars" id="out-kat"></div>
-    </div>
-    <div class="card">
-      <div class="card-h"><h2>Per proyek / site</h2><span class="sub">bulan berjalan · Rp</span></div>
-      <div class="bars" id="out-proj"></div>
-    </div>
-  </section>
-  <section class="card" style="margin-bottom:14px">
-    <div class="card-h"><h2>Item keluar terbesar</h2><span class="sub">Top 10 · nilai bulan berjalan</span></div>
-    <div class="scroll"><table id="out-items"></table></div>
-  </section>
+  <div id="out-wrap"></div>
 
   <p class="foot-src" id="foot-src">Sumber: Template Laporan Stock Harian, Consignment, dan Pengeluaran Item Stock (Excel) yang diunggah atau diisi lewat menu SCM › Input &amp; Data.</p>
 </main>
@@ -318,7 +327,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { paintSource, showEmptyState, dayBanner } from "../ui-kit.js?v=20261213c";
+import { paintSource, showEmptyState, dayBanner } from "../ui-kit.js?v=20261214a";
 
 const app = initializeApp({
   apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
@@ -398,7 +407,8 @@ function bindTip(box, sel, html){
 /* ================= data ================= */
 let META = {}; const STOCK = {}, CONS = {}, OUT = {};       // id -> doc
 const loadedYears = new Set();
-const state = { date: null, site: "" };
+// mode: day (satu tanggal laporan) | week | month | range. date = tanggal acuan untuk day/week/month
+const state = { mode: "day", date: null, from: null, to: null, site: "" };
 
 const showEmpty = (title, text, opt) => showEmptyState(title, text, opt);
 async function loadYear(y){
@@ -408,9 +418,11 @@ async function loadYear(y){
   s.forEach(d => STOCK[d.id] = d.data()); c.forEach(d => CONS[d.id] = d.data()); o.forEach(d => OUT[d.id] = d.data());
   loadedYears.add(y);
 }
+async function ensureYears(a, b){ for (let y = +a.slice(0, 4); y <= +b.slice(0, 4); y++) await loadYear(String(y)); }
 function sitesAll(){
   return [...new Set([...(META.sites || []), ...[STOCK, CONS, OUT].flatMap(m => Object.values(m).map(d => d.site))].filter(Boolean))].sort();
 }
+const siteOk = d => !state.site || d.site === state.site;
 /* ---- indeks laporan: tanggal laporan -> site -> jenis (stock / cons / out) ---- */
 const hasRows = d => ["reorder", "tyre", "oil", "rows"].some(k => (d[k] || []).length);
 function reportIndex(){
@@ -426,29 +438,66 @@ function reportDates(){
   return Object.keys(idx).filter(d => !state.site || idx[d][state.site]).sort().reverse();
 }
 
-/* ---- pilih data sesuai filter ---- */
-function stockSnap(){
-  // snapshot terakhir sampai tanggal terpilih, per site
-  const bySite = {};
-  Object.values(STOCK).filter(d => d.date <= state.date && (!state.site || d.site === state.site))
-    .forEach(d => { if (!bySite[d.site] || bySite[d.site].date < d.date) bySite[d.site] = d; });
-  return Object.values(bySite);
+/* ---- tanggal & periode ---- */
+const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const tglPanjang = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${BULAN[m-1]} ${y}`; };
+const tglTanpaTahun = d => tglPanjang(d).replace(/ \d{4}$/, "");
+const D = s => new Date(s + "T00:00:00Z"), ymdOf = dt => dt.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return ymdOf(d); };
+const weekStart = s => addDays(s, -((D(s).getUTCDay() + 6) % 7));          // Senin
+const monthEnd = s => { const [y, m] = s.split("-").map(Number); return ymdOf(new Date(Date.UTC(y, m, 0))); };
+const daysIn = (a, b) => { const out = []; for (let d = a; d <= b; d = addDays(d, 1)) out.push(d); return out; };
+const monthLabel = s => `${BULAN_PANJANG[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`;
+function rangeLabel(a, b){
+  if (a === b) return tglPanjang(a);
+  const [ya, ma, da] = a.split("-").map(Number), [yb, mb, db] = b.split("-").map(Number);
+  if (ya === yb && ma === mb) return `${da}–${db} ${BULAN[mb-1]} ${yb}`;
+  if (ya === yb) return `${da} ${BULAN[ma-1]} – ${db} ${BULAN[mb-1]} ${yb}`;
+  return `${tglPanjang(a)} – ${tglPanjang(b)}`;
 }
-function prevStockSnap(site, before){
-  return Object.values(STOCK).filter(d => d.site === site && d.date < before).sort((a, b) => a.date.localeCompare(b.date)).at(-1) || null;
+function period(){
+  if (state.mode === "week") { const f = weekStart(state.date); return { from: f, to: addDays(f, 6) }; }
+  if (state.mode === "month") { const f = state.date.slice(0, 7) + "-01"; return { from: f, to: monthEnd(f) }; }
+  if (state.mode === "range") return { from: state.from, to: state.to };
+  return { from: state.date, to: state.date };
 }
-const ym = () => state.date.slice(0, 7);
-// consignment & pengeluaran: bulan berjalan s.d. tanggal laporan terpilih (bulan lalu: sampai tanggal yang sama)
-function consRows(month = ym()){
-  const upto = month === ym() ? state.date : `${month}-${state.date.slice(8)}`;
-  return Object.values(CONS).filter(d => d.date?.startsWith(month) && d.date <= upto && (!state.site || d.site === state.site))
-    .flatMap(d => (d.rows || []).map(r => ({ ...r, d: r.d || d.date, site: d.site })));
+function periodLabel(p = period()){
+  if (state.mode === "week") return `Minggu ${rangeLabel(p.from, p.to)}`;
+  if (state.mode === "month") return monthLabel(p.from);
+  return rangeLabel(p.from, p.to);
 }
-function outRows(month = ym()){
-  return Object.values(OUT).filter(d => d.date?.startsWith(month) && d.date <= state.date && (!state.site || d.site === state.site))
+const isRange = () => state.mode !== "day";
+const keyOf = d => state.mode === "week" ? weekStart(d) : state.mode === "month" ? d.slice(0, 7) + "-01" : d;
+const inP = (d, p) => d >= p.from && d <= p.to;
+
+/* ---- consignment: AKUMULASI. Harian = bulan berjalan s.d. tanggal laporan; mingguan/bulanan/rentang = seluruh periode ---- */
+function consRange(){ return state.mode === "day" ? { from: state.date.slice(0, 7) + "-01", to: state.date } : period(); }
+function prevRange(r){
+  if (state.mode === "day" || state.mode === "month") {
+    const [y, m] = r.from.split("-").map(Number);
+    const pf = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, "0")}-01`, pe = monthEnd(pf), same = pf.slice(0, 8) + r.to.slice(8);
+    return { from: pf, to: state.mode === "month" || same > pe ? pe : same };
+  }
+  const n = daysIn(r.from, r.to).length; return { from: addDays(r.from, -n), to: addDays(r.from, -1) };
+}
+const PREV_LABEL = { day: "vs bln lalu", month: "vs bln lalu", week: "vs minggu lalu", range: "vs periode sebelumnya" };
+function consRows(r = consRange()){
+  return Object.values(CONS).filter(d => d.date && inP(d.date, r) && siteOk(d))
+    .flatMap(d => (d.rows || []).map(x => ({ ...x, d: x.d || d.date, site: d.site }))).filter(x => inP(x.d, r));
+}
+const consSpan = () => { const r = consRange(); return state.mode === "day" ? `${BULAN_PANJANG[+r.to.slice(5, 7) - 1]} s.d. tgl ${+r.to.slice(8)}` : rangeLabel(r.from, r.to); };
+
+/* ---- HARIAN tanpa akumulasi: pengeluaran, item re-order, ban, oli — per tanggal laporan ---- */
+function outRows(p = period()){
+  return Object.values(OUT).filter(d => d.date && inP(d.date, p) && siteOk(d))
     .flatMap(d => (d.rows || []).map(r => ({ ...r, d: d.date, proj: r.proj || d.site })));
 }
-function prevMonth(){ const [y, m] = ym().split("-").map(Number); return m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,"0")}`; }
+// grafik pengeluaran per hari: mode harian memperlihatkan hari-hari bulan berjalan sebagai konteks
+const outChartRange = () => state.mode === "day" ? { from: state.date.slice(0, 7) + "-01", to: state.date } : period();
+const snapsOn = date => Object.values(STOCK).filter(d => d.date === date && siteOk(d) && hasRows(d));
+const stockDates = p => [...new Set(Object.values(STOCK).filter(d => d.date && inP(d.date, p) && siteOk(d) && hasRows(d)).map(d => d.date))].sort().reverse();
+const outDates = rows => [...new Set(rows.map(r => r.d))].sort().reverse();
+const seriesOn = (rows, days) => { const m = new Map(days.map(d => [d, 0])); rows.forEach(r => { if (m.has(r.d)) m.set(r.d, m.get(r.d) + (+r.tot || 0)); }); return days.map(d => m.get(d)); };
 
 /* ---- status item: SOH vs MIN ---- */
 function itemStatus(r){
@@ -462,55 +511,82 @@ function itemStatus(r){
 /* ================= render ================= */
 const KIND_LABEL = { stock: "Stok", cons: "Consignment", out: "Pengeluaran" };
 const KIC_SM = { on: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  old: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
   off: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' };
+const NAV_UNIT = { day: ["Laporan sebelumnya", "Laporan berikutnya", "Pilih tanggal laporan"], week: ["Minggu sebelumnya", "Minggu berikutnya", "Pilih minggu"], month: ["Bulan sebelumnya", "Bulan berikutnya", "Pilih bulan"] };
+const navKeys = () => [...new Set(reportDates().map(keyOf))].sort();
 function renderNav(){
-  const dates = reportDates(), idx = reportIndex(), sel = $("rep-pick");
-  const opts = dates.map(d => { const n = Object.keys(idx[d]).length; return [d, `${tglPanjang(d)}${state.site ? "" : ` · ${n} site`}`]; });
-  if (!dates.includes(state.date)) opts.push([state.date, `${tglPanjang(state.date)} · belum ada`]);
+  document.querySelectorAll("#mode-seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === state.mode)));
+  const range = state.mode === "range";
+  $("repnav").hidden = range; $("cal-day").hidden = range; $("rng").hidden = !range;
+  if (range) { $("rng-from").value = state.from; $("rng-to").value = state.to; return; }
+  const idx = reportIndex(), groups = new Map();
+  reportDates().forEach(d => { const k = keyOf(d); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(d); });
+  const cur = keyOf(state.date);
+  const lab = (k, ds) => {
+    if (state.mode === "day") return `${tglPanjang(k)}${!ds ? " · belum ada" : state.site ? "" : ` · ${Object.keys(idx[k]).length} site`}`;
+    return `${state.mode === "week" ? `Minggu ${rangeLabel(k, addDays(k, 6))}` : monthLabel(k)} · ${ds ? `${ds.length} tgl laporan` : "belum ada"}`;
+  };
+  const opts = [...groups].map(([k, ds]) => [k, lab(k, ds)]);
+  if (!groups.has(cur)) opts.push([cur, lab(cur, null)]);
   opts.sort((a, b) => b[0].localeCompare(a[0]));
-  sel.innerHTML = opts.map(([v, t]) => `<option value="${v}" ${v === state.date ? "selected" : ""}>${esc(t)}</option>`).join("");
-  $("rep-prev").disabled = !dates.some(d => d < state.date);
-  $("rep-next").disabled = !dates.some(d => d > state.date);
+  $("rep-pick").innerHTML = opts.map(([v, t]) => `<option value="${v}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`).join("");
+  const [lp, ln, lk] = NAV_UNIT[state.mode];
+  $("rep-prev").setAttribute("aria-label", lp); $("rep-next").setAttribute("aria-label", ln); $("rep-pick").setAttribute("aria-label", lk);
+  const keys = [...groups.keys()];
+  $("rep-prev").disabled = !keys.some(k => k < cur);
+  $("rep-next").disabled = !keys.some(k => k > cur);
   $("date-pick").value = state.date;
 }
-function renderStrip(snaps){
-  const idx = reportIndex()[state.date] || {};
-  const sites = state.site ? [state.site] : sitesAll();
-  const n = Object.keys(idx).filter(s => !state.site || s === state.site).length;
-  let h = `<div class="rt">Laporan ${tglPanjang(state.date)}<small>${n ? `${n} site melapor` : "Belum ada laporan untuk tanggal ini"} · tanggal sesuai isi laporan, bukan tanggal upload</small></div>`;
-  h += sites.map(site => {
-    const k = idx[site] || new Set(), snap = snaps.find(x => x.site === site);
-    const cell = kind => {
-      if (k.has(kind)) return `<span class="rep-k on">${KIC_SM.on}${KIND_LABEL[kind]}</span>`;
-      if (kind === "stock" && snap) return `<span class="rep-k old" title="Stok memakai laporan terakhir sebelum tanggal ini">${KIC_SM.old}Stok per ${tglPanjang(snap.date)}</span>`;
-      return `<span class="rep-k">${KIC_SM.off}${KIND_LABEL[kind]}</span>`;
-    };
-    return `<div class="rep-site"><b>${esc(site)}</b>${["stock", "cons", "out"].map(cell).join("")}</div>`;
-  }).join("");
-  $("rep-strip").innerHTML = h;
+function renderStrip(){
+  const idx = reportIndex(), sites = state.site ? [state.site] : sitesAll(), box = $("rep-strip");
+  if (!isRange()) {
+    const day = idx[state.date] || {};
+    const n = Object.keys(day).filter(s => !state.site || s === state.site).length;
+    let h = `<div class="rt">Laporan ${tglPanjang(state.date)}<small>${n ? `${n} site melapor` : "Belum ada laporan untuk tanggal ini"} · tanggal sesuai isi laporan, bukan tanggal upload</small></div>`;
+    h += sites.map(site => { const k = day[site] || new Set();
+      return `<div class="rep-site"><b>${esc(site)}</b>${["stock", "cons", "out"].map(kind => k.has(kind) ? `<span class="rep-k on">${KIC_SM.on}${KIND_LABEL[kind]}</span>` : `<span class="rep-k">${KIC_SM.off}${KIND_LABEL[kind]}</span>`).join("")}</div>`; }).join("");
+    box.className = "rep-strip"; box.innerHTML = h; return;
+  }
+  // mingguan / bulanan / rentang: kalender laporan per site, satu kotak per tanggal
+  const p = period(), days = daysIn(p.from, p.to), today = todayYmd();
+  const nDates = days.filter(d => idx[d] && Object.keys(idx[d]).some(s => !state.site || s === state.site)).length;
+  let h = `<div class="rt">Laporan ${esc(periodLabel(p))}<small>${nDates ? `${nDates} tanggal laporan` : "Belum ada laporan pada periode ini"} · klik kotak untuk membuka laporan harian tanggal itu</small></div>`;
+  if (sites.length) {
+    h += `<div class="rmx"><table><thead><tr><th scope="col"><span class="sr-only">Site</span></th>${days.map((d, i) => `<th scope="col"${d === today ? ' class="today"' : ""}>${+d.slice(8)}${i === 0 || d.slice(8) === "01" ? `<small>${BULAN[+d.slice(5, 7) - 1]}</small>` : ""}</th>`).join("")}</tr></thead><tbody>`
+      + sites.map(site => `<tr><th scope="row">${esc(site)}</th>${days.map(d => {
+        const k = idx[d]?.[site], n = k ? k.size : 0;
+        const t = `${site} · ${tglPanjang(d)}: ${n ? [...k].map(x => KIND_LABEL[x]).join(", ") : "tidak ada laporan"}`;
+        return `<td><button type="button" class="rc lv${n}${d > today ? " fut" : ""}" data-d="${d}" title="${esc(t)}" aria-label="${esc(t)}"${d > today ? " disabled" : ""}></button></td>`;
+      }).join("")}</tr>`).join("") + `</tbody></table></div>
+      <div class="rmx-key"><span><i class="rc lv3"></i>Stok, consignment &amp; pengeluaran</span><span><i class="rc lv1"></i>Sebagian</span><span><i class="rc lv0"></i>Tidak ada laporan</span></div>`;
+  }
+  box.className = "rep-strip mx"; box.innerHTML = h;
+  box.querySelectorAll(".rc[data-d]").forEach(b => b.addEventListener("click", () => openDay(b.dataset.d)));
 }
-const hasReport = () => Object.keys(reportIndex()[state.date] || {}).some(s => !state.site || s === state.site);
-function paintHead(){ paintSource($("src-chip"), { lastDate: META.lastDate, viewDate: state.date, uploadedAt: META.updatedAt, hasView: hasReport() }); }
+function hasReport(p = period()){
+  const idx = reportIndex();
+  return Object.keys(idx).some(d => inP(d, p) && Object.keys(idx[d]).some(s => !state.site || s === state.site));
+}
+function paintHead(){
+  const p = period(), last = META.lastDate;
+  paintSource($("src-chip"), { lastDate: last, viewDate: isRange() ? (last && p.to > last ? last : p.to) : state.date, viewLabel: isRange() ? periodLabel(p) : null, uploadedAt: META.updatedAt, hasView: hasReport(p) });
+}
 setInterval(() => { if (state.date) paintHead(); }, 60000);
 function render(){
-  const snaps = stockSnap(), cons = consRows(), out = outRows();
-  renderNav(); renderStrip(snaps);
-  renderKpis(snaps, cons, out);
-  renderItems(snaps); renderOil(snaps); renderTyres(snaps);
+  const p = period(), cons = consRows(), out = outRows(p), outCtx = outRows(outChartRange()), sDates = stockDates(p);
+  const snapDate = isRange() ? sDates[0] : state.date;
+  renderNav(); renderStrip();
+  renderKpis({ cons, out, outCtx, snaps: snapDate ? snapsOn(snapDate) : [], snapDate });
+  renderStock(p, sDates);
   renderConsMix(cons); renderConsVendor(cons); renderConsDaily(cons); renderConsItems(cons); renderConsUnit(cons);
-  renderOutDaily(out); renderOutKat(out); renderOutProj(out); renderOutItems(out);
+  renderOut(p, out, outCtx);
   paintHead();
-  const latest = reportDates()[0];
-  dayBanner($("day-banner"), hasReport() ? null : {
-    date: state.date,
-    note: !META.lastDate ? "Unggah laporan harian SCM lewat menu SCM › Input & Data." : `Stok memakai laporan terakhir sebelum tanggal ini${state.site ? ` untuk ${esc(state.site)}` : ""}; consignment dan pengeluaran dihitung s.d. tanggal ini.`,
-    goto: latest && latest !== state.date ? latest : null,
-    onGo: goDate
-  });
+  const latest = reportDates()[0], upload = "Unggah laporan harian SCM lewat menu SCM › Input & Data.";
+  dayBanner($("day-banner"), hasReport(p) ? null : isRange()
+    ? { label: periodLabel(p), note: META.lastDate ? "Pilih periode lain, atau buka laporan terakhir." : upload, goto: latest || null, onGo: openDay }
+    : { date: state.date, note: META.lastDate ? "Item re-order, ban, oli, dan pengeluaran ditampilkan per tanggal laporan, jadi bagian itu kosong. Consignment tetap diakumulasi s.d. tanggal ini." : upload,
+        goto: latest && latest !== state.date ? latest : null, onGo: openDay });
 }
-const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const tglPanjang = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${BULAN[m-1]} ${y}`; };
 
 function sparkSvg(vals, color){
   if (vals.length < 2) return "";
@@ -518,43 +594,67 @@ function sparkSvg(vals, color){
   const pts = vals.map((v, i) => [i / (vals.length - 1) * W, H - 3 - v / max * (H - 6)]);
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0,${H} ${pts.map(p => "L" + p.join(",")).join(" ")} L${W},${H}Z" fill="${color}" opacity=".14"/><path d="${pts.map((p, i) => (i ? "L" : "M") + p.join(",")).join(" ")}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
-function dailySeries(rows){ const DD = +state.date.slice(8, 10); const a = Array(DD).fill(0); rows.forEach(r => { const d = +r.d.slice(8, 10); if (d >= 1 && d <= DD) a[d-1] += +r.tot || 0; }); return a; }
 
 const ND_PILL = `<span class="nodata-pill">${'<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}No data</span>`;
-function renderKpis(snaps, cons, out){
-  const consTot = sum(cons, r => r.tot), outTot = sum(out, r => r.tot);
-  const prevCons = consRows(prevMonth()).filter(r => +r.d.slice(8, 10) <= +state.date.slice(8, 10));
-  const prevTot = sum(prevCons, r => r.tot);
+const CONS_LABEL = { day: "Consignment bulan ini", week: "Consignment minggu ini", month: "Consignment bulan ini", range: "Consignment periode ini" };
+function renderKpis({ cons, out, outCtx, snaps, snapDate }){
+  const cr = consRange(), consTot = sum(cons, r => r.tot), prevTot = sum(consRows(prevRange(cr)), r => r.tot);
   const delta = prevTot > 0 ? (consTot - prevTot) / prevTot * 100 : null;
   const mix = TIPE_ORDER.map(t => [t, sum(cons.filter(r => r.tipe === t), r => r.tot)]);
+  // stok: laporan pada tanggal terpilih (mode periode: tanggal laporan terakhir di periode)
+  const per = isRange() && snapDate ? `per ${tglTanpaTahun(snapDate)} · ` : "";
   const items = snaps.flatMap(s => (s.reorder || []).map(r => ({ ...r, site: s.site })));
   const st = items.map(itemStatus), nCrit = st.filter(s => s[0] === "crit").length, nWarn = st.filter(s => s[0] === "warn").length;
   const tyres = snaps.flatMap(s => s.tyre || []), tyreSoh = sum(tyres, r => r.soh), tyreEmpty = tyres.filter(r => !r.soh).length;
   const oils = snaps.flatMap(s => s.oil || []), oilEmpty = oils.filter(r => !r.act).length;
+  // pengeluaran: nilai satu hari, tanpa akumulasi (mode periode: hari terakhir yang ada pengeluaran)
+  const oDays = outDates(out), oDay = isRange() ? oDays[0] : state.date, dayOut = out.filter(r => r.d === oDay);
+  const chartDays = daysIn(outChartRange().from, outChartRange().to);
   const tile = (ic, color, label, val, foot, extra = "") => `<div class="card kpi"><div class="label"><span class="ic" style="color:${color}">${KIC[ic]}</span>${label}</div><div class="val num">${val}</div>${extra}<div class="foot">${foot}</div></div>`;
   $("kpis").innerHTML = [
-    tile("cons", "var(--t-part)", "Consignment bulan ini", cons.length ? rp(consTot) : "—",
-      cons.length ? `Tgl ${tglPanjang(state.date).replace(/ \d{4}$/, "")}: <b>${rp(sum(cons.filter(r => r.d === state.date), r => r.tot))}</b> · ${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% vs bln lalu` : ""}` : ND_PILL,
+    tile("cons", "var(--t-part)", CONS_LABEL[state.mode], cons.length ? rp(consTot) : "—",
+      cons.length ? `${state.mode === "day" ? `Tgl ${tglTanpaTahun(state.date)}: <b>${rp(sum(cons.filter(r => r.d === state.date), r => r.tot))}</b>` : `Akumulasi ${esc(rangeLabel(cr.from, cr.to))}`} · ${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% ${PREV_LABEL[state.mode]}` : ""}` : ND_PILL,
       cons.length ? `<div class="mix" aria-hidden="true">${mix.filter(m => m[1] > 0).map(([t, v]) => `<i style="width:${v / consTot * 100}%;background:${TIPE_COLOR[t]}"></i>`).join("")}</div>` : ""),
-    tile("out", "var(--brand)", "Pengeluaran gudang bulan ini", out.length ? rp(outTot) : "—",
-      out.length ? `Tgl ${tglPanjang(state.date).replace(/ \d{4}$/, "")}: <b>${rp(sum(out.filter(r => r.d === state.date), r => r.tot))}</b> · ${fmt(out.length)} item keluar · ${new Set(out.map(r => r.d)).size} hari` : ND_PILL,
-      out.length ? `<div class="spark">${sparkSvg(dailySeries(out), "var(--brand)")}</div>` : ""),
-    tile("alert", nCrit ? "var(--crit-text)" : nWarn ? "var(--warning)" : "var(--good-text)", "Item perlu reorder", items.length ? `${nCrit}<small>dari ${items.length} item</small>` : "—",
-      items.length ? (nCrit ? pill("crit", `${nCrit} di bawah MIN / habis`) : nWarn ? pill("warn", `${nWarn} dekat reorder`) : pill("good", "Semua aman")) : ND_PILL),
+    tile("out", "var(--brand)", "Pengeluaran gudang harian", dayOut.length ? rp(sum(dayOut, r => r.tot)) : "—",
+      dayOut.length ? `${isRange() ? `Hari terakhir: <b>${tglTanpaTahun(oDay)}</b> · ` : ""}${fmt(dayOut.length)} item keluar · ${new Set(dayOut.map(r => r.proj)).size} site${isRange() ? ` · ${oDays.length} hari ada pengeluaran` : ""}` : ND_PILL,
+      outCtx.length ? `<div class="spark">${sparkSvg(seriesOn(outCtx, chartDays), "var(--brand)")}</div>` : ""),
+    tile("alert", nCrit ? "var(--crit-text)" : nWarn ? "var(--warning)" : "var(--good-text)", "Item re-order", items.length ? `${nCrit}<small>dari ${items.length} item</small>` : "—",
+      items.length ? per + (nCrit ? pill("crit", `${nCrit} di bawah MIN / habis`) : nWarn ? pill("warn", `${nWarn} dekat reorder`) : pill("good", "Semua aman")) : ND_PILL),
     tile("tyre", "var(--t-tyre)", "Stok ban siap pakai", tyres.length ? `${fmt(tyreSoh)}<small>set</small>` : "—",
-      tyres.length ? `${tyres.length} tipe · ${tyreEmpty ? pill("warn", tyreEmpty + " tipe kosong") : pill("good", "tidak ada yang kosong")}` : ND_PILL),
+      tyres.length ? `${per}${tyres.length} tipe · ${tyreEmpty ? pill("warn", tyreEmpty + " tipe kosong") : pill("good", "tidak ada yang kosong")}` : ND_PILL),
     tile("oil", "var(--t-oil)", "Oli & coolant", oils.length ? `${fmt(sum(oils, r => r.act))}<small>kemasan</small>` : "—",
-      oils.length ? `${oils.length} item · ${oilEmpty ? pill("warn", oilEmpty + " kosong") : pill("good", "semua tersedia")}` : ND_PILL),
+      oils.length ? `${per}${oils.length} item · ${oilEmpty ? pill("warn", oilEmpty + " kosong") : pill("good", "semua tersedia")}` : ND_PILL),
   ].join("");
 }
 
-/* ---- stok item penting: bullet SOH terhadap rentang MIN-MAX ---- */
-function renderItems(snaps){
-  const box = $("items");
+/* ---- stok gudang: satu blok per tanggal laporan (item re-order, oli, ban) ---- */
+const qk = (root, k) => root.querySelector(`[data-k="${k}"]`);
+const STOCK_CARDS = `<section class="row a">
+    <div class="card"><div class="card-h"><h2>Item re-order: stok vs MIN–MAX</h2><span class="sub" data-k="items-sub">-</span></div><div class="items" data-k="items"></div><div class="legend" data-k="items-legend"></div></div>
+    <div class="card"><div class="card-h"><h2>Oli, pelumas &amp; coolant</h2><span class="sub" data-k="oil-sub">-</span></div><div class="bars" data-k="oil"></div></div>
+  </section>
+  <section class="card mb"><div class="card-h"><h2>Stok ban per ukuran</h2><span class="sub" data-k="tyre-sub">-</span></div><div class="tyres" data-k="tyres"></div>
+    <div class="legend"><span><i class="key" style="background:var(--t-tyre)"></i>Siap pakai (actual)</span><span><i class="key" style="background:var(--t-asm)"></i>Sudah dirakit</span></div></section>`;
+const groupHead = (d, meta) => `<summary><span class="dg-t">${tglPanjang(d)}</span><span class="dg-m">${meta}</span></summary>`;
+function renderStock(p, sDates){
+  const wrap = $("stock-wrap");
+  if (!isRange()) { wrap.innerHTML = STOCK_CARDS; fillStock(wrap, snapsOn(state.date)); return; }
+  if (!sDates.length) { wrap.innerHTML = `<div class="card mb">${noData(`Tidak ada Laporan Stock Harian pada ${esc(periodLabel(p))}.`, "", "bullet")}</div>`; return; }
+  wrap.innerHTML = sDates.map((d, i) => {
+    const sn = snapsOn(d), items = sn.flatMap(s => s.reorder || []), nCrit = items.filter(r => itemStatus(r)[0] === "crit").length;
+    return `<details class="dgrp" data-d="${d}"${i === 0 ? " open" : ""}>${groupHead(d, `${sn.length} site · ${items.length} item re-order${nCrit ? " · " + pill("crit", `${nCrit} di bawah MIN / habis`) : ""}`)}<div class="dg-b">${STOCK_CARDS}</div></details>`;
+  }).join("");
+  wrap.querySelectorAll(".dgrp").forEach(g => fillStock(g, snapsOn(g.dataset.d)));
+}
+function fillStock(root, snaps){ renderItems(root, snaps); renderOil(root, snaps); renderTyres(root, snaps); }
+const NO_STOCK = "Tidak ada Laporan Stock Harian untuk tanggal ini. Unggah lewat menu SCM › Input &amp; Data, atau isi lewat form input.";
+
+function renderItems(root, snaps){
+  const box = qk(root, "items");
   const items = snaps.flatMap(s => (s.reorder || []).map(r => ({ ...r, site: s.site, date: s.date })));
-  $("items-sub").textContent = snaps.length ? `per ${snaps.map(s => `${s.site} ${tglPanjang(s.date)}${s.date < state.date ? " (laporan terakhir)" : ""}`).join(" · ")}` : "-";
-  $("items-legend").innerHTML = items.length ? `<span><i class="key" style="background:var(--tint-2)"></i>Rentang MIN–MAX</span><span><i class="key" style="width:2px;height:12px;background:var(--ink-2)"></i>Titik reorder</span><span>Batang = SOH, warna = status</span>` : "";
-  if (!items.length) { box.innerHTML = noData("Unggah Laporan Stock Harian lewat menu SCM › Input &amp; Data, atau isi lewat form input.", "", "bullet"); return; }
+  qk(root, "items-sub").textContent = snaps.length ? `${snaps.map(s => s.site).join(" · ")} · laporan ${tglPanjang(snaps[0].date)}` : "-";
+  qk(root, "items-legend").innerHTML = items.length ? `<span><i class="key" style="background:var(--tint-2)"></i>Rentang MIN–MAX</span><span><i class="key" style="width:2px;height:12px;background:var(--ink-2)"></i>Titik reorder</span><span>Batang = SOH, warna = status</span>` : "";
+  if (!items.length) { box.innerHTML = noData(NO_STOCK, "", "bullet"); return; }
   const rank = { crit: 0, warn: 1, good: 2, none: 3 };
   items.sort((a, b) => rank[itemStatus(a)[0]] - rank[itemStatus(b)[0]] || (a.soh / (a.min || 1)) - (b.soh / (b.min || 1)));
   box.innerHTML = items.map((r, i) => {
@@ -573,6 +673,7 @@ function renderItems(snaps){
   }).join("");
   bindTip(box, ".item", el => { const r = items[+el.dataset.i];
     return `<div class="t">${esc(r.ds)} · ${esc(r.site)}</div>
+      <div class="r"><span>Tanggal laporan</span><span>${tglPanjang(r.date)}</span></div>
       <div class="r"><span>SOH</span><b class="num">${fmt(r.soh)} ${esc(r.uom || "")}</b></div>
       <div class="r"><span>MIN / MAX</span><span class="num">${fmt(r.min)} / ${fmt(r.max)}</span></div>
       <div class="r"><span>Reorder</span><span class="num">${fmt(r.ro)}</span></div>
@@ -581,12 +682,12 @@ function renderItems(snaps){
       ${r.st ? `<div class="r"><span>Status di laporan</span><span>${esc(r.st)}</span></div>` : ""}`; });
 }
 
-function renderOil(snaps){
-  const box = $("oil"); const rows = snaps.flatMap(s => (s.oil || []).map(r => ({ ...r, site: s.site })));
+function renderOil(root, snaps){
+  const box = qk(root, "oil"); const rows = snaps.flatMap(s => (s.oil || []).map(r => ({ ...r, site: s.site })));
   const g = new Map(); rows.forEach(r => { const k = r.ds || r.k; const o = g.get(k) || { ds: k, act: 0, pn: r.pn }; o.act += r.act || 0; g.set(k, o); });
   const list = [...g.values()].sort((a, b) => b.act - a.act);
-  $("oil-sub").textContent = rows.length ? `${list.length} item · kemasan (drum / pail)` : "-";
-  if (!list.length) { box.innerHTML = noData("Belum ada laporan stok.", "sm", "hbar"); return; }
+  qk(root, "oil-sub").textContent = rows.length ? `${list.length} item · kemasan (drum / pail)` : "-";
+  if (!list.length) { box.innerHTML = noData("Tidak ada laporan stok untuk tanggal ini.", "sm", "hbar"); return; }
   const max = Math.max(...list.map(r => r.act), 1);
   box.innerHTML = list.map((r, i) => `<div class="bar-row hs" data-i="${i}"><span class="lb" title="${esc(r.ds)}">${esc(r.ds)}</span>
     <span class="tr">${r.act ? `<i style="width:${r.act / max * 100}%;background:var(--t-oil)"></i>` : ""}</span>
@@ -595,12 +696,12 @@ function renderOil(snaps){
 }
 
 function tyreSize(ds){ const m = String(ds || "").match(/(\d{1,2}\.\d{2})\s*-?\s*R?\s*(\d{2})/i); return m ? `${m[1]}-R${m[2]}` : "Lainnya"; }
-function renderTyres(snaps){
-  const box = $("tyres"); const rows = snaps.flatMap(s => s.tyre || []);
-  if (!rows.length) { box.innerHTML = noData("Belum ada laporan stok.", "", "tiles"); $("tyre-sub").textContent = "-"; return; }
+function renderTyres(root, snaps){
+  const box = qk(root, "tyres"); const rows = snaps.flatMap(s => s.tyre || []);
+  if (!rows.length) { box.innerHTML = noData("Tidak ada laporan stok untuk tanggal ini.", "", "tiles"); qk(root, "tyre-sub").textContent = "-"; return; }
   const g = new Map(); rows.forEach(r => { const k = tyreSize(r.ds); const o = g.get(k) || { sz: k, act: 0, rk: 0, soh: 0, types: 0, empty: 0, brands: [] }; o.act += r.act || 0; o.rk += r.rk || 0; o.soh += r.soh || 0; o.types++; if (!r.soh) o.empty++; else o.brands.push([r.pn, r.soh]); g.set(k, o); });
   const list = [...g.values()].sort((a, b) => b.soh - a.soh);
-  $("tyre-sub").textContent = `${fmt(sum(list, r => r.soh))} set · ${rows.length} merek/tipe · ${list.length} ukuran`;
+  qk(root, "tyre-sub").textContent = `${fmt(sum(list, r => r.soh))} set · ${rows.length} merek/tipe · ${list.length} ukuran`;
   box.innerHTML = list.map((t, i) => {
     const top = t.brands.sort((a, b) => b[1] - a[1]).slice(0, 2).map(b => `${esc(b[0])} ${b[1]}`).join(" · ");
     return `<div class="tyre hs" data-i="${i}"><div class="sz">${esc(t.sz)}</div><div class="q num">${fmt(t.soh)}<small>set</small></div>
@@ -610,10 +711,12 @@ function renderTyres(snaps){
   bindTip(box, ".tyre", el => { const t = list[+el.dataset.i]; return `<div class="t">Ban ${esc(t.sz)}</div><div class="r"><span>Siap pakai</span><b class="num">${fmt(t.act)}</b></div><div class="r"><span>Dirakit</span><span class="num">${fmt(t.rk)}</span></div><div class="r"><span>Total SOH</span><span class="num">${fmt(t.soh)}</span></div><div class="r"><span>Tipe kosong</span><span class="num">${t.empty} dari ${t.types}</span></div>`; });
 }
 
-/* ---- consignment ---- */
+/* ---- consignment (akumulasi) ---- */
 function renderConsMix(cons){
   const tot = sum(cons, r => r.tot);
-  $("cons-mix-sub").textContent = cons.length ? `${BULAN_PANJANG[+ym().slice(5) - 1]} s.d. tgl ${+state.date.slice(8)} · ${rp(tot)}` : "-";
+  $("cons-mix-sub").textContent = cons.length ? `${consSpan()} · ${rp(tot)}` : "-";
+  $("cons-vendor-sub").textContent = `${consSpan()} · Rp`;
+  $("cons-items-sub").textContent = `Top 10 · ${consSpan()}`;
   $("cons-mix-wrap").classList.toggle("is-empty", !cons.length);
   if (!cons.length) { $("cons-donut").innerHTML = noData("Unggah file Consignment lewat menu SCM › Input &amp; Data, atau isi lewat form input.", "", "donut"); $("cons-dl").innerHTML = ""; return; }
   const parts = TIPE_ORDER.map(t => ({ t, v: sum(cons.filter(r => r.tipe === t), r => r.tot), n: cons.filter(r => r.tipe === t).length })).filter(p => p.v > 0);
@@ -644,30 +747,32 @@ function renderConsVendor(cons){
   barList($("cons-vendor"), list, { empty: "Belum ada data consignment.", tip: o => `<div class="t">${esc(o.label)} · ${TIPE_LABEL[o.tipe]}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(o.v)}</b></div><div class="r"><span>Baris</span><span class="num">${o.n}</span></div>` });
 }
 function stackedColumns(box, days, series, opt){
-  // days: [1..DD]; series: [{name,color,vals[]}] -> kolom bertumpuk, juta Rp
+  // days: tanggal YYYY-MM-DD; series: [{name,color,vals[]}] sejajar days -> kolom bertumpuk, juta Rp
   const DD = days.length, tot = days.map((_, i) => series.reduce((a, s) => a + s.vals[i], 0));
   if (!tot.some(v => v > 0)) { box.innerHTML = noData(opt.empty, "", "cols"); return; }
   const W = 860, H = 220, m = { t: 18, r: 8, b: 24, l: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const max = niceMax(Math.max(...tot) / 1e6 * 1.08), y = v => m.t + ih - v / max * ih, bw = Math.min(26, iw / DD * .64), xc = i => m.l + (i + .5) * iw / DD;
+  const step = Math.ceil(DD / 16), multiMonth = days[0].slice(0, 7) !== days.at(-1).slice(0, 7);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label)}">`;
   for (let k = 0; k <= 4; k++) { const v = max * k / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${k ? "var(--grid)" : "var(--axis)"}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt1(v).replace(",0", "")}</text>`; }
   const maxI = tot.indexOf(Math.max(...tot));
   days.forEach((d, i) => {
-    let base = 0; s += `<g class="hs" data-i="${i}"><rect x="${xc(i) - iw / DD / 2}" y="${m.t}" width="${iw / DD}" height="${ih}" fill="transparent"/>`;
+    const hl = opt.hl === d;
+    let base = 0; s += `<g class="hs" data-i="${i}"><rect x="${xc(i) - iw / DD / 2}" y="${m.t}" width="${iw / DD}" height="${ih}" fill="${hl ? "var(--tint-1)" : "transparent"}"/>`;
     series.forEach((se, j) => { const v = se.vals[i] / 1e6; if (v <= 0) return; const y0 = y(base), y1 = y(base + v); const top = series.slice(j + 1).every(x => x.vals[i] <= 0);
       s += `<rect class="m" x="${xc(i) - bw / 2}" y="${y1 + (base > 0 ? 1 : 0)}" width="${bw}" height="${Math.max(1, y0 - y1 - (base > 0 ? 1 : 0))}" rx="${top ? 3 : 0}" fill="${se.color}"/>`; base += v; });
-    if (DD <= 16 || i % 2 === 0 || i === DD - 1) s += `<text x="${xc(i)}" y="${H - 6}" text-anchor="middle">${d}</text>`;
+    if (DD <= 16 || i % step === 0 || i === DD - 1 || hl) s += `<text x="${xc(i)}" y="${H - 6}" text-anchor="middle"${hl ? ' style="fill:var(--ink);font-weight:600"' : ""}>${+d.slice(8)}${multiMonth && (i === 0 || d.slice(8) === "01") ? " " + BULAN[+d.slice(5, 7) - 1] : ""}</text>`;
     if (i === maxI && tot[i] > 0) s += `<text x="${xc(i)}" y="${y(tot[i] / 1e6) - 6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${fmt1(tot[i] / 1e6)}</text>`;
     s += `</g>`;
   });
   box.innerHTML = s + `</svg>`;
-  bindTip(box, ".hs", el => { const i = +el.dataset.i; return `<div class="t">${days[i]} ${BULAN[+ym().slice(5) - 1]} ${ym().slice(0, 4)}</div>${series.filter(se => se.vals[i] > 0).map(se => `<div class="r"><span><i class="key" style="background:${se.color};margin-right:6px"></i>${esc(se.name)}</span><span class="num">${rpFull(se.vals[i])}</span></div>`).join("")}<div class="r"><span>Total</span><b class="num">${rpFull(tot[i])}</b></div>`; });
+  bindTip(box, ".hs", el => { const i = +el.dataset.i; return `<div class="t">${tglPanjang(days[i])}</div>${series.filter(se => se.vals[i] > 0).map(se => `<div class="r"><span><i class="key" style="background:${se.color};margin-right:6px"></i>${esc(se.name)}</span><span class="num">${rpFull(se.vals[i])}</span></div>`).join("")}<div class="r"><span>Total</span><b class="num">${rpFull(tot[i])}</b></div>`; });
 }
 function renderConsDaily(cons){
-  const DD = +state.date.slice(8, 10), days = Array.from({ length: DD }, (_, i) => i + 1);
-  $("cons-daily-title").textContent = `Consignment harian ${BULAN_PANJANG[+ym().slice(5) - 1]} ${ym().slice(0, 4)}`;
-  const series = TIPE_ORDER.map(t => ({ name: TIPE_LABEL[t], color: TIPE_COLOR[t], vals: dailySeries(cons.filter(r => r.tipe === t)) }));
-  stackedColumns($("cons-daily"), days, series, { label: "Nilai consignment harian per tipe", empty: "Belum ada data consignment bulan ini." });
+  const r = consRange(), days = daysIn(r.from, r.to);
+  $("cons-daily-title").textContent = `Consignment per hari · ${state.mode === "day" ? monthLabel(r.from) : rangeLabel(r.from, r.to)}`;
+  const series = TIPE_ORDER.map(t => ({ name: TIPE_LABEL[t], color: TIPE_COLOR[t], vals: seriesOn(cons.filter(x => x.tipe === t), days) }));
+  stackedColumns($("cons-daily"), days, series, { label: "Nilai consignment per hari per tipe", empty: "Belum ada data consignment pada periode ini.", hl: state.mode === "day" ? state.date : null });
   $("cons-daily-legend").innerHTML = cons.length ? series.map(s => `<span><i class="key" style="background:${s.color}"></i>${s.name}</span>`).join("") : "";
 }
 function renderConsItems(cons){
@@ -685,42 +790,75 @@ function renderConsUnit(cons){
   barList($("cons-unit"), list, { empty: "Belum ada pemakaian consignment per unit.", tip: o => `<div class="t">Unit ${esc(o.label)}</div>${o.segs.filter(s => s.v > 0).map(s => `<div class="r"><span>${TIPE_LABEL[s.t]}</span><span class="num">${rpFull(s.v)}</span></div>`).join("")}<div class="r"><span>Total</span><b class="num">${rpFull(o.v)}</b></div><div class="r"><span>Baris</span><span class="num">${o.n}</span></div>` });
 }
 
-/* ---- pengeluaran ---- */
-function renderOutDaily(out){
-  const DD = +state.date.slice(8, 10), days = Array.from({ length: DD }, (_, i) => i + 1);
-  $("out-daily-title").textContent = `Pengeluaran harian ${BULAN_PANJANG[+ym().slice(5) - 1]} ${ym().slice(0, 4)}`;
-  stackedColumns($("out-daily"), days, [{ name: "Pengeluaran", color: "var(--brand)", vals: dailySeries(out) }], { label: "Nilai pengeluaran gudang harian", empty: "Unggah file Pengeluaran Item Stock lewat menu SCM › Input &amp; Data." });
+/* ---- pengeluaran: per hari, tanpa akumulasi ---- */
+const OUT_CARDS = `<section class="row b">
+    <div class="card"><div class="card-h"><h2>Per kategori</h2><span class="sub" data-k="kat-sub">-</span></div><div class="bars" data-k="kat"></div></div>
+    <div class="card"><div class="card-h"><h2>Per proyek / site</h2><span class="sub" data-k="proj-sub">-</span></div><div class="bars" data-k="proj"></div></div>
+  </section>
+  <section class="card mb"><div class="card-h"><h2>Item keluar</h2><span class="sub" data-k="items-sub">-</span></div><div class="scroll"><table data-k="items"></table></div></section>`;
+function renderOut(p, out, outCtx){
+  const r = outChartRange(), days = daysIn(r.from, r.to);
+  $("out-daily-title").textContent = `Pengeluaran per hari · ${state.mode === "day" ? monthLabel(r.from) : rangeLabel(r.from, r.to)}`;
+  stackedColumns($("out-daily"), days, [{ name: "Pengeluaran", color: "var(--brand)", vals: seriesOn(outCtx, days) }], { label: "Nilai pengeluaran gudang per hari", empty: "Unggah file Pengeluaran Item Stock lewat menu SCM › Input &amp; Data.", hl: state.mode === "day" ? state.date : null });
+  const wrap = $("out-wrap");
+  if (!isRange()) { wrap.innerHTML = OUT_CARDS; fillOut(wrap, out, state.date); return; }
+  const ds = outDates(out);
+  if (!ds.length) { wrap.innerHTML = `<div class="card mb">${noData(`Tidak ada pengeluaran gudang pada ${esc(periodLabel(p))}.`, "", "table")}</div>`; return; }
+  wrap.innerHTML = ds.map((d, i) => { const rows = out.filter(x => x.d === d);
+    return `<details class="dgrp" data-d="${d}"${i === 0 ? " open" : ""}>${groupHead(d, `${rp(sum(rows, x => x.tot))} · ${rows.length} item keluar · ${new Set(rows.map(x => x.proj)).size} site`)}<div class="dg-b">${OUT_CARDS}</div></details>`; }).join("");
+  wrap.querySelectorAll(".dgrp").forEach(g => fillOut(g, out.filter(x => x.d === g.dataset.d), g.dataset.d));
 }
-function renderOutKat(out){
-  const list = groupSum(out, r => r.kat, r => r.tot).map(([label, v]) => ({ label, v, c: "var(--brand)", n: out.filter(r => (r.kat ?? "Tanpa keterangan") === label).length }));
-  barList($("out-kat"), list, { empty: "Belum ada data pengeluaran.", tip: o => `<div class="t">${esc(o.label)}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(o.v)}</b></div><div class="r"><span>Item keluar</span><span class="num">${o.n}</span></div>` });
-}
-function renderOutProj(out){
-  const list = groupSum(out, r => r.proj, r => r.tot).map(([label, v]) => ({ label, v, c: "#e76624" }));
-  barList($("out-proj"), list, { empty: "Belum ada data pengeluaran.", tip: o => `<div class="t">${esc(o.label)}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(o.v)}</b></div>` });
-}
-function renderOutItems(out){
-  const box = $("out-items");
-  if (!out.length) { box.innerHTML = `<tbody><tr><td>${noData("Belum ada data pengeluaran.", "sm", "table")}</td></tr></tbody>`; return; }
-  const m = new Map(); out.forEach(r => { const o = m.get(r.nm) || { nm: r.nm, kat: r.kat, q: 0, v: 0, uom: r.uom, proj: new Set(), days: new Set() }; o.q += +r.q || 0; o.v += +r.tot || 0; if (r.proj) o.proj.add(r.proj); o.days.add(r.d); m.set(r.nm, o); });
-  const list = [...m.values()].sort((a, b) => b.v - a.v).slice(0, 10), max = list[0]?.v || 1;
-  box.innerHTML = `<thead><tr><th>Item</th><th>Kategori</th><th>Qty</th><th>Hari</th><th>Nilai</th></tr></thead><tbody>${list.map(o => `<tr>
+function fillOut(root, rows, date){
+  const tag = `${tglPanjang(date)} · Rp`;
+  qk(root, "kat-sub").textContent = tag; qk(root, "proj-sub").textContent = tag;
+  const kat = groupSum(rows, r => r.kat, r => r.tot).map(([label, v]) => ({ label, v, c: "var(--brand)", n: rows.filter(r => (r.kat ?? "Tanpa keterangan") === label).length }));
+  barList(qk(root, "kat"), kat, { empty: "Tidak ada pengeluaran pada tanggal ini.", tip: o => `<div class="t">${esc(o.label)}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(o.v)}</b></div><div class="r"><span>Item keluar</span><span class="num">${o.n}</span></div>` });
+  barList(qk(root, "proj"), groupSum(rows, r => r.proj, r => r.tot).map(([label, v]) => ({ label, v, c: "#e76624" })), { empty: "Tidak ada pengeluaran pada tanggal ini.", tip: o => `<div class="t">${esc(o.label)}</div><div class="r"><span>Nilai</span><b class="num">${rpFull(o.v)}</b></div>` });
+  const box = qk(root, "items");
+  qk(root, "items-sub").textContent = rows.length ? `${rows.length > 15 ? "Top 15 · " : ""}nilai ${tglPanjang(date)}` : "-";
+  if (!rows.length) { box.innerHTML = `<tbody><tr><td>${noData("Tidak ada pengeluaran pada tanggal ini.", "sm", "table")}</td></tr></tbody>`; return; }
+  const m = new Map(); rows.forEach(r => { const o = m.get(r.nm) || { nm: r.nm, kat: r.kat, q: 0, v: 0, uom: r.uom, proj: new Set() }; o.q += +r.q || 0; o.v += +r.tot || 0; if (r.proj) o.proj.add(r.proj); m.set(r.nm, o); });
+  const list = [...m.values()].sort((a, b) => b.v - a.v).slice(0, 15), max = list[0]?.v || 1;
+  box.innerHTML = `<thead><tr><th>Item</th><th>Kategori</th><th>Qty</th><th>Nilai</th></tr></thead><tbody>${list.map(o => `<tr>
     <td class="l"><span class="inbar" style="width:${Math.max(4, o.v / max * 60)}px;background:var(--brand)"></span>${esc(o.nm)}<span class="sub" style="margin-left:${Math.max(4, o.v / max * 60) + 8}px">${[...o.proj].map(esc).join(", ")}</span></td>
-    <td>${esc(o.kat || "—")}</td><td class="num">${fmt(o.q)} ${esc((o.uom || "").toLowerCase())}</td><td class="num">${o.days.size}</td><td class="num"><b>${rp(o.v)}</b></td></tr>`).join("")}</tbody>`;
+    <td>${esc(o.kat || "—")}</td><td class="num">${fmt(o.q)} ${esc((o.uom || "").toLowerCase())}</td><td class="num"><b>${rp(o.v)}</b></td></tr>`).join("")}</tbody>`;
 }
 
 /* ================= start ================= */
+async function refresh(){
+  const p = period(), pr = prevRange(consRange());
+  await ensureYears(pr.from < p.from ? pr.from : p.from, p.to);
+  render();
+}
 function showData(){
   $("skel").hidden = true; $("empty").hidden = true; $("content").hidden = false;
   const sp = $("site-pick"); sp.innerHTML = `<option value="">Semua site</option>` + sitesAll().map(s => `<option ${s === state.site ? "selected" : ""}>${esc(s)}</option>`).join("");
-  render();
+  refresh();
 }
+function goDate(d){ if (!d) return; state.date = d; refresh(); }
+function openDay(d){ if (!d) return; state.mode = "day"; state.date = d; refresh(); }
+function setMode(m){
+  if (m === state.mode) return;
+  if (m === "range") {   // rentang awal: periode yang sedang dilihat (harian: awal bulan s.d. tanggal itu)
+    const p = period(); state.from = state.mode === "day" ? state.date.slice(0, 7) + "-01" : p.from; state.to = state.mode === "day" ? state.date : p.to;
+  } else if (state.mode === "range") state.date = state.to;
+  state.mode = m; refresh();
+}
+function setRange(){
+  let a = $("rng-from").value, b = $("rng-to").value;
+  if (!a || !b) return;
+  if (a > b) [a, b] = [b, a];
+  if (daysIn(a, b).length > 366) a = addDays(b, -365);      // maksimal 1 tahun
+  state.from = a; state.to = b; refresh();
+}
+document.querySelectorAll("#mode-seg button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
 $("site-pick").addEventListener("change", e => { state.site = e.target.value; render(); });
-async function goDate(d){ if (!d) return; state.date = d; await loadYear(d.slice(0, 4)); render(); }
 $("date-pick").addEventListener("change", e => goDate(e.target.value));
 $("rep-pick").addEventListener("change", e => goDate(e.target.value));
-$("rep-prev").addEventListener("click", () => goDate(reportDates().find(d => d < state.date)));
-$("rep-next").addEventListener("click", () => goDate([...reportDates()].reverse().find(d => d > state.date)));
+$("rep-prev").addEventListener("click", () => goDate(navKeys().filter(k => k < keyOf(state.date)).at(-1)));
+$("rep-next").addEventListener("click", () => goDate(navKeys().find(k => k > keyOf(state.date))));
+$("rng-from").addEventListener("change", setRange);
+$("rng-to").addEventListener("change", setRange);
 
 // Mode uji lokal: http://localhost:5500/scm/dashboard.html?mock=1 (hanya di localhost, data contoh fiktif)
 const MOCK = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("mock");
