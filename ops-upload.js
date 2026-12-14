@@ -5,6 +5,8 @@
 //   opsMeta/plan          : { rows[], updatedAt, updatedBy }
 //   opsMeta/bulanan       : { rows[], updatedAt, updatedBy }
 //   opsMeta/master        : { sites[], lastDate, updatedAt, updatedBy, fileName }
+// Aturan unggah: untuk tiap tanggal, hanya sheet yang punya baris pada tanggal itu yang diganti.
+// Sheet kosong tidak mengubah data. Plan/Bulanan/Kapasitas digabung per tahun-bulan-site / site.
 import { doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const XLSX_URL = "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs";
@@ -126,12 +128,14 @@ export async function parseWorkbook(file){
     const { d, ...rest } = r;
     ((days[d] ||= {})[k] ||= []).push(rest);
   }));
-  // isi kunci kosong hanya untuk sheet yang ada di file; sheet opsional yang tidak ada tidak menyentuh data lama
-  const present = DAILY_KEYS.filter(k => out[k]);
-  Object.values(days).forEach(day => present.forEach(k => day[k] ||= []));
+  // Data lama hanya diganti per tanggal x sheet yang BERISI baris di file. Sheet kosong (mis. template kosong
+  // yang hanya diisi Stockpile) tidak menghapus apa pun; menghapus baris lama dilakukan lewat grid Input & Data.
   const dates = Object.keys(days).sort();
-  const stokcap = out.stokcap || null;
-  return { sites, fleets, days, dates, plan: out.plan || [], bulanan: out.bulanan || [], stokcap, counts: Object.fromEntries(Object.keys(SPEC).map(k => [k, (out[k] || []).length])), errors, warnings };
+  const scope = Object.fromEntries(DAILY_KEYS.filter(k => (out[k] || []).length).map(k => {
+    const ds = [...new Set(out[k].map(r => r.d))].sort(); return [k, { n: out[k].length, days: ds.length, from: ds[0], to: ds.at(-1) }];
+  }));
+  return { sites, fleets, days, dates, scope, plan: out.plan || [], bulanan: out.bulanan || [], stokcap: (out.stokcap || []).length ? out.stokcap : null,
+    counts: Object.fromEntries(Object.keys(SPEC).map(k => [k, (out[k] || []).length])), errors, warnings };
 }
 
 export async function saveParsed(db, parsed, userEmail, fileName){
@@ -142,9 +146,13 @@ export async function saveParsed(db, parsed, userEmail, fileName){
   const stamp = { updatedAt: serverTimestamp(), updatedBy: userEmail };
 
   const ops = parsed.dates.map(d => [doc(db, "opsDaily", d), { date: d, ...parsed.days[d], ...stamp }]);
-  ops.push([doc(db, "opsMeta", "plan"), { rows: parsed.plan, ...stamp }]);
-  ops.push([doc(db, "opsMeta", "bulanan"), { rows: parsed.bulanan, ...stamp }]);
-  if (parsed.stokcap) ops.push([doc(db, "opsMeta", "stokcap"), { rows: parsed.stokcap, ...stamp }]);
+  // Plan, Bulanan, Kapasitas: baris di file menggantikan baris lama dengan kunci sama; baris lain tetap. Sheet kosong tidak menyentuh data.
+  for (const [id, rows, key] of [["plan", parsed.plan, r => `${r.y}|${r.m}|${normSite(r.s)}`], ["bulanan", parsed.bulanan, r => `${r.y}|${r.m}|${normSite(r.s)}`], ["stokcap", parsed.stokcap || [], r => normSite(r.s)]]) {
+    if (!rows.length) continue;
+    const old = await getDoc(doc(db, "opsMeta", id)), fresh = new Set(rows.map(key));
+    const kept = (old.exists() ? old.data().rows || [] : []).filter(r => !fresh.has(key(r)));
+    ops.push([doc(db, "opsMeta", id), { rows: [...kept, ...rows], ...stamp }]);
+  }
   // 3: tanpa sheet Master, daftar site/fleet lama dipertahankan
   const pm = prev.exists() ? prev.data() : {};
   const sites = parsed.sites.length ? parsed.sites : (pm.sites || []);
@@ -152,7 +160,7 @@ export async function saveParsed(db, parsed, userEmail, fileName){
   ops.push([metaRef, { sites, fleets, lastDate, fileName: fileName || null, ...stamp }, true]);
   for (let i = 0; i < ops.length; i += 400) {
     const batch = writeBatch(db);
-    // hari: merge, supaya sheet opsional yang tidak ada di file (mis. Stockpile) tidak terhapus; sheet yang ada tetap diganti penuh
+    // hari: merge, supaya sheet yang tidak berisi baris untuk tanggal itu tidak terhapus
     ops.slice(i, i + 400).forEach(([ref, data]) => batch.set(ref, data, ref.parent.id === "opsDaily" || ref === metaRef ? { merge: true } : undefined));
     await batch.commit();
   }
