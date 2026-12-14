@@ -60,8 +60,8 @@ const REPORTS = [
     title: "Input & Data",
     pages: "Template · Upload · Grid",
     mode: "internal",
-    src: "ops/data.html?v=20261213b",
-    openUrl: "ops/data.html?v=20261213b"
+    src: "ops/data.html?v=20261214b",
+    openUrl: "ops/data.html?v=20261214b"
   },
   {
     id: "scm",

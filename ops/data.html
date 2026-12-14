@@ -75,7 +75,7 @@
   .summary{margin-top:10px;font-size:12.5px;line-height:1.6;color:var(--ink-2);}
   .summary b{color:var(--ink);}
   .summary ul{margin:4px 0 0 18px;}
-  .summary .err{color:var(--crit-text);} .summary .warn{color:var(--warn-text);}
+  .summary .err{color:var(--crit-text);} .summary .warn{color:var(--warn-text);} .summary .muted{color:var(--ink-3);display:block;margin-top:4px;}
   .stat-list{list-style:none;margin-top:10px;font-size:13px;}
   .stat-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);}
   .stat-list li:first-child{border-top:0;}
@@ -215,7 +215,7 @@
   <div class="card" id="upload-card">
     <span class="tile-ic"><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></span>
     <h2>Upload Excel</h2>
-    <p class="sub">Tanggal yang ada di file menggantikan data tanggal yang sama. Sheet Plan &amp; Bulanan diganti seluruhnya.</p>
+    <p class="sub">Hanya sheet yang berisi baris yang diganti, untuk tanggal yang ada di baris itu. Sheet kosong tidak mengubah data lama. Plan, Bulanan, dan Kapasitas mengganti baris dengan bulan &amp; site yang sama saja.</p>
     <label class="drop" id="drop">
       <input type="file" id="file" accept=".xlsx" hidden />
       <span id="drop-text"><b>Pilih file</b> atau tarik file .xlsx ke sini</span>
@@ -276,7 +276,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { TabulatorFull as Tabulator } from "https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator_esm.min.mjs";
-import { parseWorkbook, saveParsed, SPEC, canonSite } from "../ops-upload.js?v=20261211i";
+import { parseWorkbook, saveParsed, SPEC, canonSite } from "../ops-upload.js?v=20261214a";
 import { loadAccess, canSee, canEditOps } from "../access.js?v=20261211m";
 
 const app = initializeApp({
@@ -747,13 +747,16 @@ async function handleFile(file){
   $("drop-text").innerHTML = `<b>${esc(file.name)}</b> · membaca…`;
   try {
     const p = await parseWorkbook(file), c = p.counts;
-    const range = p.dates.length ? (p.dates.length === 1 ? p.dates[0] : `${p.dates[0]} s.d. ${p.dates.at(-1)}`) : "-";
-    let h = `<b>${p.dates.length}</b> hari (${range}) · Ritase ${c.ritase} · Job ${c.job} · Catatan ${c.catatan} · Alat ${c.alat} · Breakdown ${c.breakdown} · Plan ${c.plan} · Bulanan ${c.bulanan}`;
+    const tg = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd}/${m}/${y}`; };
+    const parts = TABLES.filter(t => t.daily && p.scope[t.key]).map(t => { const x = p.scope[t.key]; return `<li><b>${esc(t.label)}</b>: ${x.n} baris · ${x.days === 1 ? tg(x.from) : `${x.days} tanggal, ${tg(x.from)} s.d. ${tg(x.to)}`}</li>`; })
+      .concat([["plan", "Plan"], ["bulanan", "Bulanan"], ["stokcap", "Kapasitas Stockpile"]].filter(([k]) => c[k]).map(([k, l]) => `<li><b>${l}</b>: ${c[k]} baris (bulan &amp; site yang sama diganti)</li>`));
+    const empty = TABLES.filter(t => !c[t.key]).map(t => t.label);
+    let h = parts.length ? `Yang akan diganti:<ul>${parts.join("")}</ul>${empty.length ? `<span class="muted">Tidak berubah (sheet kosong): ${esc(empty.join(", "))}.</span>` : ""}` : `<span class="err">Tidak ada baris data di file.</span>`;
     if (p.errors.length) h += `<ul class="err">${p.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul>`;
     if (p.warnings.length) h += `<ul class="warn">${p.warnings.slice(0, 8).map(e => `<li>${esc(e)}</li>`).join("")}${p.warnings.length > 8 ? `<li>… ${p.warnings.length - 8} peringatan lain</li>` : ""}</ul>`;
     $("summary").innerHTML = h; $("summary").hidden = false;
     $("drop-text").innerHTML = `<b>${esc(file.name)}</b> · klik untuk ganti file`;
-    if (!p.errors.length && p.dates.length) { parsed = p; $("up-save").disabled = false; }
+    if (!p.errors.length && parts.length) { parsed = p; $("up-save").disabled = false; }
   } catch (e) { console.error(e); $("summary").innerHTML = `<span class="err">Gagal membaca file. Pastikan memakai Template Input Operasional (.xlsx).</span>`; $("summary").hidden = false; }
 }
 $("up-save").addEventListener("click", async () => {
@@ -763,9 +766,9 @@ $("up-save").addEventListener("click", async () => {
   $("up-save").disabled = true; $("up-save").textContent = "Menyimpan…";
   try {
     const r = await saveParsed(db, parsed, USER, parsedName);
-    toast(`Upload tersimpan: ${r.written} hari. Data terakhir ${r.lastDate}.`, "ok");
+    toast(`Upload tersimpan${r.written ? `: ${r.written} hari` : ""}.${r.lastDate ? ` Data terakhir ${r.lastDate}.` : ""}`, "ok");
     parsed = null; $("file").value = ""; $("summary").hidden = true; $("drop-text").innerHTML = `<b>Pilih file</b> atau tarik file .xlsx ke sini`;
-    await loadMeta(); fillYears(); await loadYear(+r.lastDate.slice(0,4));
+    await loadMeta(); fillYears(); await loadYear(r.lastDate ? +r.lastDate.slice(0,4) : YEAR);
   } catch (e) { console.error(e); toast("Gagal menyimpan upload: " + (e.code || e.message), "err"); $("up-save").disabled = false; }
   finally { $("up-save").textContent = "Simpan ke dashboard"; }
 });
