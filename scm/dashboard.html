@@ -103,7 +103,7 @@
   .dg-b{padding:0 12px;}
   .chip.demo{border-color:rgba(251,179,21,.35);color:var(--warn-text);background:rgba(251,179,21,.08);font-weight:600;}
 
-  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:14px;}
   .row{display:grid;gap:14px;margin-bottom:14px;}
   .row.a{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);}
   .row.b{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
@@ -217,9 +217,8 @@
   @media (max-width:640px){
     .seg{flex:1 1 100%;height:44px;} .seg button{flex:1;padding:0 6px;} .chip.rng{height:44px;flex:1 1 100%;justify-content:center;} .chip.rng input{flex:1;min-width:0;width:auto;}
     .repnav{height:44px;flex:1 1 auto;} .repnav button{width:44px;} .repnav select{flex:1;max-width:none;min-width:0;} .chip.cal{height:44px;}
-    body{padding:14px 12px;} .kpis{grid-template-columns:1fr 1fr;} .kpi .val{font-size:21px;}
+    body{padding:14px 12px;} .kpis{grid-template-columns:1fr 1fr;} .kpi .foot .st{white-space:normal;max-width:100%;} .kpi .val{font-size:21px;}
     .item{grid-template-columns:minmax(0,1fr);gap:6px;} .item .st{justify-self:start;grid-row:2;} .item .bb{grid-row:3;}
-    .kpis .kpi:last-child{grid-column:1/-1;}
     .donut-wrap{grid-template-columns:1fr;justify-items:center;} .dl{width:100%;}
     .bar-row{grid-template-columns:minmax(70px,100px) minmax(0,1fr) auto;}
   }
@@ -256,13 +255,14 @@
 <div class="skel" id="skel" aria-busy="true">
   <span class="sr-only" role="status">Memuat data SCM…</span>
   <div class="skel-card" aria-hidden="true"><i class="sk t"></i><i class="sk l"></i></div>
-  <div class="skel-row" style="--n:5" aria-hidden="true">
+  <div class="skel-row" style="--n:6" aria-hidden="true">
     <div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
 <div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
 <div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
 <div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
 <div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
-  </div>
+  <div class="skel-card"><i class="sk t"></i><i class="sk v"></i><i class="sk l"></i></div>
+</div>
   <div class="skel-row wide" aria-hidden="true">
     <div class="skel-card"><i class="sk t"></i><i class="sk r"></i><i class="sk r"></i><i class="sk r"></i><i class="sk r"></i><i class="sk r"></i><i class="sk s"></i></div>
     <div class="skel-card"><i class="sk t"></i><i class="sk b"></i></div>
@@ -485,6 +485,12 @@ function consRows(r = consRange()){
   return Object.values(CONS).filter(d => d.date && inP(d.date, r) && siteOk(d))
     .flatMap(d => (d.rows || []).map(x => ({ ...x, d: x.d || d.date, site: d.site }))).filter(x => inP(x.d, r));
 }
+// tanggal yang punya unggahan consignment (baris dengan TANGGAL itu), sesuai filter site
+const consUploaded = d => Object.values(CONS).some(x => x.date === d && siteOk(x) && (x.rows || []).length);
+const lastConsDate = () => Object.values(CONS).filter(x => siteOk(x) && (x.rows || []).length).map(x => x.date).sort().at(-1);
+// akumulasi hanya tampil bila tanggal terpilih sudah punya unggahan (mode harian); mode periode: hanya tanggal terunggah yang terjumlah
+const consShown = () => state.mode !== "day" || consUploaded(state.date);
+let CONS_EMPTY = "";
 const consSpan = () => { const r = consRange(); return state.mode === "day" ? `${BULAN_PANJANG[+r.to.slice(5, 7) - 1]} s.d. tgl ${+r.to.slice(8)}` : rangeLabel(r.from, r.to); };
 
 /* ---- HARIAN tanpa akumulasi: pengeluaran, item re-order, ban, oli — per tanggal laporan ---- */
@@ -573,9 +579,10 @@ function paintHead(){
 }
 setInterval(() => { if (state.date) paintHead(); }, 60000);
 function render(){
-  const p = period(), cons = consRows(), out = outRows(p), outCtx = outRows(outChartRange()), sDates = stockDates(p);
+  const p = period(), cons = consShown() ? consRows() : [], out = outRows(p), outCtx = outRows(outChartRange()), sDates = stockDates(p);
   const snapDate = isRange() ? sDates[0] : state.date;
   renderNav(); renderStrip();
+  CONS_EMPTY = state.mode === "day" ? `Belum ada unggahan consignment untuk ${tglPanjang(state.date)}.` : `Belum ada unggahan consignment pada ${periodLabel(p)}.`;
   renderKpis({ cons, out, outCtx, snaps: snapDate ? snapsOn(snapDate) : [], snapDate });
   renderStock(p, sDates);
   renderConsMix(cons); renderConsVendor(cons); renderConsDaily(cons); renderConsItems(cons); renderConsUnit(cons);
@@ -584,7 +591,7 @@ function render(){
   const latest = reportDates()[0], upload = "Unggah laporan harian SCM lewat menu SCM › Input & Data.";
   dayBanner($("day-banner"), hasReport(p) ? null : isRange()
     ? { label: periodLabel(p), note: META.lastDate ? "Pilih periode lain, atau buka laporan terakhir." : upload, goto: latest || null, onGo: openDay }
-    : { date: state.date, note: META.lastDate ? "Item re-order, ban, oli, dan pengeluaran ditampilkan per tanggal laporan, jadi bagian itu kosong. Consignment tetap diakumulasi s.d. tanggal ini." : upload,
+    : { date: state.date, note: META.lastDate ? "Item re-order, ban, oli, dan pengeluaran ditampilkan per tanggal laporan, jadi bagian itu kosong. Akumulasi consignment juga tidak ditampilkan karena tanggal ini belum punya unggahan." : upload,
         goto: latest && latest !== state.date ? latest : null, onGo: openDay });
 }
 
@@ -596,6 +603,15 @@ function sparkSvg(vals, color){
 }
 
 const ND_PILL = `<span class="nodata-pill">${'<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}No data</span>`;
+// Consignment hari ini: selalu tanggal aktual saat dashboard dibuka, tidak ikut filter tanggal (ikut filter site)
+function consTodayTile(tile){
+  const today = todayYmd(), rows = consUploaded(today) ? consRows({ from: today, to: today }) : [], tot = sum(rows, r => r.tot), last = lastConsDate();
+  const mix = TIPE_ORDER.map(t => [t, sum(rows.filter(r => r.tipe === t), r => r.tot)]);
+  return tile("cons", "var(--t-oil)", "Consignment hari ini", rows.length ? rp(tot) : "—",
+    rows.length ? `${tglTanpaTahun(today)} · ${fmt(rows.length)} baris · ${new Set(rows.map(r => r.unit).filter(Boolean)).size} unit`
+      : `${ND_PILL} ${tglTanpaTahun(today)} belum diunggah${last ? ` · terakhir ${tglTanpaTahun(last)}` : ""}`,
+    rows.length ? `<div class="mix" aria-hidden="true">${mix.filter(m => m[1] > 0).map(([t, v]) => `<i style="width:${v / tot * 100}%;background:${TIPE_COLOR[t]}"></i>`).join("")}</div>` : "");
+}
 const CONS_LABEL = { day: "Consignment bulan ini", week: "Consignment minggu ini", month: "Consignment bulan ini", range: "Consignment periode ini" };
 function renderKpis({ cons, out, outCtx, snaps, snapDate }){
   const cr = consRange(), consTot = sum(cons, r => r.tot), prevTot = sum(consRows(prevRange(cr)), r => r.tot);
@@ -613,8 +629,9 @@ function renderKpis({ cons, out, outCtx, snaps, snapDate }){
   const tile = (ic, color, label, val, foot, extra = "") => `<div class="card kpi"><div class="label"><span class="ic" style="color:${color}">${KIC[ic]}</span>${label}</div><div class="val num">${val}</div>${extra}<div class="foot">${foot}</div></div>`;
   $("kpis").innerHTML = [
     tile("cons", "var(--t-part)", CONS_LABEL[state.mode], cons.length ? rp(consTot) : "—",
-      cons.length ? `${state.mode === "day" ? `Tgl ${tglTanpaTahun(state.date)}: <b>${rp(sum(cons.filter(r => r.d === state.date), r => r.tot))}</b>` : `Akumulasi ${esc(rangeLabel(cr.from, cr.to))}`} · ${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% ${PREV_LABEL[state.mode]}` : ""}` : ND_PILL,
+      cons.length ? `${state.mode === "day" ? `Tgl ${tglTanpaTahun(state.date)}: <b>${rp(sum(cons.filter(r => r.d === state.date), r => r.tot))}</b>` : `Akumulasi ${new Set(cons.map(r => r.d)).size} tgl terunggah`} · ${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% ${PREV_LABEL[state.mode]}` : ""}` : ND_PILL,
       cons.length ? `<div class="mix" aria-hidden="true">${mix.filter(m => m[1] > 0).map(([t, v]) => `<i style="width:${v / consTot * 100}%;background:${TIPE_COLOR[t]}"></i>`).join("")}</div>` : ""),
+    consTodayTile(tile),
     tile("out", "var(--brand)", "Pengeluaran gudang harian", dayOut.length ? rp(sum(dayOut, r => r.tot)) : "—",
       dayOut.length ? `${isRange() ? `Hari terakhir: <b>${tglTanpaTahun(oDay)}</b> · ` : ""}${fmt(dayOut.length)} item keluar · ${new Set(dayOut.map(r => r.proj)).size} site${isRange() ? ` · ${oDays.length} hari ada pengeluaran` : ""}` : ND_PILL,
       outCtx.length ? `<div class="spark">${sparkSvg(seriesOn(outCtx, chartDays), "var(--brand)")}</div>` : ""),
@@ -718,7 +735,7 @@ function renderConsMix(cons){
   $("cons-vendor-sub").textContent = `${consSpan()} · Rp`;
   $("cons-items-sub").textContent = `Top 10 · ${consSpan()}`;
   $("cons-mix-wrap").classList.toggle("is-empty", !cons.length);
-  if (!cons.length) { $("cons-donut").innerHTML = noData("Unggah file Consignment lewat menu SCM › Input &amp; Data, atau isi lewat form input.", "", "donut"); $("cons-dl").innerHTML = ""; return; }
+  if (!cons.length) { $("cons-donut").innerHTML = noData(`${esc(CONS_EMPTY)} Unggah file Consignment lewat menu SCM › Input &amp; Data.`, "", "donut"); $("cons-dl").innerHTML = ""; return; }
   const parts = TIPE_ORDER.map(t => ({ t, v: sum(cons.filter(r => r.tipe === t), r => r.tot), n: cons.filter(r => r.tipe === t).length })).filter(p => p.v > 0);
   const R = 62, r0 = 42, C = 75; let a = -Math.PI / 2; const gap = parts.length > 1 ? .025 : 0;
   const arc = (a0, a1) => { const p = (ang, rad) => [C + rad * Math.cos(ang), C + rad * Math.sin(ang)]; const L = a1 - a0 > Math.PI ? 1 : 0;
@@ -772,7 +789,7 @@ function renderConsDaily(cons){
   const r = consRange(), days = daysIn(r.from, r.to);
   $("cons-daily-title").textContent = `Consignment per hari · ${state.mode === "day" ? monthLabel(r.from) : rangeLabel(r.from, r.to)}`;
   const series = TIPE_ORDER.map(t => ({ name: TIPE_LABEL[t], color: TIPE_COLOR[t], vals: seriesOn(cons.filter(x => x.tipe === t), days) }));
-  stackedColumns($("cons-daily"), days, series, { label: "Nilai consignment per hari per tipe", empty: "Belum ada data consignment pada periode ini.", hl: state.mode === "day" ? state.date : null });
+  stackedColumns($("cons-daily"), days, series, { label: "Nilai consignment per hari per tipe", empty: esc(CONS_EMPTY), hl: state.mode === "day" ? state.date : null });
   $("cons-daily-legend").innerHTML = cons.length ? series.map(s => `<span><i class="key" style="background:${s.color}"></i>${s.name}</span>`).join("") : "";
 }
 function renderConsItems(cons){
