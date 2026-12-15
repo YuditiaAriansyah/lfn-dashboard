@@ -13,6 +13,7 @@ body{font-variant-numeric:tabular-nums;}
 .st.good{background:rgba(10,172,35,.12);}
 .st.warn{background:rgba(251,179,21,.18);}
 .st.crit{background:rgba(220,60,61,.11);}
+.st.full{background:rgba(11,107,30,.13);}
 .st.none{background:var(--tint-1);}
 /* di kartu KPI yang sempit: nama KPI utuh, pill turun ke baris berikutnya bila perlu */
 .kpi .st{padding:2px 7px 2px 5px;align-self:flex-start;}
@@ -21,6 +22,7 @@ body{font-variant-numeric:tabular-nums;}
 :root[data-theme="dark"] .st.good{background:rgba(83,197,86,.14);}
 :root[data-theme="dark"] .st.warn{background:rgba(251,179,21,.14);}
 :root[data-theme="dark"] .st.crit{background:rgba(240,107,108,.15);}
+:root[data-theme="dark"] .st.full{background:rgba(31,143,58,.22);}
 
 /* ---------- Kesegaran data di header ---------- */
 .live-dot{flex:none;}

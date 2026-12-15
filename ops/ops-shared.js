@@ -30,7 +30,8 @@ export const baseRows = rows => (rows || []).map(r => r.s != null ? { ...r, s: b
 
 /* ---- stockpile ---- */
 export const STOCK_LABEL = { kritis: "Kritis", waspada: "Waspada", aman: "Aman", hampir: "Hampir penuh", penuh: "Penuh", nolim: "Tanpa batas", none: "No data" };
-export const STOCK_TONE = { kritis: "crit", waspada: "warn", aman: "good", hampir: "warn", penuh: "crit", nolim: "none", none: "none" };
+// penuh = hijau tua: stok port penuh menguntungkan LFN (bukan status bahaya)
+export const STOCK_TONE = { kritis: "crit", waspada: "warn", aman: "good", hampir: "warn", penuh: "full", nolim: "none", none: "none" };
 
 // kapasitas & batas (ton) per site induk; format lama (batas persen lo/hi) diubah ke ton
 export function capOf(stokcap){

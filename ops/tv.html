@@ -13,7 +13,7 @@
   :root{
     --navy:#0B2B6B; --navy-2:#123E8F; --navy-3:#1B4FA8; --bg:#E8F0FB; --card:#FFFFFF; --line:#D5E0F0;
     --ink:#0E1E3A; --ink-2:#3E5170; --ink-3:#6A7C99;
-    --good:#0aac23; --good-text:#08801b; --warning:#fbb315; --warn-text:#8a5d00; --critical:#dc3c3d; --crit-text:#b42324;
+    --good:#0aac23; --good-text:#08801b; --warning:#fbb315; --warn-text:#8a5d00; --critical:#dc3c3d; --crit-text:#b42324; --full:#0b6b1e;
     --rom:#338ced; --bg-c:#f47230; --brand:#FC4700;
     --page:#071a3f; --stage:linear-gradient(180deg,#DCE8F8 0%,#EEF4FC 45%,#E3ECF9 100%);
     --tank-bg:#EEF2F8; --tank-line:#B9C6DA; --tank-tick:#7E8FAA; --axis:#9AABC4; --ref:#6A7C99;
@@ -68,7 +68,7 @@
   .kpi .split{display:flex;align-items:center;gap:22px;}
   .kpi .split .bar{width:2px;height:64px;background:rgba(255,255,255,.35);}
   .kpi.status{background:var(--good);}
-  .kpi.status.warn{background:#d99a00;} .kpi.status.crit{background:var(--critical);} .kpi.status.none{background:#5B6E8C;}
+  .kpi.status.warn{background:#d99a00;} .kpi.status.crit{background:var(--critical);} .kpi.status.full{background:var(--full);} .kpi.status.none{background:#5B6E8C;}
   .kpi.status .ic{width:78px;height:78px;border-radius:50%;background:#fff;display:grid;place-items:center;}
   .kpi.status .ic svg{width:48px;height:48px;stroke-width:2.6;}
   .kpi.status .v{font-size:34px;line-height:1.1;}
@@ -81,7 +81,7 @@
   .site-h h2{font-family:'Sora',sans-serif;font-size:28px;font-weight:700;}
   .pill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 16px;font-size:20px;font-weight:700;color:#fff;}
   .pill svg{width:20px;height:20px;stroke:#fff;}
-  .pill.good{background:var(--good);} .pill.warn{background:#d99a00;} .pill.crit{background:var(--critical);} .pill.none{background:#7D8CA5;}
+  .pill.good{background:var(--good);} .pill.warn{background:#d99a00;} .pill.crit{background:var(--critical);} .pill.full{background:var(--full);} .pill.none{background:#7D8CA5;}
   .site-b{display:grid;grid-template-columns:180px 1fr;gap:18px;padding:12px 24px 6px;align-items:center;min-height:0;}
   .tank svg{display:block;width:180px;height:200px;overflow:visible;}
   .big{font-family:'Sora',sans-serif;font-size:58px;font-weight:700;letter-spacing:-.02em;line-height:1;}
@@ -117,7 +117,7 @@
   .tk li b{font-weight:700;}
   .tk .ti{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;}
   .tk .ti svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
-  .ti.good{background:var(--good);} .ti.warn{background:#d99a00;} .ti.crit{background:var(--critical);} .ti.info{background:var(--navy-3);} .ti.trend{background:var(--bg-c);}
+  .ti.good{background:var(--good);} .ti.warn{background:#d99a00;} .ti.crit{background:var(--critical);} .ti.full{background:var(--full);} .ti.info{background:var(--navy-3);} .ti.trend{background:var(--bg-c);}
 
   /* layar pesan & kontrol */
   #msg{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 22px 'Inter',sans-serif;text-align:center;padding:30px;background:#071a3f;}
@@ -170,7 +170,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { canonDay, baseSites, capOf, stockLevel, stockSeries, STOCK_LABEL, STOCK_TONE, stockTrendSvg } from "./ops-shared.js?v=20261213a";
+import { canonDay, baseSites, capOf, stockLevel, stockSeries, STOCK_LABEL, STOCK_TONE, stockTrendSvg } from "./ops-shared.js?v=20261215a";
 
 const app = initializeApp({
   apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
@@ -197,6 +197,7 @@ const siteColor = s => { const i = SITE_ORDER.indexOf(s); return i >= 0 && i < P
 
 const IC = {
   good: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+  full: '<svg viewBox="0 0 24 24"><path d="M3 12.5l4.2 4.2L17 7M10 16.7l.5.5L21 7"/></svg>',
   warn: '<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17v.2"/></svg>',
   crit: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   none: '<svg viewBox="0 0 24 24"><path d="M7 12h10"/></svg>',
@@ -204,7 +205,7 @@ const IC = {
   trend: '<svg viewBox="0 0 24 24"><path d="M5 19V13M10 19V9M15 19v-4M20 19V5"/></svg>',
   pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
 };
-const TONE_TEXT = { good: "Normal", warn: "Perlu perhatian", crit: "Perlu tindakan", none: "No data" };
+const TONE_TEXT = { good: "Normal", full: "Normal", warn: "Perlu perhatian", crit: "Perlu tindakan", none: "No data" };
 
 /* ---- model ---- */
 function model(){
@@ -253,7 +254,7 @@ function render(){
   const totSt = sum(withCur, x => x.cur.st), totCap = sum(withCur.filter(x => x.c.cap > 0), x => x.c.cap);
   const rom = sum(withCur.filter(x => x.cur.d === md.date), x => x.cur.rom), bg = sum(withCur.filter(x => x.cur.d === md.date), x => x.cur.bg);
   const dTot = withCur.some(x => x.delta != null) ? sum(withCur, x => x.delta) : null;
-  const worst = its.reduce((w, x) => ({ crit: 3, warn: 2, good: 1, none: 0 }[x.tone] > { crit: 3, warn: 2, good: 1, none: 0 }[w] ? x.tone : w), "none");
+  const worst = its.reduce((w, x) => ({ crit: 3, warn: 2, good: 1, full: 1, none: 0 }[x.tone] > { crit: 3, warn: 2, good: 1, full: 1, none: 0 }[w] ? x.tone : w), "none");
   $("kpis").innerHTML = `
     <div class="kpi"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 46l14-22 10 12 8-10 20 20z"/><path d="M4 50h56"/></svg></span>
       <div><div class="lb">Total stok port</div><div class="v num">${fmt(totSt)}<small>ton</small></div></div>
@@ -262,7 +263,7 @@ function render(){
       <div class="split"><div><div class="lb">Coal ROM</div><div class="v num">${fmt(rom)}</div></div><span class="bar"></span><div><div class="lb">Barging</div><div class="v num">${fmt(bg)}</div></div></div></div>
     <div class="kpi"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50L32 12l24 38z"/><path d="M18 50l14-22M26 50l12-18M34 50l8-12"/></svg></span>
       <div><div class="lb">Δ Stok hari ini</div><div class="v num">${sgn(dTot)}<small>ton</small></div></div></div>
-    <div class="kpi status ${worst}"><span class="ic" style="color:${{ good: "#0aac23", warn: "#d99a00", crit: "#dc3c3d", none: "#5B6E8C" }[worst]}">${IC[worst].replace("<svg", '<svg style="stroke:currentColor"')}</span>
+    <div class="kpi status ${worst}"><span class="ic" style="color:${{ good: "#0aac23", full: "#0b6b1e", warn: "#d99a00", crit: "#dc3c3d", none: "#5B6E8C" }[worst]}">${IC[worst].replace("<svg", '<svg style="stroke:currentColor"')}</span>
       <div><div class="v">${TONE_TEXT[worst]}</div><div class="lb" style="color:#fff">Status stockpile port</div></div></div>`;
   // site cards (maks 4 kolom)
   const show = its.slice(0, 4);
@@ -308,7 +309,7 @@ function render(){
   const cov = withCur.filter(x => x.cover != null).sort((a, b) => a.cover - b.cover);
   if (cov.length) tk.push(["trend", `Cadangan terendah: <b>${esc(cov[0].site)} ${fmt1(cov[0].cover)} hari</b> barging; tertinggi ${esc(cov.at(-1).site)} ${fmt1(cov.at(-1).cover)} hari.`]);
   if (dTot != null) tk.push(["info", `Stok port ${dTot >= 0 ? "naik" : "turun"} <b>${sgn(dTot)} ton</b> dibanding hari sebelumnya.`]);
-  const bad = its.filter(x => x.tone === "crit" || x.tone === "warn");
+  const bad = its.filter(x => x.tone === "crit" || x.tone === "warn" || x.tone === "full");
   if (bad.length) bad.slice(0, 2).forEach(x => tk.push([x.tone, `<b>${esc(x.site)}</b>: ${STOCK_LABEL[x.lvl].toLowerCase()}${x.c.cap > 0 && x.cur ? ` (${fmt1(x.cur.st / x.c.cap * 100)}% kapasitas)` : ""}.`]));
   else if (withCur.length) tk.push(["good", `Semua stockpile dalam <b>zona aman</b>.`]);
   $("tk").innerHTML = tk.length ? tk.slice(0, 4).map(([t, h]) => `<li><span class="ti ${t}">${IC[t]}</span><span>${h}</span></li>`).join("") : `<li><span class="ti info">${IC.info}</span><span>Belum ada data.</span></li>`;
