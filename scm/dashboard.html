@@ -148,6 +148,11 @@
   .bar-row{display:grid;grid-template-columns:minmax(80px,140px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px;}
   .bar-row .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);}
   .bar-row .lb small{color:var(--ink-3);margin-left:4px;}
+  .bars.tall{max-height:380px;overflow:auto;padding-right:6px;}
+  .bars.two .bar-row{grid-template-columns:minmax(110px,210px) minmax(0,1fr) auto;}
+  .bars.wide .bar-row{grid-template-columns:minmax(130px,340px) minmax(0,1fr) auto;}
+  .bars.two .lb .n{display:block;overflow:hidden;text-overflow:ellipsis;}
+  .bars.two .lb small{display:block;margin-left:0;font-size:11px;overflow:hidden;text-overflow:ellipsis;}
   .bar-row .tr{height:14px;background:var(--tint-1);border-radius:0 4px 4px 0;position:relative;display:flex;gap:2px;}
   .bar-row .tr i{display:block;height:100%;}
   .bar-row .tr i:last-child{border-radius:0 4px 4px 0;}
@@ -178,13 +183,6 @@
   .inbar{display:inline-block;height:6px;border-radius:99px;vertical-align:middle;margin-right:8px;}
 
   /* ban */
-  .tyres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
-  .tyre{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;}
-  .tyre .sz{font-family:'Sora',sans-serif;font-size:13px;font-weight:600;}
-  .tyre .q{font-family:'Sora',sans-serif;font-size:24px;font-weight:600;margin-top:6px;}
-  .tyre .q small{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:4px;font-family:'Inter',sans-serif;}
-  .tyre .meta{font-size:11.5px;color:var(--ink-3);margin-top:4px;line-height:1.5;}
-  .tyre .mix{margin-top:8px;}
 
   .nodata{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;padding:16px;text-align:center;color:var(--ink-3);}
   .nodata svg:not(.ghost){width:30px;height:30px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.8;}
@@ -198,7 +196,6 @@
   .nodata .ghost *{vector-effect:non-scaling-stroke;}
   .nodata .lbl{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--veil);border:1px solid var(--line);border-radius:10px;padding:12px 18px;max-width:86%;}
   td .nodata.ghosted{min-height:170px;}
-  .tyres .nodata{grid-column:1/-1;}
   .nodata-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--ink-3);border:1px dashed var(--axis);border-radius:99px;padding:2px 8px;}
 
   .tip{position:absolute;pointer-events:none;background:var(--pop);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;box-shadow:var(--pop-shadow);opacity:0;transition:opacity .1s;z-index:5;}
@@ -284,7 +281,7 @@
   <div class="sec-title">Stok gudang <span class="sec-note">item re-order, oli &amp; ban · per tanggal laporan, tanpa akumulasi</span></div>
   <div id="stock-wrap"></div>
 
-  <div class="sec-title">Consignment <span class="sec-note">akumulasi periode</span></div>
+  <div class="sec-title">Consignment <span class="sec-note" id="cons-note">akumulasi periode</span></div>
   <section class="row b">
     <div class="card">
       <div class="card-h"><h2>Nilai consignment per tipe</h2><span class="sub" id="cons-mix-sub">-</span></div>
@@ -491,7 +488,7 @@ const lastConsDate = () => Object.values(CONS).filter(x => siteOk(x) && (x.rows 
 // akumulasi hanya tampil bila tanggal terpilih sudah punya unggahan (mode harian); mode periode: hanya tanggal terunggah yang terjumlah
 const consShown = () => state.mode !== "day" || consUploaded(state.date);
 let CONS_EMPTY = "";
-const consSpan = () => { const r = consRange(); return state.mode === "day" ? `${BULAN_PANJANG[+r.to.slice(5, 7) - 1]} s.d. tgl ${+r.to.slice(8)}` : rangeLabel(r.from, r.to); };
+const consSpan = () => { const r = consRange(); return state.mode === "day" ? `tgl ${tglTanpaTahun(state.date)}` : rangeLabel(r.from, r.to); };
 
 /* ---- HARIAN tanpa akumulasi: pengeluaran, item re-order, ban, oli — per tanggal laporan ---- */
 function outRows(p = period()){
@@ -585,7 +582,10 @@ function render(){
   CONS_EMPTY = state.mode === "day" ? `Belum ada unggahan consignment untuk ${tglPanjang(state.date)}.` : `Belum ada unggahan consignment pada ${periodLabel(p)}.`;
   renderKpis({ cons, out, outCtx, snaps: snapDate ? snapsOn(snapDate) : [], snapDate });
   renderStock(p, sDates);
-  renderConsMix(cons); renderConsVendor(cons); renderConsDaily(cons); renderConsItems(cons); renderConsUnit(cons);
+  // mode harian: rincian consignment hanya tanggal terpilih (grafik per hari tetap konteks bulan); mode periode: akumulasi periode
+  const consSel = state.mode === "day" ? cons.filter(r => r.d === state.date) : cons;
+  $("cons-note").textContent = state.mode === "day" ? `tanggal ${tglPanjang(state.date)} · bukan akumulasi` : "akumulasi periode terpilih";
+  renderConsMix(consSel); renderConsVendor(consSel); renderConsDaily(cons); renderConsItems(consSel); renderConsUnit(consSel);
   renderOut(p, out, outCtx);
   paintHead();
   const latest = reportDates()[0], upload = "Unggah laporan harian SCM lewat menu SCM › Input & Data.";
@@ -648,9 +648,9 @@ function renderKpis({ cons, out, outCtx, snaps, snapDate }){
 const qk = (root, k) => root.querySelector(`[data-k="${k}"]`);
 const STOCK_CARDS = `<section class="row a">
     <div class="card"><div class="card-h"><h2>Item re-order: stok vs MIN–MAX</h2><span class="sub" data-k="items-sub">-</span></div><div class="items" data-k="items"></div><div class="legend" data-k="items-legend"></div></div>
-    <div class="card"><div class="card-h"><h2>Oli, pelumas &amp; coolant</h2><span class="sub" data-k="oil-sub">-</span></div><div class="bars" data-k="oil"></div></div>
+    <div class="card"><div class="card-h"><h2>Oli, pelumas &amp; coolant</h2><span class="sub" data-k="oil-sub">-</span></div><div class="bars tall two" data-k="oil"></div></div>
   </section>
-  <section class="card mb"><div class="card-h"><h2>Stok ban per ukuran</h2><span class="sub" data-k="tyre-sub">-</span></div><div class="tyres" data-k="tyres"></div>
+  <section class="card mb"><div class="card-h"><h2>Stok ban per item</h2><span class="sub" data-k="tyre-sub">-</span></div><div class="bars tall two wide" data-k="tyres"></div>
     <div class="legend"><span><i class="key" style="background:var(--t-tyre)"></i>Siap pakai (actual)</span><span><i class="key" style="background:var(--t-asm)"></i>Sudah dirakit</span></div></section>`;
 const groupHead = (d, meta) => `<summary><span class="dg-t">${tglPanjang(d)}</span><span class="dg-m">${meta}</span></summary>`;
 function renderStock(p, sDates){
@@ -699,35 +699,31 @@ function renderItems(root, snaps){
       ${r.st ? `<div class="r"><span>Status di laporan</span><span>${esc(r.st)}</span></div>` : ""}`; });
 }
 
+// per site per item (actual), tanpa digabung antar site
+const bySiteThen = (a, b, f) => state.site ? f(b) - f(a) : String(a.site).localeCompare(String(b.site)) || f(b) - f(a);
 function renderOil(root, snaps){
-  const box = qk(root, "oil"); const rows = snaps.flatMap(s => (s.oil || []).map(r => ({ ...r, site: s.site })));
-  const g = new Map(); rows.forEach(r => { const k = r.ds || r.k; const o = g.get(k) || { ds: k, act: 0, pn: r.pn }; o.act += r.act || 0; g.set(k, o); });
-  const list = [...g.values()].sort((a, b) => b.act - a.act);
-  qk(root, "oil-sub").textContent = rows.length ? `${list.length} item · kemasan (drum / pail)` : "-";
+  const box = qk(root, "oil");
+  const list = snaps.flatMap(s => (s.oil || []).map(r => ({ ...r, ds: r.ds || r.k, site: s.site }))).sort((a, b) => bySiteThen(a, b, r => r.act || 0));
+  qk(root, "oil-sub").textContent = list.length ? `${list.length} item${state.site ? "" : ` · ${new Set(list.map(r => r.site)).size} site`} · kemasan (drum / pail)` : "-";
   if (!list.length) { box.innerHTML = noData("Tidak ada laporan stok untuk tanggal ini.", "sm", "hbar"); return; }
-  const max = Math.max(...list.map(r => r.act), 1);
-  box.innerHTML = list.map((r, i) => `<div class="bar-row hs" data-i="${i}"><span class="lb" title="${esc(r.ds)}">${esc(r.ds)}</span>
+  const max = Math.max(...list.map(r => r.act || 0), 1);
+  box.innerHTML = list.map((r, i) => `<div class="bar-row hs" data-i="${i}"><span class="lb" title="${esc(r.ds)} · ${esc(r.site)}"><span class="n">${esc(r.ds)}</span>${state.site ? "" : `<small>${esc(r.site)}</small>`}</span>
     <span class="tr">${r.act ? `<i style="width:${r.act / max * 100}%;background:var(--t-oil)"></i>` : ""}</span>
     <span class="v">${r.act ? fmt(r.act) : pill("warn", "Kosong")}</span></div>`).join("");
-  bindTip(box, ".bar-row", el => { const r = list[+el.dataset.i]; return `<div class="t">${esc(r.ds)}</div><div class="r"><span>Part number</span><span>${esc(r.pn || "-")}</span></div><div class="r"><span>Stok actual</span><b class="num">${fmt(r.act)}</b></div>`; });
+  bindTip(box, ".bar-row", el => { const r = list[+el.dataset.i]; return `<div class="t">${esc(r.ds)}</div><div class="r"><span>Site</span><span>${esc(r.site)}</span></div><div class="r"><span>Part number</span><span>${esc(r.pn || "-")}</span></div><div class="r"><span>Stok actual</span><b class="num">${fmt(r.act)}</b></div>`; });
 }
 
-function tyreSize(ds){ const m = String(ds || "").match(/(\d{1,2}\.\d{2})\s*-?\s*R?\s*(\d{2})/i); return m ? `${m[1]}-R${m[2]}` : "Lainnya"; }
 function renderTyres(root, snaps){
-  const box = qk(root, "tyres"); const rows = snaps.flatMap(s => s.tyre || []);
-  if (!rows.length) { box.innerHTML = noData("Tidak ada laporan stok untuk tanggal ini.", "", "tiles"); qk(root, "tyre-sub").textContent = "-"; return; }
-  const g = new Map(); rows.forEach(r => { const k = tyreSize(r.ds); const o = g.get(k) || { sz: k, act: 0, rk: 0, soh: 0, types: 0, empty: 0, brands: [] }; o.act += r.act || 0; o.rk += r.rk || 0; o.soh += r.soh || 0; o.types++; if (!r.soh) o.empty++; else o.brands.push([r.pn, r.soh]); g.set(k, o); });
-  const list = [...g.values()].sort((a, b) => b.soh - a.soh);
-  qk(root, "tyre-sub").textContent = `${fmt(sum(list, r => r.soh))} set · ${rows.length} merek/tipe · ${list.length} ukuran`;
-  box.innerHTML = list.map((t, i) => {
-    const top = t.brands.sort((a, b) => b[1] - a[1]).slice(0, 2).map(b => `${esc(b[0])} ${b[1]}`).join(" · ");
-    return `<div class="tyre hs" data-i="${i}"><div class="sz">${esc(t.sz)}</div><div class="q num">${fmt(t.soh)}<small>set</small></div>
-      <div class="mix" aria-hidden="true">${t.soh ? `<i style="width:${t.act / t.soh * 100}%;background:var(--t-tyre)"></i><i style="width:${t.rk / t.soh * 100}%;background:var(--t-asm)"></i>` : ""}</div>
-      <div class="meta">${t.types} tipe${t.empty ? ` · <span style="color:var(--warn-text)">${t.empty} kosong</span>` : ""}${top ? `<br>${top}` : ""}</div></div>`;
-  }).join("");
-  bindTip(box, ".tyre", el => { const t = list[+el.dataset.i]; return `<div class="t">Ban ${esc(t.sz)}</div><div class="r"><span>Siap pakai</span><b class="num">${fmt(t.act)}</b></div><div class="r"><span>Dirakit</span><span class="num">${fmt(t.rk)}</span></div><div class="r"><span>Total SOH</span><span class="num">${fmt(t.soh)}</span></div><div class="r"><span>Tipe kosong</span><span class="num">${t.empty} dari ${t.types}</span></div>`; });
+  const box = qk(root, "tyres");
+  const list = snaps.flatMap(s => (s.tyre || []).map(r => ({ ...r, ds: r.ds || r.k, site: s.site }))).sort((a, b) => bySiteThen(a, b, r => r.soh || 0));
+  if (!list.length) { box.innerHTML = noData("Tidak ada laporan stok untuk tanggal ini.", "", "hbar"); qk(root, "tyre-sub").textContent = "-"; return; }
+  qk(root, "tyre-sub").textContent = `${fmt(sum(list, r => r.soh))} set · ${list.length} item${state.site ? "" : ` · ${new Set(list.map(r => r.site)).size} site`}`;
+  const max = Math.max(...list.map(r => r.soh || 0), 1);
+  box.innerHTML = list.map((r, i) => `<div class="bar-row hs" data-i="${i}"><span class="lb" title="${esc(r.ds)} · ${esc(r.site)}"><span class="n">${esc(r.ds)}</span><small>${[r.pn, state.site ? "" : r.site].filter(Boolean).map(esc).join(" · ")}</small></span>
+    <span class="tr">${r.soh ? `<i style="width:${(r.act || 0) / max * 100}%;background:var(--t-tyre)"></i><i style="width:${(r.rk || 0) / max * 100}%;background:var(--t-asm)"></i>` : ""}</span>
+    <span class="v">${r.soh ? `${fmt(r.soh)} set` : pill("warn", "Kosong")}</span></div>`).join("");
+  bindTip(box, ".bar-row", el => { const t = list[+el.dataset.i]; return `<div class="t">${esc(t.ds)}</div><div class="r"><span>Site</span><span>${esc(t.site)}</span></div><div class="r"><span>Merek / tipe</span><span>${esc(t.pn || "-")}</span></div><div class="r"><span>Siap pakai</span><b class="num">${fmt(t.act)}</b></div><div class="r"><span>Dirakit</span><span class="num">${fmt(t.rk)}</span></div><div class="r"><span>Total SOH</span><span class="num">${fmt(t.soh)}</span></div>`; });
 }
-
 /* ---- consignment (akumulasi) ---- */
 function renderConsMix(cons){
   const tot = sum(cons, r => r.tot);
