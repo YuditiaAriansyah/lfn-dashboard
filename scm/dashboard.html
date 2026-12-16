@@ -603,13 +603,16 @@ function sparkSvg(vals, color){
 }
 
 const ND_PILL = `<span class="nodata-pill">${'<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}No data</span>`;
-// Consignment hari ini: selalu tanggal aktual saat dashboard dibuka, tidak ikut filter tanggal (ikut filter site)
-function consTodayTile(tile){
-  const today = todayYmd(), rows = consUploaded(today) ? consRows({ from: today, to: today }) : [], tot = sum(rows, r => r.tot), last = lastConsDate();
+// Consignment per tanggal terpilih (harian: tanggal di filter; mode periode: tanggal unggahan terakhir di periode), ikut filter site
+function consDayTile(tile){
+  const p = period(), inP = Object.values(CONS).filter(x => siteOk(x) && (x.rows || []).length && x.date >= p.from && x.date <= p.to).map(x => x.date).sort();
+  const d = state.mode === "day" ? state.date : inP.at(-1) || p.to;
+  const rows = consUploaded(d) ? consRows({ from: d, to: d }) : [], tot = sum(rows, r => r.tot), last = lastConsDate();
   const mix = TIPE_ORDER.map(t => [t, sum(rows.filter(r => r.tipe === t), r => r.tot)]);
-  return tile("cons", "var(--t-oil)", "Consignment hari ini", rows.length ? rp(tot) : "—",
-    rows.length ? `${tglTanpaTahun(today)} · ${fmt(rows.length)} baris · ${new Set(rows.map(r => r.unit).filter(Boolean)).size} unit`
-      : `${ND_PILL} ${tglTanpaTahun(today)} belum diunggah${last ? ` · terakhir ${tglTanpaTahun(last)}` : ""}`,
+  const title = `Consignment tgl ${tglTanpaTahun(d)}`;
+  return tile("cons", "var(--t-oil)", title, rows.length ? rp(tot) : "—",
+    rows.length ? `${isRange() ? "Tgl unggahan terakhir di periode · " : ""}${fmt(rows.length)} baris · ${new Set(rows.map(r => r.unit).filter(Boolean)).size} unit`
+      : `${ND_PILL} ${tglTanpaTahun(d)} belum diunggah${last ? ` · terakhir ${tglTanpaTahun(last)}` : ""}`,
     rows.length ? `<div class="mix" aria-hidden="true">${mix.filter(m => m[1] > 0).map(([t, v]) => `<i style="width:${v / tot * 100}%;background:${TIPE_COLOR[t]}"></i>`).join("")}</div>` : "");
 }
 const CONS_LABEL = { day: "Consignment bulan ini", week: "Consignment minggu ini", month: "Consignment bulan ini", range: "Consignment periode ini" };
@@ -629,9 +632,9 @@ function renderKpis({ cons, out, outCtx, snaps, snapDate }){
   const tile = (ic, color, label, val, foot, extra = "") => `<div class="card kpi"><div class="label"><span class="ic" style="color:${color}">${KIC[ic]}</span>${label}</div><div class="val num">${val}</div>${extra}<div class="foot">${foot}</div></div>`;
   $("kpis").innerHTML = [
     tile("cons", "var(--t-part)", CONS_LABEL[state.mode], cons.length ? rp(consTot) : "—",
-      cons.length ? `${state.mode === "day" ? `Tgl ${tglTanpaTahun(state.date)}: <b>${rp(sum(cons.filter(r => r.d === state.date), r => r.tot))}</b>` : `Akumulasi ${new Set(cons.map(r => r.d)).size} tgl terunggah`} · ${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% ${PREV_LABEL[state.mode]}` : ""}` : ND_PILL,
+      cons.length ? `${state.mode === "day" ? `Akumulasi ${esc(rangeLabel(cr.from, cr.to))}` : `Akumulasi ${new Set(cons.map(r => r.d)).size} tgl terunggah`} · ${fmt(cons.length)} baris · ${new Set(cons.map(r => r.unit).filter(Boolean)).size} unit${delta != null ? ` · ${delta >= 0 ? "▲" : "▼"} ${fmt1(Math.abs(delta))}% ${PREV_LABEL[state.mode]}` : ""}` : ND_PILL,
       cons.length ? `<div class="mix" aria-hidden="true">${mix.filter(m => m[1] > 0).map(([t, v]) => `<i style="width:${v / consTot * 100}%;background:${TIPE_COLOR[t]}"></i>`).join("")}</div>` : ""),
-    consTodayTile(tile),
+    consDayTile(tile),
     tile("out", "var(--brand)", "Pengeluaran gudang harian", dayOut.length ? rp(sum(dayOut, r => r.tot)) : "—",
       dayOut.length ? `${isRange() ? `Hari terakhir: <b>${tglTanpaTahun(oDay)}</b> · ` : ""}${fmt(dayOut.length)} item keluar · ${new Set(dayOut.map(r => r.proj)).size} site${isRange() ? ` · ${oDays.length} hari ada pengeluaran` : ""}` : ND_PILL,
       outCtx.length ? `<div class="spark">${sparkSvg(seriesOn(outCtx, chartDays), "var(--brand)")}</div>` : ""),
