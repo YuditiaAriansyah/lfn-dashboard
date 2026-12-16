@@ -33,7 +33,7 @@
   html,body{height:100%;background:var(--page);overflow:hidden;}
   body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);}
   /* panggung 1920x1080, diskalakan agar pas layar */
-  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;transform:translate(-50%,-50%) scale(.5);
     background:var(--stage);display:grid;grid-template-rows:118px 128px 1fr 378px;gap:18px;padding:0 28px 26px;}
   .num{font-variant-numeric:tabular-nums;}
 
@@ -121,6 +121,7 @@
 
   /* layar pesan & kontrol */
   #msg{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 22px 'Inter',sans-serif;text-align:center;padding:30px;background:#071a3f;}
+  #stage[hidden],#msg[hidden]{display:none !important;}
   #msg small{display:block;font-weight:400;font-size:16px;color:#BFD0EE;margin-top:8px;}
   #fs{position:fixed;right:16px;bottom:16px;z-index:5;background:rgba(7,26,63,.75);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:10px 14px;font:600 14px 'Inter',sans-serif;cursor:pointer;opacity:0;transition:opacity .3s;}
   #thm{position:fixed;right:150px;bottom:16px;z-index:5;display:inline-flex;align-items:center;gap:8px;background:rgba(7,26,63,.75);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:9px 14px;font:600 14px 'Inter',sans-serif;cursor:pointer;opacity:0;transition:opacity .3s;}
@@ -316,8 +317,12 @@ function render(){
 }
 
 /* ---- skala & jam ---- */
-function fit(){ const k = Math.min(innerWidth / 1920, innerHeight / 1080); $("stage").style.transform = `translate(-50%,-50%) scale(${k})`; }
-addEventListener("resize", fit);
+// skala dihitung sejak awal (bukan menunggu data); browser TV kadang melaporkan ukuran layar terlambat, jadi dicek ulang berkala
+function fit(){ const w = innerWidth || document.documentElement.clientWidth, h = innerHeight || document.documentElement.clientHeight;
+  if (!w || !h) return; const k = Math.min(w / 1920, h / 1080); $("stage").style.transform = `translate(-50%,-50%) scale(${k})`; }
+fit(); addEventListener("resize", fit); addEventListener("load", fit); addEventListener("orientationchange", fit);
+document.addEventListener("fullscreenchange", fit); window.visualViewport?.addEventListener("resize", fit);
+setInterval(fit, 5000);
 function tick(){ const d = new Date(); $("clock").innerHTML = `${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}<small>${d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}</small>`; }
 tick(); setInterval(tick, 15000);
 let idle; addEventListener("mousemove", () => { document.body.classList.add("active"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.remove("active"), 2500); });
