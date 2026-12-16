@@ -51,8 +51,8 @@ const REPORTS = [
     title: "Hauling & Ketersediaan Alat",
     pages: "Data Excel",
     mode: "internal",
-    src: "ops/operasional.html?v=20261215a",
-    openUrl: "ops/operasional.html?v=20261215a"
+    src: "ops/operasional.html?v=20261216a",
+    openUrl: "ops/operasional.html?v=20261216a"
   },
   {
     id: "ops-data",
@@ -69,8 +69,8 @@ const REPORTS = [
     title: "Stok, Consignment & Pengeluaran",
     pages: "Stok gudang · Consignment · Pengeluaran",
     mode: "internal",
-    src: "scm/dashboard.html?v=20261215d",
-    openUrl: "scm/dashboard.html?v=20261215d"
+    src: "scm/dashboard.html?v=20261216a",
+    openUrl: "scm/dashboard.html?v=20261216a"
   },
   {
     id: "scm-data",
