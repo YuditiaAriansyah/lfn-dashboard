@@ -21,12 +21,14 @@
     --ghost:#E3E9F2; --ghost-2:#D5DEEA; --ghost-3:#DCE4EF;
     color-scheme:light;
     --actual:#f47230; --plan:#64748B;
+    --tank-bg:#EEF2F8; --tank-line:#B9C6DA; --tank-tick:#7E8FAA;
   }
   :root[data-theme="dark"]{
     color-scheme:dark;
     --page:#071527; --surface:#0F2440; --surface-2:#132B4C; --surface-3:#0B1F3A; --line:rgba(255,255,255,.08); --grid:#1E3658; --axis:#3A5273;
     --ink:#EEF2F7; --ink-2:#9AA9C0; --ink-3:#6B7E99; --brand-text:#FC4700;
     --good-text:#53c556; --warn-text:#fbb315; --crit-text:#f06b6c; --full:#33a04a; --full-text:#86e293;
+    --tank-bg:#132B4C; --tank-line:#3A5273; --tank-tick:#6B7E99;
     --track:#2A3B57; --standby:#5B7194; --pop:#06101F; --pop-shadow:0 8px 24px rgba(0,0,0,.35);
     --hover:rgba(255,255,255,.025); --tint-1:rgba(255,255,255,.05); --tint-2:rgba(255,255,255,.12); --veil:rgba(15,36,64,.88);
     --row-alt:#11284A; --row-hover:#18345C; --row-sel:#2A3F66;
@@ -982,6 +984,8 @@ function renderDown(md){
 /* ================= stockpile (gauge tangki) ================= */
 // Batas dalam ton per site: < kritis = Kritis (merah), < waspada = Waspada (kuning),
 // waspada s.d. hampir penuh = Aman (hijau), >= hampir penuh = Hampir penuh (kuning), >= kapasitas = Penuh (merah)
+// warna isi tangki: samakan dengan tank() di tv.html
+const TANK_COLOR = { good:"#0aac23", full:"#2f8a3e", warn:"#e0a100", crit:"#dc3c3d", none:"#8a9ab3" };
 const rb = v => fmt(v / 1000);
 const stockSeries = (site, date) => seriesOf(DAYS, site, date);
 function tankSvg(x){
@@ -989,19 +993,18 @@ function tankSvg(x){
   const c = x.c, max = Math.max(c.cap || 0, x.cur.st || 0) || 1;
   const y = v => bot - Math.min(v, max) / max * ih;
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stok ${esc(x.site)} ${fmt(x.cur.st)} ton, ${STOCK_LABEL[x.lvl]}${c.cap ? ", kapasitas " + fmt(c.cap) + " ton" : ""}">`;
-  // zona latar
-  const zones = [[0, c.kr, "var(--critical)"], [c.kr, c.ws, "var(--warning)"], [c.ws, c.hp, "var(--good)"], [c.hp, c.cap, "var(--warning)"]];
-  if (c.cap) zones.forEach(([a, b, col]) => { if (a != null && b > a) s += `<rect x="${tx}" y="${y(b)}" width="${tw}" height="${y(a) - y(b)}" fill="${col}" opacity=".14"/>`; });
-  // isi stok
-  const lv = y(x.cur.st);
-  s += `<rect x="${tx}" y="${lv}" width="${tw}" height="${bot - lv}" fill="${STATUS_COLOR[STOCK_TONE[x.lvl]] || "var(--actual)"}" opacity=".9"/>`;
-  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="6" fill="none" stroke="var(--axis)" stroke-width="1.5"/>`;
+  // isi stok di atas latar polos
+  const lv = y(x.cur.st), id = "tk-" + String(x.site).replace(/[^a-z0-9]/gi, "");
+  s += `<clipPath id="${id}"><rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="6"/></clipPath>`;
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="6" fill="var(--tank-bg)"/>`;
+  s += `<rect x="${tx}" y="${lv}" width="${tw}" height="${bot - lv}" fill="${TANK_COLOR[STOCK_TONE[x.lvl]] || TANK_COLOR.none}" clip-path="url(#${id})"/>`;
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="6" fill="none" stroke="var(--tank-line)" stroke-width="1.5"/>`;
   // garis batas + label (ribu ton)
   const ticks = [[c.cap, "kap."], [c.hp, "penuh"], [c.ws, "waspada"], [c.kr, "kritis"]].filter(([v]) => v > 0);
   let lastY = -99;
   ticks.forEach(([v, nm]) => {
     const yy = y(v), ly = Math.max(yy + 4, lastY + 12); lastY = ly;
-    s += `<line x1="${tx}" x2="${tx + tw + 5}" y1="${yy}" y2="${yy}" stroke="var(--page)" stroke-width="1.5"/>`;
+    s += `<line x1="${tx + tw}" x2="${tx + tw + 5}" y1="${yy}" y2="${yy}" stroke="var(--tank-tick)" stroke-width="1.5"/>`;
     s += `<text x="${tx + tw + 8}" y="${ly}">${rb(v)} <tspan style="fill:var(--ink-3);opacity:.75">${nm}</tspan></text>`;
   });
   // penanda stok sekarang
@@ -1015,7 +1018,7 @@ function renderStock(){
     .sort((a, b) => { const ia = SITE_ORDER.indexOf(a), ib = SITE_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
   const box = $("stock");
   $("stock-legend").innerHTML = ["kritis", "waspada", "aman", "hampir", "penuh"].map(k =>
-    `<span><i style="background:${STATUS_COLOR[STOCK_TONE[k]]}"></i>${STOCK_LABEL[k]}</span>`).join("") +
+    `<span><i style="background:${TANK_COLOR[STOCK_TONE[k]]}"></i>${STOCK_LABEL[k]}</span>`).join("") +
     `<span style="color:var(--ink-3)">angka batas dalam ribu ton · cadangan = stok ÷ rata-rata barging per hari bulan ini</span>`;
   if (!sites.length) { box.innerHTML = noData("Isi sheet Stockpile dan Kapasitas Stockpile di template Excel."); $("stock-sub").textContent = "-"; $("stock-trend").innerHTML = noData("Belum ada data stok."); $("stock-trend-legend").innerHTML = ""; return; }
   let total = 0;
