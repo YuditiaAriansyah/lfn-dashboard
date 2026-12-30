@@ -555,7 +555,7 @@ const isHead = (key, f) => ["d", "sh", "y"].includes(f) || (f === "m" && SPEC[ke
 const isReq = (key, f) => ["d", "sh", "s", "y"].includes(f) || (f === "m" && isHead(key, f));
 // sheet yang satu baris per kunci: baris lama dengan kunci sama diganti
 const UPSERT = { stok: ["d","s"], stokcap: ["s"], plan: ["y","m","s"], bulanan: ["y","m","s"], alat: ["d","sh","s"] };
-const HELP = { st: "Stok akhir hari itu", rom: "Coal masuk stockpile", bg: "Coal keluar ke tongkang", cap: "Ton", kr: "Ton, di bawah ini merah", ws: "Ton, di bawah ini kuning", hp: "Ton, mulai ini kuning",
+const HELP = { st: "Stok akhir hari itu", rom: "Coal masuk stockpile", bg: "Coal keluar ke tongkang", cap: "Ton", kr: "Otomatis 30% bila kapasitas terisi", ws: "Otomatis 45% bila kapasitas terisi", hp: "Otomatis 85% bila kapasitas terisi",
   m: "", pr: "Per hari", pt: "Per hari", w: "Jam", st_alat: "Jam", rr: "Jam" };
 let fKey = "ritase", fLines = 0;
 const isoToday = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; };
@@ -611,7 +611,7 @@ function fRender(){
   $("f-head")?.addEventListener("change", fCheckExist);
   fCheckExist();
   $("f-title").textContent = `Form input · ${t.label}`;
-  $("f-desc").textContent = key === "stokcap" ? "Kapasitas dan batas stok per site. Baris site yang sama menggantikan nilai lama."
+  $("f-desc").textContent = key === "stokcap" ? "Status dihitung dari persen kapasitas (30%, 45%, 85%, 100%); batas ton hanya dipakai bila kapasitas kosong. Baris site yang sama menggantikan nilai lama."
     : UPSERT[key] ? "Satu baris per site. Data lama dengan tanggal/periode dan site yang sama akan diganti."
     : "Isi satu atau beberapa baris. Data ditambahkan ke tanggal dan shift yang dipilih.";
 }

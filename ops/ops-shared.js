@@ -29,11 +29,17 @@ export function canonDay(day, siteOrder){
 export const baseRows = rows => (rows || []).map(r => r.s != null ? { ...r, s: baseSite(r.s) } : r);
 
 /* ---- stockpile ---- */
-export const STOCK_LABEL = { kritis: "Kritis", waspada: "Waspada", aman: "Aman", hampir: "Hampir penuh", penuh: "Penuh", nolim: "Tanpa batas", none: "No data" };
-// penuh = hijau tua: stok port penuh menguntungkan LFN (bukan status bahaya)
-export const STOCK_TONE = { kritis: "crit", waspada: "warn", aman: "good", hampir: "warn", penuh: "full", nolim: "none", none: "none" };
+// Status dari persen terisi: <30 kritis rendah, 30-45 waspada, 45-85 normal, 85-100 hampir penuh, >100 melebihi kapasitas
+export const STOCK_PCT = { kr: 30, ws: 45, hp: 85 };
+export const STOCK_LABEL = { kritis: "Kritis rendah", waspada: "Waspada", aman: "Normal", hampir: "Hampir penuh", penuh: "Melebihi kapasitas", nolim: "Tanpa batas", none: "No data" };
+export const STOCK_RANGE = { kritis: "di bawah 30%", waspada: "30\u201345%", aman: "45\u201385%", hampir: "85\u2013100%", penuh: "di atas 100%" };
+// hampir penuh & melebihi kapasitas = hijau tua: stok port penuh menguntungkan LFN (bukan status bahaya)
+export const STOCK_TONE = { kritis: "crit", waspada: "warn", aman: "good", hampir: "full", penuh: "over", nolim: "none", none: "none" };
+// warna isi tangki, dipakai halaman Operasional dan Layar TV
+export const STOCK_COLOR = { crit: "#c83838", warn: "#fcb316", good: "#2e9f4f", full: "#1b5f2e", over: "#0e3018", none: "#8a9ab3" };
 
-// kapasitas & batas (ton) per site induk; format lama (batas persen lo/hi) diubah ke ton
+// kapasitas & batas (ton) per site induk. Bila kapasitas terisi, batas = STOCK_PCT x kapasitas;
+// batas ton dari Excel (atau format lama persen lo/hi) hanya dipakai untuk site tanpa kapasitas
 export function capOf(stokcap){
   const out = {};
   (stokcap || []).filter(r => r.s).forEach(r0 => {
@@ -43,11 +49,12 @@ export function capOf(stokcap){
     if (!o) { out[s] = { ...r, s }; return; }
     ["cap", "kr", "ws", "hp"].forEach(f => { if (r[f] != null) o[f] = (o[f] || 0) + r[f]; });
   });
+  Object.values(out).forEach(o => { if (o.cap > 0) Object.entries(STOCK_PCT).forEach(([f, p]) => { o[f] = o.cap * p / 100; }); });
   return out;
 }
 export function stockLevel(st, c){
   if (st == null || !c) return "none";
-  if (c.cap > 0 && st >= c.cap) return "penuh";
+  if (c.cap > 0 && st > c.cap) return "penuh";
   if (c.hp > 0 && st >= c.hp) return "hampir";
   if (c.kr > 0 && st < c.kr) return "kritis";
   if (c.ws > 0 && st < c.ws) return "waspada";

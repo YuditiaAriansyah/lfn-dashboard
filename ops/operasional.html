@@ -80,6 +80,7 @@
   /* ---------- Status pill ---------- */
   .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;}
   .st svg{width:13px;height:13px;flex-shrink:0;}
+  .st.over{color:var(--full-text);}
   .st.good{color:var(--good-text);} .st.warn{color:var(--warn-text);} .st.crit{color:var(--crit-text);} .st.full{color:var(--full-text);}
 
   /* ---------- Table ---------- */
@@ -124,6 +125,16 @@
   .stock-h .nm{display:flex;align-items:center;gap:8px;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;}
   .stock-body{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center;}
   .tank svg{display:block;width:132px;height:auto;overflow:visible;}
+  .tank .lq{transform-box:fill-box;transform-origin:50% 100%;}
+  .tank .wa{animation:tankA 3.6s linear infinite;} .tank .wb{animation:tankB 5.2s linear infinite;}
+  .stock-grid.intro .lq{animation:tankFill 1.2s cubic-bezier(.2,.75,.25,1) both;}
+  @keyframes tankFill{from{transform:scaleY(0);}to{transform:scaleY(1);}}
+  @keyframes tankA{from{transform:translateX(0);}to{transform:translateX(-36px);}}
+  @keyframes tankB{from{transform:translateX(-36px);}to{transform:translateX(0);}}
+  @media (prefers-reduced-motion:reduce){ .tank .lq,.tank .wa,.tank .wb{animation:none !important;} }
+  .stock-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink);border:1px solid var(--line);background:var(--surface);}
+  .stock-badge i,.zone-legend i{box-shadow:0 0 0 1px var(--tank-line);}
+  .stock-badge i{width:9px;height:9px;border-radius:50%;}
   .tank text,.stock-trend text{font:10.5px 'Inter',sans-serif;fill:var(--ink-2);}
   .stock-info{display:flex;flex-direction:column;gap:12px;min-width:0;}
   .cover{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
@@ -142,9 +153,9 @@
   .tv-link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .tv-link:hover{border-color:var(--brand-text);}
   .stock-val{text-align:left;}
-  .stock-val .v{font-family:'Sora',sans-serif;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .stock-val .v{font-family:'Sora',sans-serif;font-size:26px;letter-spacing:-.01em;font-weight:600;font-variant-numeric:tabular-nums;}
   .stock-val .v small{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:4px;}
-  .stock-val .p{font-size:12px;color:var(--ink-2);margin-top:2px;}
+  .stock-val .p{font-size:12px;color:var(--ink-2);margin-top:4px;} .stock-val .p b{font-size:14px;color:var(--ink);}
   .stock-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;border-top:1px solid var(--line);padding-top:10px;}
   .stock-stats div{text-align:center;min-width:0;}
   .stock-stats span{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);}
@@ -259,7 +270,7 @@
       <button type="button" data-shift="Malam">Malam</button>
     </div>
     <label class="chip">Tanggal <input type="date" id="date-pick" aria-label="Tanggal laporan" /></label>
-    <a class="chip tv-link" href="tv.html?v=20261216c" target="_blank" rel="noopener" title="Buka tampilan layar TV di tab baru"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Layar TV</a>
+    <a class="chip tv-link" href="tv.html?v=20261230a" target="_blank" rel="noopener" title="Buka tampilan layar TV di tab baru"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Layar TV</a>
   </div>
 </header>
 
@@ -500,7 +511,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { paintSource, showEmptyState, dayBanner } from "../ui-kit.js?v=20261213c";
-import { canonDay as canonShared, baseSites, baseRows, capOf, stockLevel, stockSeries as seriesOf, STOCK_LABEL, STOCK_TONE, stockTrendSvg } from "./ops-shared.js?v=20261215a";
+import { canonDay as canonShared, baseSites, baseRows, capOf, stockLevel, stockSeries as seriesOf, STOCK_LABEL, STOCK_TONE, STOCK_COLOR, STOCK_RANGE, stockTrendSvg } from "./ops-shared.js?v=20261230a";
 
 const app = initializeApp({
   apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
@@ -544,6 +555,7 @@ const tglPanjang = d => { const [y, m, dd] = d.split("-").map(Number); return `$
 
 const ICON = {
   full:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  over:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 11.5v-7M5 7.2l3-3 3 3" fill="none" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   good:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   warn:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.6 12H1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.3M8 11.8v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
@@ -982,35 +994,35 @@ function renderDown(md){
 }
 
 /* ================= stockpile (gauge tangki) ================= */
-// Batas dalam ton per site: < kritis = Kritis (merah), < waspada = Waspada (kuning),
-// waspada s.d. hampir penuh = Aman (hijau), >= hampir penuh = Hampir penuh (kuning), >= kapasitas = Penuh (merah)
-// warna isi tangki: samakan dengan tank() di tv.html
-const TANK_COLOR = { good:"#0aac23", full:"#2f8a3e", warn:"#e0a100", crit:"#dc3c3d", none:"#8a9ab3" };
-const rb = v => fmt(v / 1000);
+// Batas status dan warna: STOCK_PCT dan STOCK_COLOR di ops-shared.js (dipakai juga oleh Layar TV)
 const stockSeries = (site, date) => seriesOf(DAYS, site, date);
+const stockBadge = lvl => `<span class="stock-badge"><i style="background:${STOCK_COLOR[STOCK_TONE[lvl]]}"></i>${STOCK_LABEL[lvl]}</span>`;
 function tankSvg(x){
-  const W = 132, H = 214, tx = 14, tw = 44, top = 14, bot = 200, ih = bot - top;
-  const c = x.c, max = Math.max(c.cap || 0, x.cur.st || 0) || 1;
+  const W = 132, H = 214, tx = 4, tw = 72, top = 14, bot = 204, ih = bot - top, L = 36;
+  const c = x.c, max = Math.max(c.cap || 0, x.cur.st || 0) || 1, tone = STOCK_TONE[x.lvl];
   const y = v => bot - Math.min(v, max) / max * ih;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stok ${esc(x.site)} ${fmt(x.cur.st)} ton, ${STOCK_LABEL[x.lvl]}${c.cap ? ", kapasitas " + fmt(c.cap) + " ton" : ""}">`;
-  // isi stok di atas latar polos
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stok ${esc(x.site)} ${fmt(x.cur.st)} ton, ${STOCK_LABEL[x.lvl]}${c.cap ? ", " + fmt1(x.cur.st / c.cap * 100) + "% dari kapasitas " + fmt(c.cap) + " ton" : ""}">`;
   const lv = y(x.cur.st), id = "tk-" + String(x.site).replace(/[^a-z0-9]/gi, "");
-  s += `<clipPath id="${id}"><rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="6"/></clipPath>`;
-  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="6" fill="var(--tank-bg)"/>`;
-  s += `<rect x="${tx}" y="${lv}" width="${tw}" height="${bot - lv}" fill="${TANK_COLOR[STOCK_TONE[x.lvl]] || TANK_COLOR.none}" clip-path="url(#${id})"/>`;
-  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="6" fill="none" stroke="var(--tank-line)" stroke-width="1.5"/>`;
-  // garis batas + label (ribu ton)
-  const ticks = [[c.cap, "kap."], [c.hp, "penuh"], [c.ws, "waspada"], [c.kr, "kritis"]].filter(([v]) => v > 0);
+  s += `<clipPath id="${id}"><rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="9"/></clipPath>`;
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="9" fill="var(--tank-bg)"/>`;
+  // isi stok + riak di permukaan
+  if (x.cur.st > 0) {
+    const wave = (amp, op, cls) => { let d = `M${tx - L} ${lv}`; for (let k = 0; k < 5; k++) d += ` q${L / 4} ${-amp} ${L / 2} 0 t${L / 2} 0`; return `<path class="${cls}" d="${d} V${bot} H${tx - L} Z" fill="${STOCK_COLOR[tone]}" fill-opacity="${op}"/>`; };
+    s += `<g clip-path="url(#${id})"><g class="lq">${wave(9, .45, "wb")}${wave(5, 1, "wa")}</g></g>`;
+  }
+  s += `<rect x="${tx}" y="${top}" width="${tw}" height="${ih}" rx="9" fill="none" stroke="var(--tank-line)" stroke-width="1.5"/>`;
+  // garis batas putus-putus + label (persen; ton bila kapasitas belum diisi)
   let lastY = -99;
-  ticks.forEach(([v, nm]) => {
+  [c.cap, c.hp, c.ws, c.kr].filter(v => v > 0).forEach(v => {
     const yy = y(v), ly = Math.max(yy + 4, lastY + 12); lastY = ly;
-    s += `<line x1="${tx + tw}" x2="${tx + tw + 5}" y1="${yy}" y2="${yy}" stroke="var(--tank-tick)" stroke-width="1.5"/>`;
-    s += `<text x="${tx + tw + 8}" y="${ly}">${rb(v)} <tspan style="fill:var(--ink-3);opacity:.75">${nm}</tspan></text>`;
+    const inFill = yy > lv + 1, col = !inFill ? "var(--tank-tick)" : tone === "warn" ? "rgba(60,40,0,.6)" : "rgba(255,255,255,.65)";
+    s += `<line x1="${tx + 1}" x2="${tx + tw - 1}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-dasharray="4 3"/>`;
+    s += `<line x1="${tx + tw}" x2="${tx + tw + 6}" y1="${yy}" y2="${yy}" stroke="var(--tank-tick)" stroke-width="1.5"/>`;
+    s += `<text x="${tx + tw + 10}" y="${ly}">${c.cap > 0 ? Math.round(v / c.cap * 100) + "%" : fmt(v / 1000) + " rb"}</text>`;
   });
-  // penanda stok sekarang
-  s += `<path d="M${tx - 2},${lv} l-7,-5 v10 z" fill="var(--ink)"/>`;
   return s + `</svg>`;
 }
+let tankDate = null;   // animasi pengisian hanya saat tanggal berganti
 function renderStock(){
   const caps = capOf(STOKCAP);
   const withData = new Set(Object.values(DAYS).flatMap(d => (d.stok || []).map(r => r.s)));
@@ -1018,8 +1030,8 @@ function renderStock(){
     .sort((a, b) => { const ia = SITE_ORDER.indexOf(a), ib = SITE_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
   const box = $("stock");
   $("stock-legend").innerHTML = ["kritis", "waspada", "aman", "hampir", "penuh"].map(k =>
-    `<span><i style="background:${TANK_COLOR[STOCK_TONE[k]]}"></i>${STOCK_LABEL[k]}</span>`).join("") +
-    `<span style="color:var(--ink-3)">angka batas dalam ribu ton · cadangan = stok ÷ rata-rata barging per hari bulan ini</span>`;
+    `<span><i style="background:${STOCK_COLOR[STOCK_TONE[k]]}"></i>${STOCK_LABEL[k]} <span style="color:var(--ink-3)">${STOCK_RANGE[k]}</span></span>`).join("") +
+    `<span style="color:var(--ink-3)">persen dari kapasitas · cadangan = stok ÷ rata-rata barging per hari bulan ini</span>`;
   if (!sites.length) { box.innerHTML = noData("Isi sheet Stockpile dan Kapasitas Stockpile di template Excel."); $("stock-sub").textContent = "-"; $("stock-trend").innerHTML = noData("Belum ada data stok."); $("stock-trend-legend").innerHTML = ""; return; }
   let total = 0;
   const items = sites.map(site => {
@@ -1035,12 +1047,12 @@ function renderStock(){
     if (!x.cur) return `<article class="stock"><div class="stock-h"><span class="nm"><span class="site-dot" style="background:${siteColor(x.site)}"></span>${esc(x.site)}</span>${pill("none", "No data")}</div>${noData("Belum ada data stok bulan ini sampai tanggal terpilih.", "sm")}</article>`;
     const d = x.prev ? x.cur.st - x.prev.st : null;
     return `<article class="stock">
-      <div class="stock-h"><span class="nm"><span class="site-dot" style="background:${siteColor(x.site)}"></span>${esc(x.site)}</span>${pill(STOCK_TONE[x.lvl], STOCK_LABEL[x.lvl])}</div>
+      <div class="stock-h"><span class="nm"><span class="site-dot" style="background:${siteColor(x.site)}"></span>${esc(x.site)}</span>${stockBadge(x.lvl)}</div>
       <div class="stock-body">
         <div class="tank" data-i="${i}">${tankSvg(x)}</div>
         <div class="stock-info">
           <div class="stock-val"><div class="v">${fmt(x.cur.st)}<small>t</small></div>
-            <div class="p">${x.c.cap ? `${fmt1(x.cur.st / x.c.cap * 100)}% dari kapasitas ${fmt(x.c.cap)} t` : "Kapasitas belum diisi"}</div></div>
+            <div class="p">${x.c.cap ? `<b class="num">${fmt1(x.cur.st / x.c.cap * 100)}%</b> dari kapasitas ${fmt(x.c.cap)} t` : "Kapasitas belum diisi"}</div></div>
           <div class="cover"><b class="num">${x.cover == null ? "—" : fmt1(x.cover)}</b><span>${x.cover == null ? "belum ada barging bulan ini" : "hari cadangan"}</span>
             ${x.bgAvg ? `<small>rata-rata barging ${fmt(x.bgAvg)} t/hari</small>` : ""}</div>
           ${x.cur.d < state.date ? `<div class="stock-note">Data terakhir ${tglPanjang(x.cur.d)}</div>` : ""}
@@ -1053,14 +1065,15 @@ function renderStock(){
       </div>
     </article>`;
   }).join("");
+  box.classList.toggle("intro", tankDate !== state.date); tankDate = state.date;
   bindTip(box, ".tank", i => {
     const x = items[i], c = x.c;
     return `<div class="t">${esc(x.site)} · ${tglPanjang(x.cur.d)}</div>
       <div class="r"><span>Stok akhir</span><b class="num">${fmt(x.cur.st)} t</b></div>
       ${c.cap ? `<div class="r"><span>Kapasitas</span><span class="num">${fmt(c.cap)} t</span></div>` : ""}
-      ${c.hp ? `<div class="r"><span>Hampir penuh</span><span class="num">${fmt(c.hp)} t</span></div>` : ""}
-      ${c.ws ? `<div class="r"><span>Waspada</span><span class="num">${fmt(c.ws)} t</span></div>` : ""}
-      ${c.kr ? `<div class="r"><span>Kritis</span><span class="num">${fmt(c.kr)} t</span></div>` : ""}`;
+      ${c.hp ? `<div class="r"><span>Hampir penuh mulai</span><span class="num">${fmt(c.hp)} t</span></div>` : ""}
+      ${c.ws ? `<div class="r"><span>Waspada di bawah</span><span class="num">${fmt(c.ws)} t</span></div>` : ""}
+      ${c.kr ? `<div class="r"><span>Kritis di bawah</span><span class="num">${fmt(c.kr)} t</span></div>` : ""}`;
   });
   renderStockTrend(items);
 }
@@ -1072,7 +1085,7 @@ function renderStockTrend(items){
   const el = $("stock-trend"), cw = el.clientWidth || 1000;
   const g = stockTrendSvg(its, state.date, TREND_TH, { w: cw, h: cw < 600 ? 230 : 280, fs: 11 });
   $("stock-trend-legend").innerHTML = g.pts.map(x => `<span><i style="background:${x.color}"></i>${esc(x.site)}</span>`).join("")
-    + (g.lim.ws != null && g.lim.hp != null ? `<span class="band"><i></i>Zona aman ${g.lim.ws}–${g.lim.hp}%</span>` : "")
+    + (g.lim.ws != null && g.lim.hp != null ? `<span class="band"><i></i>Zona normal ${g.lim.ws}–${g.lim.hp}%</span>` : "")
     + `<span style="color:var(--ink-3)">garis putus: ${[g.lim.kr != null && "kritis " + g.lim.kr + "%", g.lim.ws != null && "waspada " + g.lim.ws + "%", g.lim.hp != null && "hampir penuh " + g.lim.hp + "%", "kapasitas 100%"].filter(Boolean).join(" · ")}${g.lim.same ? "" : " (batas sebagian site berbeda)"}</span>`;
   if (!g.pts.some(x => x.p.length)) { el.innerHTML = noData(g.noCap.length ? "Isi kapasitas stockpile untuk melihat tren dalam persen." : "Belum ada data stok bulan ini.", "sm"); return; }
   el.innerHTML = g.svg + (g.noCap.length ? `<p class="stock-note">Tanpa kapasitas, tidak digambar: ${esc(g.noCap.join(", "))}</p>` : "");

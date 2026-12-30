@@ -23,7 +23,7 @@ const SPEC = {
   bulanan:   { sheet: "Bulanan", cols: [["Tahun","y","num"],["Bulan","m","num"],["Site","s","text"],["Ritase","r","num"],["Tonase","t","num"]] },
   // sheet stockpile opsional: file template lama tanpa sheet ini tetap bisa diunggah
   stok:      { sheet: "Stockpile", optional: true, cols: [["Tanggal","d","date"],["Site","s","text"],["Coal ROM","rom","num"],["Barging","bg","num"],["Stok akhir","st","num"]] },
-  // batas stok dalam ton: < Kritis = merah, < Waspada = kuning, >= Hampir penuh = kuning, >= Kapasitas = merah
+  // status dihitung dari persen kapasitas (STOCK_PCT di ops/ops-shared.js); batas ton hanya dipakai bila kapasitas kosong
   stokcap:   { sheet: "Kapasitas Stockpile", optional: true, cols: [["Site","s","text"],["Kapasitas","cap","num"],["Kritis","kr","num"],["Waspada","ws","num"],["Hampir penuh","hp","num"]] },
 };
 const DAILY_KEYS = ["ritase","job","catatan","alat","breakdown","stok"];
