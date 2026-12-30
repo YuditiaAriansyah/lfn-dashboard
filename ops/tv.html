@@ -68,7 +68,7 @@
   .kpi .split{display:flex;align-items:center;gap:22px;}
   .kpi .split .bar{width:2px;height:64px;background:rgba(255,255,255,.35);}
   .kpi.status{background:var(--good);}
-  .kpi.status.warn{background:var(--warning);color:var(--on-warn);} .kpi.status.over{background:var(--over);} .kpi.status.crit{background:var(--critical);} .kpi.status.full{background:var(--full);} .kpi.status.none{background:#5B6E8C;}
+  .kpi.status.warn{background:var(--warning);color:var(--on-warn);} .kpi.status.crit{background:var(--critical);} .kpi.status.none{background:#5B6E8C;}
   .kpi.status .ic{width:78px;height:78px;border-radius:50%;background:#fff;display:grid;place-items:center;}
   .kpi.status .ic svg{width:48px;height:48px;stroke-width:2.6;}
   .kpi.status .v{font-size:34px;line-height:1.1;}
@@ -205,7 +205,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { canonDay, baseSites, capOf, stockLevel, stockSeries, STOCK_LABEL, STOCK_TONE, STOCK_COLOR, stockTrendSvg } from "./ops-shared.js?v=20261230a";
+import { canonDay, baseSites, capOf, stockLevel, stockSeries, STOCK_LABEL, STOCK_TONE, STOCK_COLOR, stockTrendSvg } from "./ops-shared.js?v=20261230b";
 
 const app = initializeApp({
   apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
@@ -241,7 +241,8 @@ const IC = {
   trend: '<svg viewBox="0 0 24 24"><path d="M5 19V13M10 19V9M15 19v-4M20 19V5"/></svg>',
   pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
 };
-const TONE_TEXT = { good: "Normal", full: "Normal", over: "Normal", warn: "Perlu perhatian", crit: "Perlu tindakan", none: "No data" };
+const TONE_TEXT = { good: "Normal", warn: "Perlu perhatian", crit: "Perlu tindakan", none: "No data" };
+const SEV = { crit: 5, warn: 4, over: 3, full: 2, good: 1, none: 0 };
 
 /* ---- model ---- */
 function model(){
@@ -295,7 +296,7 @@ function render(){
   const totSt = sum(withCur, x => x.cur.st), totCap = sum(withCur.filter(x => x.c.cap > 0), x => x.c.cap);
   const rom = sum(withCur.filter(x => x.cur.d === md.date), x => x.cur.rom), bg = sum(withCur.filter(x => x.cur.d === md.date), x => x.cur.bg);
   const dTot = withCur.some(x => x.delta != null) ? sum(withCur, x => x.delta) : null;
-  const worst = its.reduce((w, x) => ({ crit: 3, warn: 2, good: 1, full: 1, over: 1, none: 0 }[x.tone] > { crit: 3, warn: 2, good: 1, full: 1, over: 1, none: 0 }[w] ? x.tone : w), "none");
+  const top = its.reduce((w, x) => SEV[x.tone] > SEV[w] ? x.tone : w, "none"), worst = top === "full" || top === "over" ? "good" : top;
   $("kpis").innerHTML = `
     <div class="kpi"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 46l14-22 10 12 8-10 20 20z"/><path d="M4 50h56"/></svg></span>
       <div><div class="lb">Total stok port</div><div class="v num">${fmt(totSt)}<small>ton</small></div></div>
@@ -327,7 +328,7 @@ function render(){
   $("msg").hidden = true; $("stage").hidden = false; fit();
   const tw = $("trend").clientWidth || 680, th = $("trend").clientHeight || 250;
   const g = stockTrendSvg(its, md.date, { grid: "var(--line)", axis: "var(--axis)", text2: "var(--ink-2)", band: "var(--good)", bandOpacity: .12, surface: "var(--card)", ref: "var(--ref)", font: "Inter,sans-serif" }, { w: tw, h: th, fs: 15, lw: 3, r: 4.5 });
-  $("trend-lgd").innerHTML = g.pts.map(x => `<span><i style="background:${x.color}"></i>${esc(x.site)}</span>`).join("") + (g.lim.ws != null && g.lim.hp != null ? `<span><i class="sq" style="background:rgba(10,172,35,.2);border:1px solid rgba(10,172,35,.5)"></i>Zona normal</span>` : "");
+  $("trend-lgd").innerHTML = g.pts.map(x => `<span><i style="background:${x.color}"></i>${esc(x.site)}</span>`).join("") + (g.lim.ws != null && g.lim.hp != null ? `<span><i class="sq" style="background:rgba(46,159,79,.2);border:1px solid rgba(46,159,79,.5)"></i>Zona normal</span>` : "");
   $("trend").innerHTML = g.pts.some(x => x.p.length) ? g.svg : `<div class="nod">Belum ada data stok dengan kapasitas.</div>`;
   // rata-rata per hari ROM vs barging
   const av = its.filter(x => x.romAvg != null || x.bgAvg != null);
@@ -339,7 +340,7 @@ function render(){
     av.forEach((x, i) => { const y0 = i * rowH + 6, bh = Math.min(22, rowH / 2 - 6), net = (x.romAvg || 0) - (x.bgAvg || 0);
       s += `<text x="${L - 14}" y="${y0 + bh + 2}" text-anchor="end" style="font:700 19px Inter,sans-serif;fill:var(--ink)">${esc(x.site)}</text>`;
       s += `<text x="${L - 14}" y="${y0 + bh + 24}" text-anchor="end" style="font:600 15px Inter,sans-serif;fill:var(--ink-2)">${net >= 0 ? "▲ +" : "▼ −"}${fmt(Math.abs(net))}/hari</text>`;
-      [[x.romAvg, "#338ced", 0], [x.bgAvg, "#f47230", bh + 2]].forEach(([v, col, off]) => { const w = Math.max(2, xs(v || 0) - L);
+      [[x.romAvg, "#338ced", 0], [x.bgAvg, "#f47230", bh + 2]].forEach(([v, col, off]) => { const w = Math.max(4, xs(v || 0) - L);
         const dl = (1.1 + i * .15 + (off ? .08 : 0)).toFixed(2);
         s += `<path class="gb" style="--d:${dl}s" d="M${L},${y0 + off} h${w - 4} q4,0 4,4 v${bh - 8} q0,4 -4,4 h-${w - 4} z" fill="${col}"/><text class="gt" x="${L + w + 8}" y="${y0 + off + bh - 5}" style="--d:${(+dl + .7).toFixed(2)}s;font:700 17px Inter,sans-serif;fill:var(--ink)">${fmt(v)}</text>`; }); });
     s += `<line x1="${L}" x2="${L}" y1="0" y2="${H - 22}" stroke="var(--axis)"/>`;
@@ -351,7 +352,8 @@ function render(){
   const cov = withCur.filter(x => x.cover != null).sort((a, b) => a.cover - b.cover);
   if (cov.length) tk.push(["trend", `Cadangan terendah: <b>${esc(cov[0].site)} ${fmt1(cov[0].cover)} hari</b> barging; tertinggi ${esc(cov.at(-1).site)} ${fmt1(cov.at(-1).cover)} hari.`]);
   if (dTot != null) tk.push(["info", `Stok port ${dTot >= 0 ? "naik" : "turun"} <b>${sgn(dTot)} ton</b> dibanding hari sebelumnya.`]);
-  const bad = its.filter(x => x.tone === "crit" || x.tone === "warn" || x.tone === "full" || x.tone === "over");
+  const bad = its.filter(x => x.tone === "crit" || x.tone === "warn" || x.tone === "full" || x.tone === "over")
+    .sort((a, b) => SEV[b.tone] - SEV[a.tone]);   // paling perlu tindakan lebih dulu
   if (bad.length) bad.slice(0, 2).forEach(x => tk.push([x.tone, `<b>${esc(x.site)}</b>: ${STOCK_LABEL[x.lvl].toLowerCase()}${x.c.cap > 0 && x.cur ? ` (${fmt1(x.cur.st / x.c.cap * 100)}% kapasitas)` : ""}.`]));
   else if (withCur.length) tk.push(["good", `Semua stockpile dalam <b>zona normal</b>.`]);
   $("tk").innerHTML = tk.length ? tk.slice(0, 4).map(([t, h]) => `<li><span class="ti ${t}">${IC[t]}</span><span>${h}</span></li>`).join("") : `<li><span class="ti info">${IC.info}</span><span>Belum ada data.</span></li>`;

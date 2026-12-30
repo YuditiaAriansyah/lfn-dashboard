@@ -51,8 +51,8 @@ const REPORTS = [
     title: "Hauling & Ketersediaan Alat",
     pages: "Data Excel",
     mode: "internal",
-    src: "ops/operasional.html?v=20261230a",
-    openUrl: "ops/operasional.html?v=20261230a"
+    src: "ops/operasional.html?v=20261230b",
+    openUrl: "ops/operasional.html?v=20261230b"
   },
   {
     id: "ops-data",
@@ -60,8 +60,8 @@ const REPORTS = [
     title: "Input & Data",
     pages: "Template · Upload · Grid",
     mode: "internal",
-    src: "ops/data.html?v=20261230a",
-    openUrl: "ops/data.html?v=20261230a"
+    src: "ops/data.html?v=20261230b",
+    openUrl: "ops/data.html?v=20261230b"
   },
   {
     id: "scm",
