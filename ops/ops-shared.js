@@ -67,6 +67,20 @@ export function stockSeries(DAYS, site, date){
     .map(d => { const r = (DAYS[d].stok || []).find(x => x.s === site && x.st != null); return r ? { d, ...r } : null; }).filter(Boolean);
 }
 
+// geser tanggal "YYYY-MM-DD" sebanyak n hari
+export const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+export const COVER_DAYS = 7;
+// kecepatan barging: rata-rata per hari dari 7 hari terakhir sampai tanggal itu (boleh melewati awal bulan).
+// Hari dengan barging 0 ikut dihitung; hari yang belum diinput tidak, supaya kecepatannya tidak terlihat lebih rendah
+export function bargingRate(DAYS, site, date){
+  let total = 0, n = 0;
+  for (let i = 0; i < COVER_DAYS; i++) {
+    const r = (DAYS[addDays(date, -i)]?.stok || []).find(x => x.s === site && x.bg != null);
+    if (r) { total += r.bg; n++; }
+  }
+  return { avg: n ? total / n : null, n };
+}
+
 /* ---- grafik tren stok gabungan (% dari kapasitas) ---- */
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
 const mode = arr => { const m = new Map(); arr.forEach(v => m.set(v, (m.get(v) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; };

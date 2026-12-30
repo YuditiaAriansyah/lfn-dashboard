@@ -205,7 +205,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { canonDay, baseSites, capOf, stockLevel, stockSeries, STOCK_LABEL, STOCK_TONE, STOCK_COLOR, stockTrendSvg } from "./ops-shared.js?v=20261230b";
+import { canonDay, baseSites, capOf, stockLevel, stockSeries, STOCK_LABEL, STOCK_TONE, STOCK_COLOR, stockTrendSvg, bargingRate, addDays, COVER_DAYS } from "./ops-shared.js?v=20261230c";
 
 const app = initializeApp({
   apiKey: "AIzaSyDmQX1uh5DykP-dduduAuIqboxneafbvJU",
@@ -255,11 +255,12 @@ function model(){
     const cur = series.at(-1) || null;
     const romAvg = series.length ? sum(series, r => r.rom) / series.length : null;
     const bgAvg = series.length ? sum(series, r => r.bg) / series.length : null;
+    const rate = cur ? bargingRate(DAYS, site, cur.d).avg : null;
     const lvl = stockLevel(cur?.st, c);
     // Δ stok hari terakhir = stok hari ini − stok hari sebelumnya (atau ROM − barging bila tidak ada hari sebelumnya)
     const prev = series.at(-2);
     const delta = cur ? (prev ? cur.st - prev.st : (cur.rom ?? 0) - (cur.bg ?? 0)) : null;
-    return { site, c, series, cur, romAvg, bgAvg, cover: cur && bgAvg > 0 ? cur.st / bgAvg : null, lvl, tone: STOCK_TONE[lvl], delta, color: siteColor(site) };
+    return { site, c, series, cur, romAvg, bgAvg, cover: cur && rate > 0 ? cur.st / rate : null, lvl, tone: STOCK_TONE[lvl], delta, color: siteColor(site) };
   });
   return { date, items };
 }
@@ -319,7 +320,7 @@ function render(){
       <div class="site-b"><div class="tank">${tank(x)}</div>
         <div><div class="big num">${fmt(x.cur.st)}<small>ton</small></div>
           <div class="ln pct">${pct == null ? "Kapasitas belum diisi" : `<b class="num">${fmt1(pct)}%</b> dari kapasitas ${fmt(x.c.cap)} t`}</div>
-          <div class="ln cov">${x.cover == null ? "Belum ada barging bulan ini" : `Cadangan ${fmt1(x.cover)} hari barging`}</div>
+          <div class="ln cov">${x.cover == null ? `Belum ada barging ${COVER_DAYS} hari terakhir` : `Cadangan ${fmt1(x.cover)} hari barging`}</div>
           <div class="ln per">Per ${tgl(x.cur.d)}${x.cur.d < md.date ? " · data terakhir" : ""}</div></div></div>
       <div class="site-f"><div><span>Coal ROM</span><b class="num">${fmt(x.cur.rom)}</b></div><div><span>Barging</span><b class="num">${fmt(x.cur.bg)}</b></div><div><span>Δ Stok</span><b class="num">${sgn(x.delta)}</b></div></div>
     </article>`;
@@ -413,7 +414,8 @@ async function load(){
   const qd = new URLSearchParams(location.search).get("date");
   LAST = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) ? qd : M.lastDate;
   const sc = await getDoc(doc(db, "opsMeta", "stokcap")); STOKCAP = sc.exists() ? (sc.data().rows || []) : [];
-  const ym = LAST.slice(0, 7), snap = await getDocs(query(collection(db, "opsDaily"), where(documentId(), ">=", `${ym}-01`), where(documentId(), "<=", `${ym}-31`)));
+  // mulai dari 6 hari sebelum tanggal 1 supaya rata-rata barging 7 hari tetap lengkap di awal bulan
+  const ym = LAST.slice(0, 7), snap = await getDocs(query(collection(db, "opsDaily"), where(documentId(), ">=", addDays(`${ym}-01`, 1 - COVER_DAYS)), where(documentId(), "<=", `${ym}-31`)));
   DAYS = {}; snap.forEach(d => DAYS[d.id] = canonDay(d.data(), RAW));
   render();
 }
@@ -422,7 +424,7 @@ if (MOCK) {
   const { parseWorkbook } = await import("../ops-upload.js?mock=" + Date.now());
   const p = await parseWorkbook(await (await fetch(MOCK, { cache: "no-store" })).blob());
   RAW = p.sites; SITE_ORDER = baseSites(p.sites); STOKCAP = p.stokcap || []; LAST = p.dates.at(-1);
-  Object.entries(p.days).forEach(([k, v]) => { if (k.startsWith(LAST.slice(0, 7))) DAYS[k] = canonDay(v, RAW); });
+  Object.entries(p.days).forEach(([k, v]) => { DAYS[k] = canonDay(v, RAW); });
   render();
 } else onAuthStateChanged(auth, async user => {
   if (!user) return msg("Perlu login", "Masuk dulu di dashboard.lfn-id.com dengan akun kantor, lalu buka Operasional › Layar TV.");
